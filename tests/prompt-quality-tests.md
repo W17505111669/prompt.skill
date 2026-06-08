@@ -228,6 +228,15 @@ Expected repository artifact:
 - Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
 
+## Test 15: Invocation Contract Fixtures
+
+Expected repository artifact:
+
+- `tests/invocation-fixtures.json` exists.
+- The fixtures cover balanced, compact, full, and prompt-only invocation paths.
+- The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
+- `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -244,3 +253,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Uses Codex-specific wording when the user asked for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another runtime.
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
+- Lets invocation fixtures drift away from the documented mode-selection behavior.

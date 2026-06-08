@@ -1,0 +1,86 @@
+[
+  {
+    "name": "default balanced execution",
+    "input": "Use $prompt-optimizer to improve this rough request: help me build a personal blog website",
+    "expected_mode": "balanced",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": []
+  },
+  {
+    "name": "short alias compact execution",
+    "input": "$po compact: I want to understand the AI technical stack",
+    "expected_mode": "compact",
+    "expects_execution": true,
+    "required_headings": [
+      "# Optimized Prompt",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ]
+  },
+  {
+    "name": "opt alias prompt only",
+    "input": "$opt prompt-only: improve this rough coding request: add login to my app",
+    "expected_mode": "balanced",
+    "expects_execution": false,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "forbidden_headings": [
+      "# Execution Result"
+    ]
+  },
+  {
+    "name": "full mode execution",
+    "input": "Use $prompt-optimizer full to improve and execute: help me build a personal blog website",
+    "expected_mode": "full",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": []
+  },
+  {
+    "name": "portable cross-agent execution",
+    "input": "Create a portable version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "expected_mode": "balanced",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [],
+    "required_terms": [
+      "Claude Code",
+      "Cursor",
+      "TraeCN",
+      "opencode",
+      "Mavis"
+    ]
+  }
+]

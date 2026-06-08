@@ -31,6 +31,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
+    "tests/invocation-fixtures.json",
     "tests/prompt-quality-tests.md",
     "README.md",
     "README.zh-CN.md",
@@ -65,6 +66,18 @@ MOJIBAKE_PATTERNS = [
 ]
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?)\r?\n---\r?\n", re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\[" + "TODO" + r"\]|" + "TODO" + r":")
+BALANCED_HEADINGS = [
+    "# Intent Analysis",
+    "# Missing Information",
+    "# Optimized Prompt",
+    "# Why This Prompt Is Better",
+    "# Execution Version",
+]
+COMPACT_HEADINGS = ["# Optimized Prompt"]
+EXECUTION_HEADING = "# Execution Result"
+COMPACT_TRIGGERS = ("compact", "concise", "minimal", "lite", "short", "brief")
+FULL_TRIGGERS = ("full", "detailed", "explain", "verbose", "audit")
+PROMPT_ONLY_TRIGGERS = ("prompt-only", "prompt only", "only optimize", "do not execute", "do not run")
 
 
 def fail(message: str) -> None:
@@ -97,6 +110,32 @@ def assert_contains(path: Path, needles: list[str]) -> None:
     for needle in needles:
         if needle not in text:
             fail(f"{path.relative_to(ROOT)} must contain {needle!r}")
+
+
+def infer_mode(invocation: str) -> str:
+    lowered = invocation.lower()
+    if any(trigger in lowered for trigger in COMPACT_TRIGGERS):
+        return "compact"
+    if any(trigger in lowered for trigger in FULL_TRIGGERS):
+        return "full"
+    return "balanced"
+
+
+def infer_expects_execution(invocation: str) -> bool:
+    lowered = invocation.lower()
+    return not any(trigger in lowered for trigger in PROMPT_ONLY_TRIGGERS)
+
+
+def expected_required_headings(mode: str, expects_execution: bool) -> list[str]:
+    if mode == "compact":
+        headings = list(COMPACT_HEADINGS)
+    elif mode in {"balanced", "full"}:
+        headings = list(BALANCED_HEADINGS)
+    else:
+        fail(f"unknown invocation fixture mode: {mode}")
+    if expects_execution:
+        headings.append(EXECUTION_HEADING)
+    return headings
 
 
 def validate_required_files() -> None:
@@ -196,6 +235,68 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Cross-Agent Compatibility", "Runtime Entry Files"])
 
 
+def validate_invocation_fixtures() -> None:
+    fixtures_path = ROOT / "tests/invocation-fixtures.json"
+    fixtures = json.loads(read_text(fixtures_path))
+    if not isinstance(fixtures, list) or not fixtures:
+        fail("tests/invocation-fixtures.json must contain a non-empty list")
+
+    seen_modes: set[str] = set()
+    seen_execution_values: set[bool] = set()
+    seen_invocation_families: set[str] = set()
+    for index, fixture in enumerate(fixtures, start=1):
+        if not isinstance(fixture, dict):
+            fail(f"invocation fixture {index} must be an object")
+        name = fixture.get("name")
+        invocation = fixture.get("input")
+        expected_mode = fixture.get("expected_mode")
+        expects_execution = fixture.get("expects_execution")
+        required_headings = fixture.get("required_headings")
+        forbidden_headings = fixture.get("forbidden_headings")
+        required_terms = fixture.get("required_terms", [])
+
+        if not all(isinstance(value, str) and value for value in [name, invocation, expected_mode]):
+            fail(f"invocation fixture {index} has invalid name, input, or expected_mode")
+        if not isinstance(expects_execution, bool):
+            fail(f"invocation fixture {name!r} must set expects_execution to a boolean")
+        if required_headings != expected_required_headings(expected_mode, expects_execution):
+            fail(f"invocation fixture {name!r} has inconsistent required headings")
+        if not isinstance(forbidden_headings, list):
+            fail(f"invocation fixture {name!r} must define forbidden_headings as a list")
+        if infer_mode(invocation) != expected_mode:
+            fail(f"invocation fixture {name!r} mode inference does not match expected_mode")
+        if infer_expects_execution(invocation) != expects_execution:
+            fail(f"invocation fixture {name!r} execution inference does not match expects_execution")
+
+        for heading in required_headings + forbidden_headings:
+            if heading not in BALANCED_HEADINGS + COMPACT_HEADINGS + [EXECUTION_HEADING]:
+                fail(f"invocation fixture {name!r} uses unknown heading {heading!r}")
+        for term in required_terms:
+            if term not in invocation:
+                fail(f"invocation fixture {name!r} missing required term {term!r} in input")
+
+        if "$prompt-optimizer" in invocation:
+            seen_invocation_families.add("$prompt-optimizer")
+        if "$po" in invocation:
+            seen_invocation_families.add("$po")
+        if "$opt" in invocation:
+            seen_invocation_families.add("$opt")
+        if required_terms:
+            seen_invocation_families.add("portable")
+
+        seen_modes.add(expected_mode)
+        seen_execution_values.add(expects_execution)
+
+    for required_mode in ["balanced", "compact", "full"]:
+        if required_mode not in seen_modes:
+            fail(f"tests/invocation-fixtures.json must include a {required_mode} fixture")
+    if seen_execution_values != {True, False}:
+        fail("tests/invocation-fixtures.json must include both execution and prompt-only fixtures")
+    for family in ["$prompt-optimizer", "$po", "$opt", "portable"]:
+        if family not in seen_invocation_families:
+            fail(f"tests/invocation-fixtures.json must include a {family} fixture")
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -216,6 +317,7 @@ def main() -> int:
     validate_skill_frontmatter()
     validate_agent_entries()
     validate_docs_and_tests()
+    validate_invocation_fixtures()
     validate_text_health()
     print("prompt-optimizer package validation passed")
     return 0

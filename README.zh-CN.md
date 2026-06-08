@@ -174,6 +174,7 @@ prompt-optimizer/
 |-- scripts/
 |   `-- validate_package.py
 |-- tests/
+|   |-- invocation-fixtures.json
 |   `-- prompt-quality-tests.md
 |-- README.md
 |-- README.zh-CN.md

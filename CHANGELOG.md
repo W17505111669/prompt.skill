@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Invocation fixture validation
+
+- What was wrong: mode-selection behavior was described in prose and manual tests, but there was no machine-readable contract for common invocations such as `$po compact` or `$opt prompt-only`.
+- Why it mattered: future edits could accidentally change expected headings or execution behavior without breaking package validation.
+- What changed: added `tests/invocation-fixtures.json` and package validation for mode inference, execution expectation, required headings, forbidden headings, and cross-agent terms.
+- Expected impact: compact, full, balanced, prompt-only, alias, and portable invocation paths now have deterministic regression coverage.
+- Risks: this validates invocation contracts statically; it does not execute an LLM and inspect real generated responses.
+- Verification evidence: run `python .\scripts\validate_package.py` from the package root.
+- Remaining weaknesses: fixture validation cannot catch qualitative prompt quality regressions.
+- Next priorities: add sampled manual forward tests when substantial wording changes are made to `SKILL.md`.
+
 ### Referenced resource validation
 
 - What was wrong: package validation checked only a subset of the reference files, even though `SKILL.md` routes tasks to several `references/` and `templates/` resources.
