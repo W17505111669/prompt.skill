@@ -36,6 +36,20 @@ REQUIRED_FILES = [
     "README.zh-CN.md",
 ]
 
+REQUIRED_REFERENCED_RESOURCES = [
+    "references/agent-compatibility.md",
+    "references/coding.md",
+    "references/internship.md",
+    "references/learning.md",
+    "references/prompting-rules.md",
+    "references/research.md",
+    "references/websites.md",
+    "templates/coding-template.md",
+    "templates/learning-template.md",
+    "templates/project-template.md",
+    "templates/website-template.md",
+]
+
 REQUIRED_OPENCODE_INSTRUCTIONS = [
     "AGENTS.md",
     "SKILL.md",
@@ -91,6 +105,16 @@ def validate_required_files() -> None:
         fail("missing required files: " + ", ".join(missing))
 
 
+def validate_referenced_resources() -> None:
+    skill_text = read_text(ROOT / "SKILL.md")
+    missing = [rel for rel in REQUIRED_REFERENCED_RESOURCES if not (ROOT / rel).is_file()]
+    if missing:
+        fail("missing referenced resources: " + ", ".join(missing))
+    unlinked = [rel for rel in REQUIRED_REFERENCED_RESOURCES if rel not in skill_text]
+    if unlinked:
+        fail("referenced resources are not linked from SKILL.md: " + ", ".join(unlinked))
+
+
 def validate_skill_frontmatter() -> None:
     skill = parse_frontmatter(ROOT / "SKILL.md")
     if set(skill) != {"name", "description"}:
@@ -103,6 +127,7 @@ def validate_skill_frontmatter() -> None:
         data = parse_frontmatter(ROOT / alias)
         if data.get("name") != expected:
             fail(f"{alias} name must be {expected}")
+        assert_contains(ROOT / alias, ["prompt-optimizer", "# Execution Result", "compact", "prompt-only"])
 
 
 def validate_agent_entries() -> None:
@@ -117,6 +142,24 @@ def validate_agent_entries() -> None:
             'short_description: "Cross-agent prompt optimization and execution."',
             'default_prompt: "Use $prompt-optimizer to optimize and execute this rough request."',
             "policy:",
+            "allow_implicit_invocation: true",
+        ],
+    )
+    assert_contains(
+        ROOT / "aliases/po/agents/openai.yaml",
+        [
+            'display_name: "PO"',
+            'short_description: "Short alias for Prompt Optimizer."',
+            'default_prompt: "Use $po to optimize and execute this rough request."',
+            "allow_implicit_invocation: true",
+        ],
+    )
+    assert_contains(
+        ROOT / "aliases/opt/agents/openai.yaml",
+        [
+            'display_name: "Prompt Opt"',
+            'short_description: "Alias for optimize-then-execute prompting."',
+            'default_prompt: "Use $opt to optimize and execute this rough request."',
             "allow_implicit_invocation: true",
         ],
     )
@@ -169,6 +212,7 @@ def validate_text_health() -> None:
 
 def main() -> int:
     validate_required_files()
+    validate_referenced_resources()
     validate_skill_frontmatter()
     validate_agent_entries()
     validate_docs_and_tests()

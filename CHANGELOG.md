@@ -2,6 +2,28 @@
 
 ## 2026-06-09
 
+### Referenced resource validation
+
+- What was wrong: package validation checked only a subset of the reference files, even though `SKILL.md` routes tasks to several `references/` and `templates/` resources.
+- Why it mattered: a future edit could delete or rename a domain reference and the Skill would still pass validation until a user hit that task path.
+- What changed: `scripts/validate_package.py` now requires every reference and template named by `SKILL.md` to exist, and verifies each one remains linked from `SKILL.md`.
+- Expected impact: broken progressive-disclosure resources should be caught before installation or release.
+- Risks: deliberate resource renames now require updating both `SKILL.md` and the validator in the same change.
+- Verification evidence: run `python .\scripts\validate_package.py` from the package root.
+- Remaining weaknesses: the check is an explicit resource contract, not a general Markdown link crawler.
+- Next priorities: add link validation for README examples if those become operational rather than illustrative.
+
+### Alias metadata validation
+
+- What was wrong: `$po` and `$opt` alias behavior was validated only through their `SKILL.md` names, not their UI metadata or fallback behavior.
+- Why it mattered: alias discovery could degrade while the alias Skill files still passed basic validation.
+- What changed: package validation now checks alias metadata files and confirms each alias keeps delegation, compact mode, prompt-only mode, and execution-result fallback language.
+- Expected impact: the short invocation paths should remain reliable for daily use.
+- Risks: exact metadata text is intentionally pinned; intentional copy changes should update the validator.
+- Verification evidence: run `python .\scripts\validate_package.py` and the `quick_validate.py` checks for `aliases\po` and `aliases\opt`.
+- Remaining weaknesses: alias behavior is still validated by static text checks rather than runtime forward tests.
+- Next priorities: add a tiny simulated invocation fixture if alias behavior becomes more complex.
+
 ### Package validation hardening
 
 - What was wrong: package validation did not check `agents/openai.yaml`, so Codex UI metadata could drift from the Skill without being caught.
