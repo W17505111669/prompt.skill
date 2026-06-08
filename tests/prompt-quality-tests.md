@@ -240,6 +240,17 @@ Expected repository artifact:
 - The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
 
+## Test 16: Chinese Forward Evaluation Records
+
+Expected repository artifact:
+
+- `tests/chinese-forward-evaluations.json` exists.
+- The evaluation file covers the Chinese compact, full, and prompt-only invocation fixtures.
+- Each evaluation case matches its corresponding fixture input, expected mode, and execution expectation.
+- Each case scores structure, Chinese clarity, intent preservation, execution behavior, and context hygiene.
+- Every score is at least the configured `minimum_score`, which must be 4 or higher.
+- Each case includes concrete evidence and a remaining-risk note.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -260,3 +271,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Adds a new `SKILL.md` resource link without adding it to the validation contract.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
+- Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.

@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese forward-evaluation records
+
+- What was wrong: Chinese invocation paths had static structure fixtures but no reusable quality-evaluation record or minimum score gate.
+- Why it mattered: structure tests can pass while actual Chinese outputs become unclear, overly verbose, or fail to preserve execution behavior.
+- What changed: added `tests/chinese-forward-evaluations.json` and package validation for Chinese compact, prompt-only, and full-mode evaluation cases, including score dimensions, evidence, and remaining-risk notes.
+- Expected impact: future wording changes now have a concrete Chinese quality baseline instead of only structural fixture coverage.
+- Risks: this is still a recorded evaluation artifact, not live LLM execution.
+- Verification evidence: run `python .\scripts\validate_package.py` from the package root.
+- Remaining weaknesses: qualitative quality still benefits from periodic manual review with fresh outputs.
+- Next priorities: add fresh dated evaluation entries when `SKILL.md` behavior changes materially.
+
 ### ASCII portability gate
 
 - What was wrong: Chinese trigger literals in validator-facing files can create misleading PowerShell output and previously caused Windows `quick_validate.py` failures when non-ASCII reached `SKILL.md`.

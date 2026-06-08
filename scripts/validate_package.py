@@ -31,6 +31,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
+    "tests/chinese-forward-evaluations.json",
     "tests/invocation-fixtures.json",
     "tests/prompt-quality-tests.md",
     "README.md",
@@ -96,6 +97,18 @@ PROMPT_ONLY_TRIGGERS = (
 ZH_COMPACT_TRIGGERS = ("\u7cbe\u7b80", "\u7b80\u6d01", "\u7b80\u77ed")
 ZH_FULL_TRIGGERS = ("\u8be6\u7ec6", "\u5b8c\u6574", "\u5c55\u5f00")
 ZH_PROMPT_ONLY_TRIGGERS = ("\u53ea\u4f18\u5316", "\u4e0d\u6267\u884c", "\u4e0d\u8981\u6267\u884c")
+CHINESE_FORWARD_FIXTURES = {
+    "chinese compact alias execution",
+    "chinese native prompt only",
+    "chinese full alias execution",
+}
+CHINESE_EVALUATION_DIMENSIONS = {
+    "structure",
+    "chinese_clarity",
+    "intent_preservation",
+    "execution_behavior",
+    "context_hygiene",
+}
 
 
 def fail(message: str) -> None:
@@ -340,6 +353,60 @@ def validate_invocation_fixtures() -> None:
             fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
 
 
+def validate_chinese_forward_evaluations() -> None:
+    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
+    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
+
+    data = json.loads(read_text(ROOT / "tests/chinese-forward-evaluations.json"))
+    if not isinstance(data, dict):
+        fail("tests/chinese-forward-evaluations.json must contain an object")
+    minimum_score = data.get("minimum_score")
+    if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
+        fail("chinese forward evaluation minimum_score must be an integer from 1 to 5")
+    if minimum_score < 4:
+        fail("chinese forward evaluation minimum_score must be at least 4")
+    dimensions = set(data.get("required_dimensions", []))
+    if dimensions != CHINESE_EVALUATION_DIMENSIONS:
+        fail("chinese forward evaluation dimensions must match the validation contract")
+
+    cases = data.get("cases")
+    if not isinstance(cases, list) or not cases:
+        fail("tests/chinese-forward-evaluations.json must contain non-empty cases")
+    seen_cases: set[str] = set()
+    for index, case in enumerate(cases, start=1):
+        if not isinstance(case, dict):
+            fail(f"chinese forward evaluation case {index} must be an object")
+        fixture_name = case.get("fixture")
+        if fixture_name not in CHINESE_FORWARD_FIXTURES:
+            fail(f"unexpected chinese forward evaluation fixture: {fixture_name!r}")
+        fixture = fixture_by_name.get(fixture_name)
+        if fixture is None:
+            fail(f"chinese forward evaluation fixture not found in invocation fixtures: {fixture_name}")
+        for field in ["input", "expected_mode", "expects_execution"]:
+            if case.get(field) != fixture.get(field):
+                fail(f"chinese forward evaluation {fixture_name!r} does not match invocation fixture field {field}")
+
+        scores = case.get("scores")
+        if not isinstance(scores, dict) or set(scores) != CHINESE_EVALUATION_DIMENSIONS:
+            fail(f"chinese forward evaluation {fixture_name!r} has invalid score dimensions")
+        for dimension, score in scores.items():
+            if not isinstance(score, int) or not 1 <= score <= 5:
+                fail(f"chinese forward evaluation {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+            if score < minimum_score:
+                fail(f"chinese forward evaluation {fixture_name!r} score {dimension} is below minimum_score")
+
+        evidence = case.get("evidence")
+        if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
+            fail(f"chinese forward evaluation {fixture_name!r} must include at least two evidence strings")
+        if not isinstance(case.get("remaining_risk"), str) or not case["remaining_risk"]:
+            fail(f"chinese forward evaluation {fixture_name!r} must include remaining_risk")
+        seen_cases.add(fixture_name)
+
+    missing = sorted(CHINESE_FORWARD_FIXTURES - seen_cases)
+    if missing:
+        fail("missing chinese forward evaluation cases: " + ", ".join(missing))
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -362,6 +429,7 @@ def main() -> int:
     validate_agent_entries()
     validate_docs_and_tests()
     validate_invocation_fixtures()
+    validate_chinese_forward_evaluations()
     validate_text_health()
     print("prompt-optimizer package validation passed")
     return 0
