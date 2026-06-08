@@ -112,6 +112,10 @@ CHINESE_FORWARD_FIXTURES = {
     "chinese native prompt only",
     "chinese full alias execution",
 }
+REQUIRED_INVOCATION_MODES = {"balanced", "compact", "full"}
+REQUIRED_EXECUTION_VALUES = {True, False}
+REQUIRED_INVOCATION_FAMILIES = {"$prompt-optimizer", "$po", "$opt", "portable"}
+REQUIRED_ZH_MODES = {"compact", "full", "prompt-only"}
 CHINESE_EVALUATION_DIMENSIONS = {
     "structure",
     "chinese_clarity",
@@ -188,6 +192,15 @@ def validate_object_keys(label: str, data: dict[str, object], required: set[str]
         fail(f"{label} missing required keys: " + ", ".join(missing))
     if unexpected:
         fail(f"{label} has unexpected keys: " + ", ".join(unexpected))
+
+
+def format_set(values: set[object]) -> str:
+    return ",".join(str(value) for value in sorted(values, key=lambda item: str(item)))
+
+
+def format_execution_values(values: set[bool]) -> str:
+    labels = ["prompt-only" if value is False else "execute" for value in sorted(values)]
+    return ",".join(labels)
 
 
 def infer_mode(invocation: str) -> str:
@@ -337,7 +350,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
 
 
-def validate_invocation_fixtures() -> None:
+def validate_invocation_fixtures() -> dict[str, str]:
     fixtures_path = ROOT / "tests/invocation-fixtures.json"
     fixtures = json.loads(read_text(fixtures_path))
     if not isinstance(fixtures, list) or not fixtures:
@@ -412,20 +425,28 @@ def validate_invocation_fixtures() -> None:
         seen_execution_values.add(expects_execution)
         seen_names.add(name)
 
-    for required_mode in ["balanced", "compact", "full"]:
+    for required_mode in sorted(REQUIRED_INVOCATION_MODES):
         if required_mode not in seen_modes:
             fail(f"tests/invocation-fixtures.json must include a {required_mode} fixture")
-    if seen_execution_values != {True, False}:
+    if seen_execution_values != REQUIRED_EXECUTION_VALUES:
         fail("tests/invocation-fixtures.json must include both execution and prompt-only fixtures")
-    for family in ["$prompt-optimizer", "$po", "$opt", "portable"]:
+    for family in sorted(REQUIRED_INVOCATION_FAMILIES):
         if family not in seen_invocation_families:
             fail(f"tests/invocation-fixtures.json must include a {family} fixture")
-    for zh_mode in ["compact", "full", "prompt-only"]:
+    for zh_mode in sorted(REQUIRED_ZH_MODES):
         if zh_mode not in seen_zh_modes:
             fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
 
+    return {
+        "invocation_fixtures": str(len(fixtures)),
+        "invocation_modes": format_set(seen_modes),
+        "execution_paths": format_execution_values(seen_execution_values),
+        "invocation_families": format_set(seen_invocation_families),
+        "zh_modes": format_set(seen_zh_modes),
+    }
 
-def validate_chinese_forward_evaluations() -> None:
+
+def validate_chinese_forward_evaluations() -> dict[str, str]:
     fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
     fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
 
@@ -489,8 +510,14 @@ def validate_chinese_forward_evaluations() -> None:
     if missing:
         fail("missing chinese forward evaluation cases: " + ", ".join(missing))
 
+    return {
+        "chinese_forward_cases": str(len(cases)),
+        "chinese_forward_minimum_score": str(minimum_score),
+        "chinese_forward_dimensions": format_set(dimensions),
+    }
 
-def validate_mojibake_regressions() -> None:
+
+def validate_mojibake_regressions() -> dict[str, str]:
     regressions = json.loads(read_text(ROOT / "tests/mojibake-regressions.json"))
     if not isinstance(regressions, list) or not regressions:
         fail("tests/mojibake-regressions.json must contain a non-empty list")
@@ -528,6 +555,11 @@ def validate_mojibake_regressions() -> None:
         escaped = ", ".join(pattern.encode("unicode_escape").decode("ascii") for pattern in missing)
         fail("MOJIBAKE_PATTERNS missing regression fixtures: " + escaped)
 
+    return {
+        "mojibake_patterns": str(len(MOJIBAKE_PATTERNS)),
+        "mojibake_regressions": str(len(regressions)),
+    }
+
 
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
@@ -544,16 +576,18 @@ def validate_text_health() -> None:
 
 
 def main() -> int:
+    summary: dict[str, str] = {}
     validate_required_files()
     validate_ascii_only_files()
     validate_referenced_resources()
     validate_skill_frontmatter()
     validate_agent_entries()
     validate_docs_and_tests()
-    validate_invocation_fixtures()
-    validate_chinese_forward_evaluations()
-    validate_mojibake_regressions()
+    summary.update(validate_invocation_fixtures())
+    summary.update(validate_chinese_forward_evaluations())
+    summary.update(validate_mojibake_regressions())
     validate_text_health()
+    print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))
     print("prompt-optimizer package validation passed")
     return 0
 

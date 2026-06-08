@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Fixture coverage summary output
+
+- What was wrong: release validation enforced fixture coverage, but the successful output did not show what coverage was actually present.
+- Why it mattered: maintainers had to inspect JSON files or validator code to produce concrete progress evidence for invocation modes, aliases, Chinese paths, and encoding regressions.
+- What changed: added explicit required coverage constants and a deterministic validation summary for invocation fixtures, execution paths, runtime families, Chinese modes, Chinese forward cases, and mojibake regressions.
+- Expected impact: every successful package validation now emits concise coverage evidence that can be copied into progress reports and release notes.
+- Risks: validation output is slightly more verbose.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; both package validators emitted the same coverage summary; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: the summary reports fixture coverage, not live LLM execution quality.
+- Next priorities: add fresh manual forward-evaluation records when the prompt protocol changes materially.
+
 ### Strict JSON fixture schema validation
 
 - What was wrong: JSON fixture checks validated behavior but did not reject all missing fields, unexpected fields, duplicate invocation names, or malformed string-list fields.

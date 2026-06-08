@@ -227,6 +227,7 @@ Expected repository artifact:
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
+- Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, and mojibake regressions.
 - Mojibake detection covers replacement characters, prior broad CJK mojibake symptoms, and known UTF-8-as-GBK Chinese trigger corruptions through `tests/mojibake-regressions.json`.
 - Mojibake regression fixtures are checked through the same scanner helper used by full-package text health validation.
 - `SKILL.md` and `scripts/validate_package.py` stay ASCII-only for Windows validator portability.
