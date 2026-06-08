@@ -99,6 +99,8 @@ prompt-optimizer/
 |-- examples/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
+|-- scripts/
+|   `-- validate_package.py
 |-- tests/
 |   `-- prompt-quality-tests.md
 |-- README.md
@@ -220,6 +222,12 @@ Validate the skill frontmatter and naming rules with the Codex skill creator val
 
 ```powershell
 python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .\prompt-optimizer
+```
+
+Run the package-level validation script:
+
+```powershell
+python .\scripts\validate_package.py
 ```
 
 Review the manual test suite:

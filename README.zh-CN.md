@@ -171,6 +171,8 @@ prompt-optimizer/
 |-- examples/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
+|-- scripts/
+|   `-- validate_package.py
 |-- tests/
 |   `-- prompt-quality-tests.md
 |-- README.md
@@ -329,6 +331,12 @@ Use $prompt-optimizer to improve this request: 帮我调研 AI Agent 的发展�
 
 ```powershell
 python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .\prompt-optimizer
+```
+
+运行项目级完整性校验：
+
+```powershell
+python .\scripts\validate_package.py
 ```
 
 也可以查看人工测试用例：

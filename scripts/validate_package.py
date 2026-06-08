@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Validate the prompt-optimizer package beyond basic Codex Skill checks."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+TEXT_EXTENSIONS = {
+    ".md",
+    ".mdc",
+    ".yaml",
+    ".yml",
+    ".json",
+    ".txt",
+    ".py",
+}
+
+REQUIRED_FILES = [
+    "SKILL.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "opencode.json",
+    ".cursor/rules/prompt-optimizer.mdc",
+    "references/agent-compatibility.md",
+    "references/prompting-rules.md",
+    "tests/prompt-quality-tests.md",
+    "README.md",
+    "README.zh-CN.md",
+]
+
+REQUIRED_OPENCODE_INSTRUCTIONS = [
+    "AGENTS.md",
+    "SKILL.md",
+    "references/agent-compatibility.md",
+]
+
+MOJIBAKE_PATTERNS = [
+    "\ufffd",
+    "\u9359",
+    "\u9239",
+    "\u951b",
+    "\u7b09",
+]
+PLACEHOLDER_RE = re.compile(r"\[" + "TODO" + r"\]|" + "TODO" + r":")
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}")
+    raise SystemExit(1)
+
+
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8-sig")
+
+
+def parse_frontmatter(path: Path) -> dict[str, str]:
+    text = read_text(path)
+    if not text.startswith("---\n"):
+        fail(f"{path.relative_to(ROOT)} is missing YAML frontmatter")
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        fail(f"{path.relative_to(ROOT)} has unterminated YAML frontmatter")
+    data: dict[str, str] = {}
+    for raw_line in text[4:end].splitlines():
+        if not raw_line.strip():
+            continue
+        if ":" not in raw_line:
+            fail(f"{path.relative_to(ROOT)} has invalid frontmatter line: {raw_line}")
+        key, value = raw_line.split(":", 1)
+        data[key.strip()] = value.strip().strip('"')
+    return data
+
+
+def assert_contains(path: Path, needles: list[str]) -> None:
+    text = read_text(path)
+    for needle in needles:
+        if needle not in text:
+            fail(f"{path.relative_to(ROOT)} must contain {needle!r}")
+
+
+def validate_required_files() -> None:
+    missing = [rel for rel in REQUIRED_FILES if not (ROOT / rel).exists()]
+    if missing:
+        fail("missing required files: " + ", ".join(missing))
+
+
+def validate_skill_frontmatter() -> None:
+    skill = parse_frontmatter(ROOT / "SKILL.md")
+    if set(skill) != {"name", "description"}:
+        fail("SKILL.md frontmatter must contain only name and description")
+    if skill["name"] != "prompt-optimizer":
+        fail("SKILL.md name must be prompt-optimizer")
+    if len(skill["description"]) > 1024:
+        fail("SKILL.md description exceeds 1024 characters")
+    for alias, expected in [("aliases/po/SKILL.md", "po"), ("aliases/opt/SKILL.md", "opt")]:
+        data = parse_frontmatter(ROOT / alias)
+        if data.get("name") != expected:
+            fail(f"{alias} name must be {expected}")
+
+
+def validate_agent_entries() -> None:
+    assert_contains(ROOT / "AGENTS.md", ["SKILL.md", "references/agent-compatibility.md"])
+    assert_contains(ROOT / "CLAUDE.md", ["@SKILL.md", "@references/agent-compatibility.md"])
+    cursor_rule = ROOT / ".cursor/rules/prompt-optimizer.mdc"
+    cursor_text = read_text(cursor_rule)
+    if "description:" not in cursor_text or "alwaysApply:" not in cursor_text:
+        fail(".cursor/rules/prompt-optimizer.mdc must include description and alwaysApply frontmatter")
+
+    data = json.loads(read_text(ROOT / "opencode.json"))
+    instructions = data.get("instructions")
+    if not isinstance(instructions, list):
+        fail("opencode.json instructions must be a list")
+    missing = [item for item in REQUIRED_OPENCODE_INSTRUCTIONS if item not in instructions]
+    if missing:
+        fail("opencode.json missing instructions: " + ", ".join(missing))
+
+
+def validate_docs_and_tests() -> None:
+    required_terms = [
+        "Claude Code",
+        "Cursor",
+        "Antigravity",
+        "TraeCN",
+        "opencode",
+        "openclaw",
+        "qclaw",
+        "workbuddy",
+        "codebuddy",
+        "Mavis",
+    ]
+    for rel in ["SKILL.md", "README.md", "README.zh-CN.md", "references/agent-compatibility.md"]:
+        assert_contains(ROOT / rel, required_terms)
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Cross-Agent Compatibility", "Runtime Entry Files"])
+
+
+def validate_text_health() -> None:
+    for path in ROOT.rglob("*"):
+        if ".git" in path.parts or not path.is_file():
+            continue
+        if path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        text = read_text(path)
+        for pattern in MOJIBAKE_PATTERNS:
+            if pattern in text:
+                fail(f"possible mojibake {pattern!r} in {path.relative_to(ROOT)}")
+        if PLACEHOLDER_RE.search(text):
+            fail(f"placeholder TODO remains in {path.relative_to(ROOT)}")
+
+
+def main() -> int:
+    validate_required_files()
+    validate_skill_frontmatter()
+    validate_agent_entries()
+    validate_docs_and_tests()
+    validate_text_health()
+    print("prompt-optimizer package validation passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

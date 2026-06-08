@@ -218,6 +218,14 @@ Expected repository artifacts:
 - `references/agent-compatibility.md` documents portable invocation and runtime fallback behavior.
 - Entry files stay lightweight and do not duplicate the full protocol.
 
+## Test 14: Package Validation Script
+
+Expected repository artifact:
+
+- `scripts/validate_package.py` exists.
+- The script validates required entry files, frontmatter, opencode configuration, key cross-agent terms, and mojibake/TODO regressions.
+- Running `python scripts/validate_package.py` succeeds.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -233,3 +241,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Produces a prompt that cannot be pasted directly into an AI assistant.
 - Uses Codex-specific wording when the user asked for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another runtime.
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
+- Leaves package-level validation broken.
