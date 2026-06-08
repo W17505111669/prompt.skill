@@ -143,7 +143,13 @@ Act as an AI learning coach and ML practitioner. Build a 12-week beginner-friend
 
 ```text
 prompt-optimizer/
+|-- AGENTS.md
+|-- CLAUDE.md
 |-- SKILL.md
+|-- opencode.json
+|-- .cursor/
+|   `-- rules/
+|       `-- prompt-optimizer.mdc
 |-- aliases/
 |   |-- po/
 |   `-- opt/
@@ -251,6 +257,13 @@ $po prompt only: 帮我优化这个简历修改提示词
 ```text
 references/agent-compatibility.md
 ```
+
+仓库里也直接提供了常见 Agent 的入口文件：
+
+- `CLAUDE.md`：给 Claude Code 项目记忆使用
+- `AGENTS.md`：给 opencode 和其他支持仓库级指令文件的 Agent 使用
+- `opencode.json`：给 opencode 显式配置 instruction 文件
+- `.cursor/rules/prompt-optimizer.mdc`：给 Cursor Project Rules 使用
 
 ## 使用方式
 

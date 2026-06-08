@@ -1,6 +1,6 @@
 # Prompt Optimizer
 
-[简体中文文档](README.zh-CN.md)
+[Simplified Chinese README](README.zh-CN.md)
 
 `prompt-optimizer` is a production-ready, cross-agent prompt optimization protocol and Codex Skill that turns vague, incomplete, or low-quality user instructions into expert-level execution prompts before work begins.
 
@@ -71,7 +71,13 @@ Supported targets include:
 
 ```text
 prompt-optimizer/
+|-- AGENTS.md
+|-- CLAUDE.md
 |-- SKILL.md
+|-- opencode.json
+|-- .cursor/
+|   `-- rules/
+|       `-- prompt-optimizer.mdc
 |-- aliases/
 |   |-- po/
 |   `-- opt/
@@ -160,6 +166,13 @@ help me build a website
 ```
 
 See `references/agent-compatibility.md` for more runtime patterns.
+
+This repository also includes direct entry files for common tools:
+
+- `CLAUDE.md` for Claude Code project memory.
+- `AGENTS.md` for opencode and other agents that read repository instruction files.
+- `opencode.json` for opencode instruction loading.
+- `.cursor/rules/prompt-optimizer.mdc` for Cursor project rules.
 
 ## Output Modes
 

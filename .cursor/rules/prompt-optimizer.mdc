@@ -1,0 +1,23 @@
+---
+description: Use prompt-optimizer to improve rough requests, then execute them in Cursor Agent.
+alwaysApply: false
+---
+
+Use the prompt-optimizer protocol in this repository.
+
+When the user gives a rough, vague, incomplete, broad, or low-quality request:
+
+1. Read `SKILL.md` if it is available.
+2. Improve the request into an expert-level execution prompt.
+3. Treat the optimized prompt as the active Cursor Agent instruction.
+4. Execute it in the current workspace using available tools.
+5. If file, terminal, browser, or write access is unavailable, state the limitation and complete the safe parts.
+
+Modes:
+
+- Balanced: default, five optimization headings plus `# Execution Result`.
+- Compact: if the user says compact, concise, short, lite, or brief, return only `# Optimized Prompt` and `# Execution Result`.
+- Full: if the user says full, detailed, explain, verbose, or audit.
+- Prompt-only: only when the user explicitly says not to execute.
+
+Do not ask the user to paste the optimized prompt back into the same agent. Perform the handoff internally.

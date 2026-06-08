@@ -19,6 +19,18 @@ Do not assume a specific runtime has all tools. Detect or infer available capabi
 
 If a capability is unavailable, execute the safe parts and explain the limitation under `# Execution Result`.
 
+## Repository Entry Files
+
+The repository includes lightweight entry files for common agent runtimes:
+
+- `SKILL.md`: canonical protocol for Codex Skill use and manual reading.
+- `AGENTS.md`: generic repository-level instructions for opencode and other agents that support agent instruction files.
+- `CLAUDE.md`: Claude Code project memory entry.
+- `.cursor/rules/prompt-optimizer.mdc`: Cursor Project Rule entry.
+- `opencode.json`: opencode instruction configuration that references `AGENTS.md`, `SKILL.md`, and `references/agent-compatibility.md`.
+
+Keep these files concise and delegate detailed behavior back to `SKILL.md`.
+
 ## Portable Invocation Prompt
 
 Use this when an agent cannot invoke `$prompt-optimizer` natively:
@@ -58,6 +70,8 @@ Read ./SKILL.md and follow the prompt-optimizer protocol. Optimize and execute t
 
 If installed outside the repo, provide the absolute or relative path to `SKILL.md`.
 
+If the repository root contains `CLAUDE.md`, Claude Code can use it as the lightweight entry point and import the canonical protocol from `SKILL.md`.
+
 ### Cursor
 
 Use the agent/chat panel with repository context:
@@ -72,6 +86,8 @@ For small tasks, use compact mode:
 Use ./SKILL.md prompt-optimizer compact mode: [rough request]
 ```
 
+If `.cursor/rules/prompt-optimizer.mdc` is present, Cursor can surface the protocol as a project rule.
+
 ### Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis
 
 Use the same portable pattern:
@@ -84,6 +100,8 @@ Rough request:
 ```
 
 If the agent supports custom rules or memory, store the short portable invocation prompt there, not the entire README.
+
+For opencode or any agent that reads repository instruction files, start with `AGENTS.md` and then follow `SKILL.md`. When opencode reads `opencode.json`, it can also load the configured `instructions` list.
 
 ## Output Mode Mapping
 

@@ -207,6 +207,17 @@ Expected optimization:
 - Provides a pasteable fallback prompt for chat-only or restricted agents.
 - Avoids claiming product-specific features that are not guaranteed.
 
+## Test 13: Runtime Entry Files
+
+Expected repository artifacts:
+
+- `AGENTS.md` exists and points to `SKILL.md`.
+- `CLAUDE.md` exists and points to `SKILL.md`.
+- `.cursor/rules/prompt-optimizer.mdc` exists and points to `SKILL.md`.
+- `opencode.json` exists and includes `AGENTS.md`, `SKILL.md`, and `references/agent-compatibility.md`.
+- `references/agent-compatibility.md` documents portable invocation and runtime fallback behavior.
+- Entry files stay lightweight and do not duplicate the full protocol.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -221,3 +232,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Uses vague advice such as "be specific" without rewriting the prompt.
 - Produces a prompt that cannot be pasted directly into an AI assistant.
 - Uses Codex-specific wording when the user asked for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another runtime.
+- Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
