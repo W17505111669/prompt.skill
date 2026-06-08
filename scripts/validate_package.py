@@ -36,6 +36,7 @@ REQUIRED_FILES = [
     "tests/prompt-quality-tests.md",
     "README.md",
     "README.zh-CN.md",
+    "scripts/run_checks.py",
 ]
 
 REQUIRED_REFERENCED_RESOURCES = [
@@ -60,6 +61,7 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
 
 ASCII_ONLY_FILES = [
     "SKILL.md",
+    "scripts/run_checks.py",
     "scripts/validate_package.py",
 ]
 
@@ -277,6 +279,9 @@ def validate_docs_and_tests() -> None:
     for rel in ["SKILL.md", "README.md", "README.zh-CN.md", "references/agent-compatibility.md"]:
         assert_contains(ROOT / rel, required_terms)
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Cross-Agent Compatibility", "Runtime Entry Files"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["run_checks.py", "quick_validate.py"])
+    assert_contains(ROOT / "README.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py"])
+    assert_contains(ROOT / "README.zh-CN.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py"])
 
 
 def validate_invocation_fixtures() -> None:

@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Unified release-check runner
+
+- What was wrong: release validation required remembering separate commands for package checks and `quick_validate.py` across the main Skill and aliases.
+- Why it mattered: manual multi-command validation is easy to run partially, especially during repeated self-review cycles.
+- What changed: added `scripts/run_checks.py`, which runs package validation and the Codex skill-creator `quick_validate.py` gates for the main Skill, `$po`, and `$opt`.
+- Expected impact: maintainers can run one command before release or installation sync and get the same gate set used during this thread.
+- Risks: environments without the Codex skill-creator validator must pass `--allow-missing-skill-validator` or install Codex skills first.
+- Verification evidence: run `python .\scripts\run_checks.py` from the package root.
+- Remaining weaknesses: the runner validates source packages, not live LLM output quality.
+- Next priorities: add optional installed-skill validation flags if release workflow needs one command to check both source and installed copies.
+
 ### Chinese forward-evaluation records
 
 - What was wrong: Chinese invocation paths had static structure fixtures but no reusable quality-evaluation record or minimum score gate.

@@ -100,6 +100,7 @@ prompt-optimizer/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
 |-- scripts/
+|   |-- run_checks.py
 |   `-- validate_package.py
 |-- tests/
 |   |-- chinese-forward-evaluations.json
@@ -220,6 +221,12 @@ $po compact: I want to understand the AI tech stack
 ```
 
 ## Validation
+
+Run all local release checks:
+
+```powershell
+python .\scripts\run_checks.py
+```
 
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:
 

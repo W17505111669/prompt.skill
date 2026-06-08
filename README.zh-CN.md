@@ -172,6 +172,7 @@ prompt-optimizer/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
 |-- scripts/
+|   |-- run_checks.py
 |   `-- validate_package.py
 |-- tests/
 |   |-- chinese-forward-evaluations.json
@@ -329,6 +330,12 @@ Use $prompt-optimizer to improve this request: 帮我调研 AI Agent 的发展�
 适合生成带研究范围、资料标准、引用要求、结构化分析和结论总结的研究任务。
 
 ## 验证 Skill
+
+运行完整本地发布校验：
+
+```powershell
+python .\scripts\run_checks.py
+```
 
 使用 Codex Skill 官方校验脚本：
 
