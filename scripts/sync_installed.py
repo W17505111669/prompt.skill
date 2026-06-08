@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = "prompt-optimizer"
 ALIAS_NAMES = ("po", "opt")
-EXCLUDED_DIR_NAMES = {".git", "reports", "__pycache__"}
+EXCLUDED_DIR_NAMES = {".git", "reports", "__pycache__", "dist"}
 EXCLUDED_SUFFIXES = {".pyc"}
 
 

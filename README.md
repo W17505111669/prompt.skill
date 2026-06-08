@@ -100,6 +100,7 @@ prompt-optimizer/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
 |-- scripts/
+|   |-- build_package.py
 |   |-- run_checks.py
 |   |-- sync_installed.py
 |   `-- validate_package.py
@@ -245,6 +246,12 @@ Detect stale files in an installed target without deleting them:
 
 ```powershell
 python .\scripts\sync_installed.py --dry-run --check-stale
+```
+
+Build and verify a distributable archive plus SHA-256 manifest:
+
+```powershell
+python .\scripts\build_package.py --check
 ```
 
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:

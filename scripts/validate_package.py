@@ -37,6 +37,7 @@ REQUIRED_FILES = [
     "tests/prompt-quality-tests.md",
     "README.md",
     "README.zh-CN.md",
+    "scripts/build_package.py",
     "scripts/run_checks.py",
     "scripts/sync_installed.py",
 ]
@@ -63,6 +64,7 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
 
 ASCII_ONLY_FILES = [
     "SKILL.md",
+    "scripts/build_package.py",
     "scripts/run_checks.py",
     "scripts/sync_installed.py",
     "scripts/validate_package.py",
@@ -480,22 +482,26 @@ def validate_docs_and_tests() -> None:
         ROOT / "README.md",
         [
             "scripts\\run_checks.py",
+            "scripts\\build_package.py",
             "scripts\\sync_installed.py",
             "validate_package.py",
             "quick_validate.py",
             "--include-installed",
             "--check-stale",
+            "SHA-256",
         ],
     )
     assert_contains(
         ROOT / "README.zh-CN.md",
         [
             "scripts\\run_checks.py",
+            "scripts\\build_package.py",
             "scripts\\sync_installed.py",
             "validate_package.py",
             "quick_validate.py",
             "--include-installed",
             "--check-stale",
+            "SHA-256",
         ],
     )
     for rel in PUBLIC_DOC_FILES:
@@ -514,11 +520,17 @@ def validate_docs_and_tests() -> None:
         for marker in LOCAL_PATH_MARKERS:
             if marker in text:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
+    assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
+    assert_contains(ROOT / "scripts/run_checks.py", ["package archive smoke test", "scripts/build_package.py", "package-manifest.json"])
+    assert_contains(
+        ROOT / "scripts/build_package.py",
+        ["--output", "--manifest", "--check", "sha256", "FIXED_ZIP_TIMESTAMP", "EXCLUDED_DIR_NAMES", "dist"],
+    )
     assert_contains(
         ROOT / "scripts/sync_installed.py",
-        ["--dry-run", "--skills-dir", "--no-aliases", "--check-stale", "EXCLUDED_DIR_NAMES", "find_stale_files"],
+        ["--dry-run", "--skills-dir", "--no-aliases", "--check-stale", "EXCLUDED_DIR_NAMES", "find_stale_files", "dist"],
     )
 
 

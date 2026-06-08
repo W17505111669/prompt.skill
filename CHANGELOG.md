@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Deterministic release archive gate
+
+- What was wrong: the project could validate and sync installed skills, but had no repeatable archive and manifest check for external distribution.
+- Why it mattered: without an archive manifest, publishing the skill outside the local Codex directory could omit aliases, include generated files, or make package contents hard to audit.
+- What changed: added `scripts/build_package.py` to build a deterministic zip archive plus SHA-256 manifest, excluded `dist/` from sync and Git tracking, added a temporary-directory archive smoke test to `scripts/run_checks.py`, and documented the package command in both READMEs.
+- Expected impact: release candidates now have an auditable file list and hash manifest before external sharing.
+- Risks: the archive manifest proves package contents and hashes, not live LLM behavior after another tool imports the package.
+- Verification evidence: passed `python .\scripts\build_package.py --check` with `files=36` and `verified=True`; passed `python .\scripts\run_checks.py`, including package archive smoke test; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; manifest and zip both contained 36 files, included `SKILL.md`, `scripts/build_package.py`, `scripts/sync_installed.py`, `$po`, and `$opt`, and excluded `dist/`; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=40 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: archive validation does not install the zip into a fresh external agent environment.
+- Next priorities: add a clean extraction smoke test if external distribution becomes the main workflow.
+
 ### Installed stale-file sync check
 
 - What was wrong: the non-deleting sync workflow preserved target extras but had no automated way to report stale installed files; the first stale check found old nested standalone alias copies under installed `$po` and `$opt`.

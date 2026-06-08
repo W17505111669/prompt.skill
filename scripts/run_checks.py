@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -115,6 +116,49 @@ def run_sync_smoke_test() -> None:
             raise SystemExit(1)
 
 
+def run_package_smoke_test() -> None:
+    print("==> package archive smoke test", flush=True)
+    build_script = ROOT / "scripts" / "build_package.py"
+    require_file(build_script, "package build script")
+
+    with tempfile.TemporaryDirectory(prefix="prompt-optimizer-package-") as tmp:
+        tmp_root = Path(tmp)
+        archive_path = tmp_root / "prompt-optimizer.zip"
+        manifest_path = tmp_root / "package-manifest.json"
+        result = run_captured(
+            [
+                sys.executable,
+                str(build_script),
+                "--output",
+                str(archive_path),
+                "--manifest",
+                str(manifest_path),
+                "--check",
+            ]
+        )
+        if result.returncode != 0:
+            raise SystemExit(result.returncode)
+        require_file(archive_path, "release archive")
+        require_file(manifest_path, "release manifest")
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        files = manifest.get("files")
+        if not isinstance(files, list) or len(files) < 30:
+            print("FAIL: release manifest has too few files")
+            raise SystemExit(1)
+        paths = {entry.get("path") for entry in files if isinstance(entry, dict)}
+        for required in [
+            f"{SKILL_NAME}/SKILL.md",
+            f"{SKILL_NAME}/scripts/build_package.py",
+            f"{SKILL_NAME}/scripts/sync_installed.py",
+            f"{SKILL_NAME}/aliases/po/SKILL.md",
+            f"{SKILL_NAME}/aliases/opt/SKILL.md",
+        ]:
+            if required not in paths:
+                print(f"FAIL: release manifest missing {required}")
+                raise SystemExit(1)
+
+
 def run_package_validation(root: Path, label: str) -> None:
     validate_script = root / "scripts" / "validate_package.py"
     require_file(validate_script, f"{label} package validator")
@@ -179,6 +223,7 @@ def main() -> int:
 
     run_package_validation(ROOT, "source")
     run_sync_smoke_test()
+    run_package_smoke_test()
 
     validator = find_skill_creator_validator()
     if validator is None:

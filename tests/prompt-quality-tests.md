@@ -223,6 +223,7 @@ Expected repository artifacts:
 Expected repository artifact:
 
 - `scripts/validate_package.py` exists.
+- `scripts/build_package.py` exists and builds a deterministic zip archive plus SHA-256 manifest.
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
 - `scripts/sync_installed.py` exists and syncs the main skill plus standalone `$po` / `$opt` aliases without deleting unrelated target files.
 - `scripts/sync_installed.py --check-stale` reports target files that are not present in the source and exits non-zero without deleting them.
@@ -241,9 +242,11 @@ Expected repository artifact:
 - New `references/` or `templates/` links added to `SKILL.md` must also be added to the validation resource contract.
 - Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
+- Running `python scripts/build_package.py --check` creates and verifies a release archive and manifest.
 - Running `python scripts/run_checks.py` succeeds when the Codex skill-creator validator is installed.
 - Running `python scripts/sync_installed.py --dry-run` reports the main skill and alias sync plan.
 - Running `python scripts/run_checks.py` exercises the sync script in a temporary skills directory, including dry-run, actual sync, and stale-file detection.
+- Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory.
 - Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
 ## Test 15: Invocation Contract Fixtures

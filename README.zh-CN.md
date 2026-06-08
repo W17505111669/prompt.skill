@@ -172,6 +172,7 @@ prompt-optimizer/
 |   |-- bad-to-good-prompts.md
 |   `-- sample-outputs.md
 |-- scripts/
+|   |-- build_package.py
 |   |-- run_checks.py
 |   |-- sync_installed.py
 |   `-- validate_package.py
@@ -341,6 +342,12 @@ python .\scripts\run_checks.py --include-installed
 
 ```powershell
 python .\scripts\sync_installed.py --dry-run --check-stale
+```
+
+构建并校验可分发压缩包和 SHA-256 清单：
+
+```powershell
+python .\scripts\build_package.py --check
 ```
 
 使用 Codex Skill 官方校验脚本：
