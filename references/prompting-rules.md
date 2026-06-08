@@ -11,7 +11,7 @@ Use these rules for every optimized prompt, regardless of task type.
 5. Add anti-lazy constraints that force depth, concrete deliverables, and validation.
 6. Convert any broad task into scoped milestones or a first useful deliverable.
 7. Preserve the user's intent and voice. Improve quality without changing the request into a different project.
-8. Hand the optimized prompt to the current assistant internally and execute it unless the user explicitly requested optimization only.
+8. Hand the optimized prompt to the current agent internally and execute it unless the user explicitly requested optimization only.
 9. Use compact output when the user asks to reduce context, be brief, or use a lightweight alias mode.
 
 ## Context Hygiene Modes
@@ -78,7 +78,7 @@ Use this protocol after writing the optimized prompt:
 
 1. Treat the execution version or compact optimized prompt as the active user request.
 2. Execute it in the same turn under `# Execution Result`.
-3. Use available Codex tools and local context when the task involves files, code, artifacts, or verification.
+3. Use available agent tools and local context when the task involves files, code, artifacts, or verification.
 4. For chat-native tasks, produce the final requested answer directly.
 5. Do not ask the user to copy, paste, or resubmit the optimized prompt.
 6. If blocked, state the blocker and finish all safe preparatory work.
@@ -112,6 +112,7 @@ An optimized prompt is ready when it passes all checks:
 - The assistant has either executed the prompt under `# Execution Result` or has a concrete blocker that prevents safe execution.
 - The prompt does not ask for unnecessary hidden reasoning.
 - The output mode matches the user's request and avoids unnecessary context growth.
+- The optimized prompt is portable across agent tools unless the user explicitly targets one runtime.
 
 ## Product And Project Logic
 

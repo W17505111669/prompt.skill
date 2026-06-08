@@ -1,6 +1,6 @@
 ---
 name: opt
-description: Convenient alias for the prompt-optimizer skill. Use when the user invokes $opt or wants to optimize a rough request and have Codex execute the optimized instruction immediately. Delegates to prompt-optimizer behavior for balanced, compact, full, and prompt-only modes, including intent analysis, expert prompt rewriting, anti-lazy constraints, self-handoff, execution, verification, and context-saving output.
+description: Convenient alias for the prompt-optimizer skill. Use when the user invokes $opt or wants to optimize a rough request and have the current agent execute the optimized instruction immediately. Delegates to prompt-optimizer behavior for balanced, compact, full, and prompt-only modes, including intent analysis, expert prompt rewriting, anti-lazy constraints, self-handoff, execution, verification, and context-saving output.
 ---
 
 # OPT Alias

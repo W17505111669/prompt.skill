@@ -39,7 +39,7 @@ Act as a senior product-minded frontend engineer and visual designer. Build a re
 
 # Execution Result
 
-If a workspace is available, Codex should now build the site, verify it, and report the file path or local URL. If no workspace target exists, Codex should state that implementation is blocked by the missing project location and provide the exact files or stack choice needed to continue.
+If a workspace is available, the current agent should now build the site, verify it, and report the file path or local URL. If no workspace target exists, the agent should state that implementation is blocked by the missing project location and provide the exact files or stack choice needed to continue.
 
 ## Example 2: Internship Request
 
@@ -81,7 +81,7 @@ Act as a technical career coach. Create a 12-week software engineering internshi
 
 # Execution Result
 
-Codex should now produce the actual 12-week internship plan, including weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking table.
+The current agent should now produce the actual 12-week internship plan, including weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking table.
 
 ## Example 3: Compact Mode
 
@@ -97,4 +97,20 @@ Act as an AI learning roadmap advisor. Explain the AI technical stack for a begi
 
 # Execution Result
 
-Codex should now provide the AI technical stack overview directly without separate intent-analysis or rationale sections.
+The current agent should now provide the AI technical stack overview directly without separate intent-analysis or rationale sections.
+
+## Example 4: Portable Agent Invocation
+
+Raw request:
+
+```text
+I want to use this in Claude Code or Cursor to fix this code.
+```
+
+# Optimized Prompt
+
+Follow the prompt-optimizer protocol from `SKILL.md` if you can read it. Act as a senior debugging engineer. Use the current workspace and available tools to inspect the failing code, identify observed vs expected behavior, find the smallest relevant code surface, implement a durable fix, and run the closest available verification. If you cannot read files, edit files, run commands, or execute tests, state the missing capability and ask for the exact error, file contents, and reproduction command needed to proceed.
+
+# Execution Result
+
+The current agent should now debug using its available file, terminal, and edit capabilities, or clearly report the missing runtime capability that blocks execution.

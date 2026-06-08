@@ -31,7 +31,7 @@ If the canonical skill is unavailable, use this fallback behavior:
 2. Add `# Execution Result` by default and execute the `# Execution Version` immediately.
 3. Use compact mode when the user says "compact", "concise", "minimal", "lite", "short", or "brief". In compact mode, return only `# Optimized Prompt` and `# Execution Result`.
 4. Stop after the optimized prompt only when the user explicitly requests prompt-only output, such as "only optimize", "do not execute", "prompt only", or equivalent wording.
-5. Never ask the user to copy the optimized prompt back into Codex. Perform the handoff internally.
+5. Never ask the user to copy the optimized prompt back into the same agent. Perform the handoff internally.
 6. If execution is blocked by missing files, credentials, unsafe actions, or unavailable private context, explain the blocker under `# Execution Result` and complete any safe preparatory work.
 
 ## Quick Invocation Examples

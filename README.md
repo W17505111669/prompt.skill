@@ -2,11 +2,11 @@
 
 [简体中文文档](README.zh-CN.md)
 
-`prompt-optimizer` is a production-ready Codex Skill that turns vague, incomplete, or low-quality user instructions into expert-level execution prompts before work begins.
+`prompt-optimizer` is a production-ready, cross-agent prompt optimization protocol and Codex Skill that turns vague, incomplete, or low-quality user instructions into expert-level execution prompts before work begins.
 
-It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistants.
+It is designed for daily use with Codex, Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, ChatGPT, Claude, and similar agent tools.
 
-By default, it runs in **balanced optimize-then-execute** mode: it writes a concise optimized prompt, treats that prompt as the active Codex instruction, and completes the task in the same turn. Use `compact` for lower context usage, `full` for detailed analysis, and prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
+By default, it runs in **balanced optimize-then-execute** mode: it writes a concise optimized prompt, treats that prompt as the active instruction for the current agent, and completes the task in the same turn. Use `compact` for lower context usage, `full` for detailed analysis, and prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
 
 For faster daily use, install the optional aliases in `aliases/`:
 
@@ -25,6 +25,28 @@ For faster daily use, install the optional aliases in `aliases/`:
 - Executes the optimized prompt immediately by default.
 - Supports prompt-only mode when explicitly requested.
 - Supports compact mode to reduce context growth during daily use.
+- Adapts to the current agent's available capabilities instead of assuming one specific tool.
+
+## Supported Agent Tools
+
+Native Codex usage is supported through the Skill folder and aliases. Other agents can use the same protocol by reading `SKILL.md` or receiving the portable invocation prompt.
+
+Supported targets include:
+
+- Codex
+- Claude Code
+- Cursor
+- Antigravity
+- TraeCN
+- opencode
+- openclaw
+- qclaw
+- workbuddy
+- codebuddy
+- Mavis
+- ChatGPT
+- Claude
+- Similar file-aware or chat-native agent tools
 
 ## Supported Task Types
 
@@ -56,6 +78,7 @@ prompt-optimizer/
 |-- agents/
 |   `-- openai.yaml
 |-- references/
+|   |-- agent-compatibility.md
 |   |-- coding.md
 |   |-- learning.md
 |   |-- internship.md
@@ -78,7 +101,7 @@ prompt-optimizer/
 `-- .gitignore
 ```
 
-## Install In Codex
+## Native Codex Install
 
 Copy the `prompt-optimizer` folder into your Codex skills directory:
 
@@ -118,6 +141,25 @@ Recommended compact daily call:
 ```text
 $po compact: teach me machine learning
 ```
+
+## Use In Other Agent Tools
+
+For Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or similar tools, point the agent at `SKILL.md`:
+
+```text
+Read ./SKILL.md and follow the prompt-optimizer protocol. Optimize and execute this request in the current workspace: help me build a website
+```
+
+Portable fallback when the agent cannot read local files:
+
+```text
+First improve my rough request into a precise, expert-level execution prompt. Then treat the optimized prompt as your active instruction and execute it immediately in this same session. Use compact mode if I say "compact", full mode if I say "full", and prompt-only mode only if I explicitly say not to execute. If your runtime lacks file, terminal, browser, or write access, state the limitation and complete the safe parts.
+
+Rough request:
+help me build a website
+```
+
+See `references/agent-compatibility.md` for more runtime patterns.
 
 ## Output Modes
 

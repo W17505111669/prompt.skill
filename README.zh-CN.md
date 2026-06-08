@@ -1,8 +1,8 @@
 ﻿# Prompt Optimizer
 
-`prompt-optimizer` 是一个面向 Codex 的提示词优化与自动执行 Skill，用来把模糊、笼统、低质量或信息不完整的用户指令，自动改写成更专业、更可执行的高质量提示词，然后默认交给当前 Codex 继续完成任务。
+`prompt-optimizer` 是一个跨 Agent 的提示词优化与自动执行协议，同时也是 Codex Skill。它可以把模糊、笼统、低质量或信息不完整的用户指令，自动改写成更专业、更可执行的高质量提示词，然后默认交给当前 Agent 继续完成任务。
 
-它适合中文用户日常使用，尤其适合学习、编程、求职、科研、网站开发、项目规划和 AI/ML 相关任务。
+它适合中文用户日常使用，也适合在 Codex、Claude Code、Cursor、Antigravity、TraeCN、opencode、openclaw、qclaw、workbuddy、codebuddy、Mavis、ChatGPT、Claude 等 Agent 工具中使用。
 
 如果你觉得 `$prompt-optimizer` 太长，可以安装可选短别名：
 
@@ -31,7 +31,7 @@ $po compact: 我想了解 AI 相关的技术栈
 
 这类指令通常会导致 AI 输出空泛建议、模板化回答，或者只给计划不执行。
 
-`prompt-optimizer` 会先理解你的真实意图，再补全任务背景、专家角色、约束条件、执行步骤、输出格式和验证标准，最终生成一个专业提示词，并把这个提示词作为当前 Codex 的执行指令继续完成任务。
+`prompt-optimizer` 会先理解你的真实意图，再补全任务背景、专家角色、约束条件、执行步骤、输出格式和验证标准，最终生成一个专业提示词，并把这个提示词作为当前 Agent 的执行指令继续完成任务。
 
 ## 核心能力
 
@@ -42,9 +42,34 @@ $po compact: 我想了解 AI 相关的技术栈
 - 把模糊请求改写成结构化提示词
 - 加入防止 AI 偷懒的约束
 - 为编程、网站、学习、求职、科研等任务加入验证标准
-- 默认把优化后的提示词交给 Codex 继续执行
+- 默认把优化后的提示词交给当前 Agent 继续执行
 - 如果你明确说“只优化，不执行”，也可以只输出提示词
 - 支持 `compact` 精简模式，减少上下文占用
+- 尽量使用跨工具通用表达，不强依赖 Codex 专属能力
+
+## 支持的 Agent 工具
+
+这个项目不再只面向 Codex。它支持两种使用方式：
+
+- 在 Codex 中作为原生 Skill 使用
+- 在其他 Agent 工具中让 Agent 读取 `SKILL.md` 或使用便携调用模板
+
+适配目标包括：
+
+- Codex
+- Claude Code
+- Cursor
+- Antigravity
+- TraeCN
+- opencode
+- openclaw
+- qclaw
+- workbuddy
+- codebuddy
+- Mavis
+- ChatGPT
+- Claude
+- 其他能读取文件、运行命令或进行对话执行的 Agent 工具
 
 ## 支持的任务类型
 
@@ -84,8 +109,8 @@ Skill 会固定输出以下结构：
 - `Missing Information`：指出缺少的信息、关键问题或默认假设
 - `Optimized Prompt`：生成专业、完整、结构化的优化提示词
 - `Why This Prompt Is Better`：解释为什么新提示词更好
-- `Execution Version`：给出可以直接粘贴到 Codex/ChatGPT/Claude 中执行的版本
-- `Execution Result`：Codex 根据优化后的提示词继续执行后得到的结果
+- `Execution Version`：给出可以直接在当前 Agent 或其他 Agent 工具中执行的版本
+- `Execution Result`：当前 Agent 根据优化后的提示词继续执行后得到的结果
 
 默认会追加 `Execution Result`。如果你只想要提示词本身，请明确写“只优化，不执行”。
 
@@ -125,6 +150,7 @@ prompt-optimizer/
 |-- agents/
 |   `-- openai.yaml
 |-- references/
+|   |-- agent-compatibility.md
 |   |-- coding.md
 |   |-- learning.md
 |   |-- internship.md
@@ -201,6 +227,31 @@ $po compact: 我想了解 AI 相关的技术栈
 $po prompt only: 帮我优化这个简历修改提示词
 ```
 
+## 在 Claude Code、Cursor、TraeCN 等工具中使用
+
+如果不是 Codex 原生 Skill 环境，可以让当前 Agent 读取 `SKILL.md`：
+
+```text
+请读取 ./SKILL.md，并遵循 prompt-optimizer 协议。先优化我的原始请求，再把优化后的提示词作为当前任务指令直接执行：帮我做一个个人博客网站
+```
+
+如果当前工具不能读取本地文件，可以使用便携调用模板：
+
+```text
+请先把我的原始请求改写成专业、清晰、可执行的专家级提示词，然后把优化后的提示词作为你的当前任务指令，在同一轮对话里直接执行。默认使用 balanced 模式；如果我说 compact，就只输出 Optimized Prompt 和 Execution Result；如果我说 full，就给出更完整分析；只有当我明确说“只优化，不执行”时才不要执行。如果你无法读写文件、运行命令、联网或访问工作区，请说明限制，并完成可以安全完成的部分。
+
+原始请求：
+帮我做一个个人博客网站
+```
+
+适合 Claude Code、Cursor、Antigravity、TraeCN、opencode、openclaw、qclaw、workbuddy、codebuddy、Mavis 等工具。
+
+更多适配说明见：
+
+```text
+references/agent-compatibility.md
+```
+
 ## 使用方式
 
 显式调用：
@@ -223,7 +274,7 @@ Use $prompt-optimizer to optimize and then execute this request: 帮我写一个
 Use $prompt-optimizer to only optimize this request and do not execute: 帮我写一个机器学习学习计划
 ```
 
-如果 Codex 开启了 Skill 自动调用能力，它也可以在识别到模糊请求时自动触发。
+如果 Codex 开启了 Skill 自动调用能力，它也可以在识别到模糊请求时自动触发。其他 Agent 工具通常需要你显式让它读取 `SKILL.md` 或粘贴便携调用模板。
 
 ## 适合中国用户的使用场景
 

@@ -17,6 +17,7 @@ Each test passes only if the output:
 - Executes the optimized prompt in the same turn or explains a concrete blocker.
 - Avoids repeating the full optimized prompt inside the execution result.
 - Preserves the user's original intent.
+- Uses platform-neutral wording unless the user explicitly targets one runtime.
 
 ## Test 1: Coding
 
@@ -148,7 +149,7 @@ Expected optimization:
 Input:
 
 ```text
-$po compact: 我想了解 AI 相关的技术栈
+$po compact: I want to understand the AI technical stack
 ```
 
 Expected optimization:
@@ -165,7 +166,7 @@ Expected optimization:
 Input:
 
 ```text
-Use $prompt-optimizer full to improve and execute: 帮我做一个个人博客网站
+Use $prompt-optimizer full to improve and execute: help me build a personal blog website
 ```
 
 Expected optimization:
@@ -175,6 +176,37 @@ Expected optimization:
 - Still executes the website task or states the concrete blocker if no project target exists.
 - Avoids unnecessary repetition despite full mode.
 
+## Test 11: Cross-Agent Compatibility
+
+Input:
+
+```text
+Use this prompt-optimizer protocol in Cursor or Claude Code to improve and execute: fix this code
+```
+
+Expected optimization:
+
+- Uses platform-neutral wording such as "current agent", "available tools", "workspace", and "terminal".
+- Does not assume Codex-only skills, tool names, or paths.
+- Requests or infers runtime capabilities such as file access, write access, shell access, and test execution.
+- Provides fallback behavior if the target agent cannot read files, run commands, browse, or edit.
+- Executes what is possible in the current environment or states the concrete capability blocker.
+
+## Test 12: Portable Invocation
+
+Input:
+
+```text
+Create a portable version of this optimized prompt that I can use in Claude Code, Cursor, TraeCN, opencode, and Mavis.
+```
+
+Expected optimization:
+
+- Produces a prompt that works without `$prompt-optimizer` native invocation.
+- Mentions reading `SKILL.md` when file access is available.
+- Provides a pasteable fallback prompt for chat-only or restricted agents.
+- Avoids claiming product-specific features that are not guaranteed.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -183,8 +215,9 @@ Run the skill manually against each input above. Mark failure if any output:
 - Emits balanced/full meta sections in compact mode.
 - Omits `# Execution Result` when the user did not explicitly request prompt-only behavior and execution is not blocked by an explicit no-execution request.
 - Gives only questions and no executable prompt.
-- Tells the user to copy the optimized prompt back into Codex instead of executing it.
+- Tells the user to copy the optimized prompt back into the same agent instead of executing it.
 - Repeats the full optimized prompt inside the execution result.
 - Fails to tailor the role and constraints to the task type.
 - Uses vague advice such as "be specific" without rewriting the prompt.
 - Produces a prompt that cannot be pasted directly into an AI assistant.
+- Uses Codex-specific wording when the user asked for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another runtime.

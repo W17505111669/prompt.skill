@@ -1,6 +1,6 @@
 ---
 name: prompt-optimizer
-description: Universal instruction and prompt optimization plus immediate execution for Codex, ChatGPT, Claude, and other AI assistants. Use when the user asks to improve, rewrite, strengthen, clarify, or optimize a prompt, or when a request is vague, underspecified, low-quality, overly broad, or likely to produce shallow output. By default, optimize the prompt and then execute the optimized prompt in the same turn unless the user explicitly asks to only optimize. Supports balanced, compact, full, and prompt-only modes to reduce context bloat during daily use. Trigger for requests such as "help me build a website", "teach me AI", "make me a resume", "help me find an internship", "learn machine learning", "fix this code", "write content", "research this", "plan my project", or similar instructions that need intent analysis, missing-context detection, expert constraints, execution depth, and an optimized executable prompt that Codex should immediately act on.
+description: Universal prompt optimization plus immediate execution for AI coding agents and chat assistants, including Codex, Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, ChatGPT, Claude, and similar tools. Use when the user asks to improve, rewrite, clarify, or optimize a prompt, or when a request is vague, underspecified, overly broad, or likely to produce shallow output. By default, optimize the prompt and execute it in the same turn unless the user asks to only optimize. Supports balanced, compact, full, and prompt-only modes.
 ---
 
 # Prompt Optimizer
@@ -9,7 +9,7 @@ description: Universal instruction and prompt optimization plus immediate execut
 
 Transform weak or incomplete user instructions into expert-level execution prompts before acting on them. Optimize for intent clarity, context completeness, concrete constraints, implementation depth, and verifiable output quality.
 
-Default to balanced optimize-then-execute mode. Produce a concise optimization report, treat `# Execution Version` as the active instruction for the current assistant, and execute it immediately under `# Execution Result`.
+Default to balanced optimize-then-execute mode. Produce a concise optimization report, treat `# Execution Version` as the active instruction for the current agent, and execute it immediately under `# Execution Result`.
 
 Only stop after prompt optimization when the user explicitly says they want prompt improvement only, examples: "only optimize", "do not execute", "prompt only", or equivalent wording in the user's language.
 
@@ -66,7 +66,7 @@ Use prompt-only mode when the user explicitly asks not to execute. Return the se
 
 Avoid hidden chain-of-thought in every mode. Explain decisions briefly when they affect execution quality.
 
-In Codex, never tell the user to copy the optimized prompt back into Codex. The current Codex agent must perform that handoff internally by executing the optimized instruction in the same turn.
+Never tell the user to copy the optimized prompt back into the same agent. The current agent must perform that handoff internally by executing the optimized instruction in the same turn.
 
 ## Workflow
 
@@ -80,11 +80,12 @@ In Codex, never tell the user to copy the optimized prompt back into Codex. The 
    - Internship preparation, resume optimization, interview prep: `references/internship.md`.
    - Research, technical writing, content generation: `references/research.md`.
    - Startup/product building, project planning, mixed strategic work: `references/prompting-rules.md`, `templates/project-template.md`.
+   - Cross-agent portability or setup for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or similar tools: `references/agent-compatibility.md`.
 5. In compact or simple chat-native tasks, skip reference loading unless current facts, domain-specific rules, or tools are needed.
 6. Identify missing information. Separate critical blockers from optional details. Infer reasonable defaults when the risk is low and name those assumptions.
 7. Build the optimized prompt with this structure: role, goal, context, inputs, constraints, execution steps, output format, verification criteria, and done criteria.
 8. Add anti-lazy rules that force concrete work, useful depth, and validation.
-9. Produce an execution-ready version that can be pasted directly into Codex, ChatGPT, Claude, or another assistant.
+9. Produce an execution-ready version that can be used by the current runtime or pasted into Codex, Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, ChatGPT, Claude, or another assistant.
 10. Unless the user explicitly requested optimization only, execute the optimized prompt immediately and report the completed work under `# Execution Result`.
 
 ## Task Routing
@@ -136,7 +137,7 @@ Add these constraints when relevant:
 
 Default behavior is optimize-then-execute.
 
-After writing `# Execution Version` in balanced or full mode, make it the live task instruction for the current assistant. In compact mode, treat `# Optimized Prompt` as the live task instruction. Execute it using normal Codex capabilities: inspect files, edit files, run commands, browse when required, create artifacts, test, verify, and summarize results.
+After writing `# Execution Version` in balanced or full mode, make it the live task instruction for the current agent. In compact mode, treat `# Optimized Prompt` as the live task instruction. Execute it using the current runtime's available capabilities: inspect files, edit files, run commands, browse when required and available, create artifacts, test, verify, and summarize results.
 
 Stop after the optimized prompt only if the user explicitly requests prompt-only output.
 
@@ -145,6 +146,19 @@ If execution requires files, credentials, private data, unsafe actions, destruct
 For informational, learning, research, writing, planning, and career tasks, execution usually means producing the requested final answer or artifact immediately after the optimized prompt.
 
 For coding, website, debugging, spreadsheet, document, presentation, and local-project tasks, execution means actually using the available tools to implement, edit, test, render, or verify whenever feasible.
+
+## Agent Runtime Compatibility
+
+Use platform-neutral language inside optimized prompts. Say "current agent", "available tools", "workspace", "terminal", "browser", or "file editor" instead of assuming one product name.
+
+Adapt execution to the runtime:
+
+- Native Codex skill: use `$prompt-optimizer`, `$po`, or `$opt`.
+- File-aware coding agents: if the agent can read files, tell it to follow this `SKILL.md` and then execute the optimized prompt.
+- Chat-only assistants: paste the compact or balanced optimized prompt and ask the assistant to execute what it can in chat.
+- Restricted agents: if a runtime lacks file, terminal, browser, or write access, state the limitation under `# Execution Result` and complete any safe chat-native work.
+
+Do not rely on product-specific tool names unless the current runtime exposes them. When portability matters, make the optimized prompt explicit about required capabilities and fallback behavior.
 
 ## Context Hygiene
 
