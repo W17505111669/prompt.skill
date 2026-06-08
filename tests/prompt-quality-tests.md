@@ -224,6 +224,7 @@ Expected repository artifact:
 
 - `scripts/validate_package.py` exists.
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
+- `scripts/sync_installed.py` exists and syncs the main skill plus standalone `$po` / `$opt` aliases without deleting unrelated target files.
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
@@ -240,6 +241,7 @@ Expected repository artifact:
 - Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
 - Running `python scripts/run_checks.py` succeeds when the Codex skill-creator validator is installed.
+- Running `python scripts/sync_installed.py --dry-run` reports the main skill and alias sync plan.
 - Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
 ## Test 15: Invocation Contract Fixtures

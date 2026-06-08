@@ -101,6 +101,7 @@ prompt-optimizer/
 |   `-- sample-outputs.md
 |-- scripts/
 |   |-- run_checks.py
+|   |-- sync_installed.py
 |   `-- validate_package.py
 |-- tests/
 |   |-- chinese-forward-evaluations.json
@@ -119,7 +120,7 @@ prompt-optimizer/
 Copy the `prompt-optimizer` folder into your Codex skills directory:
 
 ```powershell
-Copy-Item -Recurse -Force .\prompt-optimizer "$env:USERPROFILE\.codex\skills\prompt-optimizer"
+python .\scripts\sync_installed.py
 ```
 
 Restart Codex or reload skills if your environment requires it. Then invoke it explicitly:
@@ -135,8 +136,7 @@ The skill will optimize the request and then execute it. The skill can also be i
 Install the optional aliases:
 
 ```powershell
-Copy-Item -Recurse -Force .\aliases\po "$env:USERPROFILE\.codex\skills\po"
-Copy-Item -Recurse -Force .\aliases\opt "$env:USERPROFILE\.codex\skills\opt"
+python .\scripts\sync_installed.py
 ```
 
 Then use shorter calls:
@@ -233,6 +233,12 @@ After syncing to your Codex skills directory, validate both the source package a
 
 ```powershell
 python .\scripts\run_checks.py --include-installed
+```
+
+Preview the non-deleting install sync without writing files:
+
+```powershell
+python .\scripts\sync_installed.py --dry-run
 ```
 
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:

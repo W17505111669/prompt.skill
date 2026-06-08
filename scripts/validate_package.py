@@ -38,6 +38,7 @@ REQUIRED_FILES = [
     "README.md",
     "README.zh-CN.md",
     "scripts/run_checks.py",
+    "scripts/sync_installed.py",
 ]
 
 REQUIRED_REFERENCED_RESOURCES = [
@@ -63,6 +64,7 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
 ASCII_ONLY_FILES = [
     "SKILL.md",
     "scripts/run_checks.py",
+    "scripts/sync_installed.py",
     "scripts/validate_package.py",
 ]
 PUBLIC_DOC_FILES = [
@@ -474,8 +476,14 @@ def validate_docs_and_tests() -> None:
         assert_contains(ROOT / rel, required_terms)
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Cross-Agent Compatibility", "Runtime Entry Files"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["run_checks.py", "quick_validate.py", "--include-installed"])
-    assert_contains(ROOT / "README.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py", "--include-installed"])
-    assert_contains(ROOT / "README.zh-CN.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py", "--include-installed"])
+    assert_contains(
+        ROOT / "README.md",
+        ["scripts\\run_checks.py", "scripts\\sync_installed.py", "validate_package.py", "quick_validate.py", "--include-installed"],
+    )
+    assert_contains(
+        ROOT / "README.zh-CN.md",
+        ["scripts\\run_checks.py", "scripts\\sync_installed.py", "validate_package.py", "quick_validate.py", "--include-installed"],
+    )
     for rel in PUBLIC_DOC_FILES:
         assert_contains(
             ROOT / rel,
@@ -493,6 +501,7 @@ def validate_docs_and_tests() -> None:
             if marker in text:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
+    assert_contains(ROOT / "scripts/sync_installed.py", ["--dry-run", "--skills-dir", "--no-aliases", "EXCLUDED_DIR_NAMES"])
 
 
 def validate_invocation_fixtures() -> dict[str, str]:

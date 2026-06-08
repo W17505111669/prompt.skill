@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Non-deleting installed sync script
+
+- What was wrong: installation and maintenance still relied on hand-written copy commands, which made it easy to forget standalone aliases or skip installed-copy validation after a source change.
+- Why it mattered: the user invokes installed `$prompt-optimizer`, `$po`, and `$opt` skills, so source changes are only useful after a reliable sync step.
+- What changed: added `scripts/sync_installed.py` to sync the main skill and standalone aliases into the Codex skills directory without deleting unrelated target files, added `--dry-run`, `--skills-dir`, and `--no-aliases`, and updated README validation contracts to require the script.
+- Expected impact: install and update workflows now use a repeatable script instead of manual copy commands.
+- Risks: the script copies files but does not remove stale files left in installed target directories.
+- Verification evidence: passed `python .\scripts\sync_installed.py --dry-run` with `targets=3 files=39 dry_run=True`; passed `python .\scripts\sync_installed.py` with `targets=3 files=39 dry_run=False`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: sync is local filesystem only and does not package a distributable archive.
+- Next priorities: consider a packaging manifest or archive check if the skill is published externally.
+
 ### README validation drift guard
 
 - What was wrong: README directory trees omitted `tests/mojibake-regressions.json`, and the Chinese README still contained machine-specific absolute install paths from the local workspace.

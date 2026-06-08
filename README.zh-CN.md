@@ -173,6 +173,7 @@ prompt-optimizer/
 |   `-- sample-outputs.md
 |-- scripts/
 |   |-- run_checks.py
+|   |-- sync_installed.py
 |   `-- validate_package.py
 |-- tests/
 |   |-- chinese-forward-evaluations.json
@@ -191,14 +192,13 @@ prompt-optimizer/
 把整个 `prompt-optimizer` 文件夹复制到你的 Codex skills 目录：
 
 ```powershell
-Copy-Item -Recurse -Force ".\prompt-optimizer" "$env:USERPROFILE\.codex\skills\prompt-optimizer"
+python .\scripts\sync_installed.py
 ```
 
-如果你已经位于 `prompt-optimizer` 项目根目录，可以使用当前目录路径：
+如果你想先预览同步计划，不写入文件：
 
 ```powershell
-$skillRoot = (Get-Location).Path
-Copy-Item -Recurse -Force $skillRoot "$env:USERPROFILE\.codex\skills\prompt-optimizer"
+python .\scripts\sync_installed.py --dry-run
 ```
 
 安装后，重启 Codex 或重新加载 Skills。
@@ -208,8 +208,7 @@ Copy-Item -Recurse -Force $skillRoot "$env:USERPROFILE\.codex\skills\prompt-opti
 如果你想更方便地调用，可以把别名 Skill 也复制到 Codex skills 目录：
 
 ```powershell
-Copy-Item -Recurse -Force ".\aliases\po" "$env:USERPROFILE\.codex\skills\po"
-Copy-Item -Recurse -Force ".\aliases\opt" "$env:USERPROFILE\.codex\skills\opt"
+python .\scripts\sync_installed.py
 ```
 
 安装后可以这样调用：
