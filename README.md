@@ -1,5 +1,7 @@
 # Prompt Optimizer
 
+[简体中文文档](README.zh-CN.md)
+
 `prompt-optimizer` is a production-ready Codex Skill that turns vague, incomplete, or low-quality user instructions into expert-level execution prompts before work begins.
 
 It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistants.
