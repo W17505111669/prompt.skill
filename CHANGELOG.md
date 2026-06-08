@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live-output sample gate
+
+- What was wrong: Chinese quality checks had forward-evaluation scores, but no representative output artifacts proving what common `$po` and `$opt` calls actually looked like.
+- Why it mattered: daily Chinese usage can regress in naturalness, heading shape, or execution behavior even when static invocation fixtures still pass.
+- What changed: added `tests/chinese-live-output-samples.json`, validated its schema and fixture alignment in `scripts/validate_package.py`, documented `chinese_live_samples` in both README files, and added a dedicated prompt-quality test section.
+- Expected impact: release validation now fails if sampled Chinese outputs lose required headings, include forbidden headings, drift from invocation fixtures, or drop below the configured quality threshold.
+- Risks: the new gate records sampled current-agent outputs; it is not a live runtime test inside every supported external agent.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `chinese_live_samples=3`, `chinese_live_sample_modes=balanced,compact,full`, and `chinese_live_sample_minimum_score=4`; passed `python .\scripts\run_checks.py`, including temporary sync, archive extraction, temporary install, installed validation, and stale-file detection with `files=41`; passed `python .\scripts\build_package.py --check` with `files=37` and `verified=True`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=41 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: live output still depends on periodic resampling when prompt wording or supported runtimes change materially.
+- Next priorities: keep the sampled outputs fresh after protocol edits and add external-agent live traces only when a stable automation path exists.
+
 ### Expanded Chinese alias forward evaluations
 
 - What was wrong: Chinese forward-evaluation records covered only three representative paths and did not explicitly lock `$po` and `$opt` across compact, prompt-only, and full modes.

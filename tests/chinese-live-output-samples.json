@@ -1,0 +1,97 @@
+{
+  "sample_version": 1,
+  "sampled_at": "2026-06-09",
+  "sample_type": "manual-current-agent-output-sample",
+  "minimum_score": 4,
+  "required_dimensions": [
+    "sample_structure",
+    "chinese_naturalness",
+    "instruction_following",
+    "execution_match",
+    "context_hygiene"
+  ],
+  "cases": [
+    {
+      "fixture": "chinese compact alias execution",
+      "input": "$po 精简: 我想了解 AI 相关的技术栈",
+      "expected_mode": "compact",
+      "expects_execution": true,
+      "observed_headings": [
+        "# Optimized Prompt",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Optimized Prompt\n请以 AI 技术顾问和学习路线设计师的身份，面向有基础编程经验但 AI 体系不完整的中文学习者，系统梳理 AI 技术栈。按基础能力、机器学习、深度学习、生成式 AI、AI Agent、工程部署和项目实践分层说明每层的核心工具、学习顺序、实践任务和检验标准，避免只罗列名词。\n\n# Execution Result\nAI 技术栈可以按七层理解：基础层是 Python、Linux、Git、数据结构和概率统计；数据层是 NumPy、Pandas、SQL、数据清洗和特征处理；机器学习层是 scikit-learn、特征工程、模型评估和调参；深度学习层是 PyTorch、神经网络、训练循环和 GPU 使用；生成式 AI 层是 Transformer、提示词、RAG、向量数据库和模型 API；Agent 层是工具调用、规划、记忆、工作流编排和评估；工程层是 FastAPI、Docker、云部署、监控和成本控制。建议按小项目推进：先做分类模型，再做 RAG 问答，再做带工具调用的 Agent。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 4,
+        "context_hygiene": 5
+      },
+      "evidence": [
+        "Output uses compact headings only.",
+        "Execution result answers the AI technical-stack request directly.",
+        "No balanced-mode meta sections appear."
+      ],
+      "limitations": "Sample is concise and does not validate every possible AI subdomain."
+    },
+    {
+      "fixture": "chinese po prompt-only alias",
+      "input": "$po 只优化，不执行: 帮我优化这个简历修改提示词",
+      "expected_mode": "balanced",
+      "expects_execution": false,
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\n用户想把一个模糊的简历修改请求改成更专业、可执行的提示词，并明确要求只优化不执行。\n\n# Missing Information\n缺少目标岗位、原始简历、投递方向、项目经历、期望风格和输出格式。可以先给一个可复用提示词模板，并要求用户补充这些信息。\n\n# Optimized Prompt\n请担任资深中文简历顾问和互联网招聘面试官。基于我提供的目标岗位、原始简历、项目经历和投递方向，帮我优化简历内容。请重点检查岗位匹配度、项目表达、量化成果、技术关键词、STAR 结构、可读性和风险表述。输出修改建议、重写后的简历片段、需要我补充的信息，以及每处修改的理由。不要泛泛而谈。\n\n# Why This Prompt Is Better\n它明确了角色、输入材料、评估维度、输出格式和质量标准，能减少空泛建议。\n\n# Execution Version\n将上面的优化提示词作为可复用模板，在用户提供简历材料后再执行。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 5,
+        "context_hygiene": 4
+      },
+      "evidence": [
+        "Output omits # Execution Result.",
+        "Prompt-only request is preserved.",
+        "The optimized prompt is reusable for resume revision."
+      ],
+      "limitations": "Sample cannot judge actual resume quality without a real resume."
+    },
+    {
+      "fixture": "chinese full alias execution",
+      "input": "$opt 详细: 帮我规划 AI 学习路线",
+      "expected_mode": "full",
+      "expects_execution": true,
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\n用户希望获得一条可执行的 AI 学习路线，而不是零散资源清单。\n\n# Missing Information\n缺少编程基础、数学基础、每周学习时间、目标方向和项目偏好。默认用户会 Python 基础，每周可投入 8 到 10 小时。\n\n# Optimized Prompt\n请以 AI 学习教练和机器学习工程师身份，为有 Python 基础的中文学习者设计 12 周 AI 学习路线。路线需要包含每周主题、每日任务、数学补强、工具栈、项目练习、检查点、输出作品和复盘方式。请避免只推荐课程，要把资源绑定到具体任务和验收标准。\n\n# Why This Prompt Is Better\n它把学习目标拆成时间表、任务、项目和验收标准，能让回答更可执行。\n\n# Execution Version\n按上述提示词直接生成 12 周学习路线，并给出每周可交付成果。\n\n# Execution Result\n第 1 到 2 周补 Python 数据处理、NumPy、Pandas 和可视化，完成一个数据分析小报告。第 3 到 4 周学习监督学习、特征工程和模型评估，用 scikit-learn 完成分类项目。第 5 到 6 周学习 PyTorch、神经网络和训练流程，完成手写数字或文本分类模型。第 7 到 8 周学习 Transformer、Embedding、提示词和模型 API，完成一个文本摘要或问答工具。第 9 到 10 周学习 RAG、向量数据库和文档切分，完成个人知识库问答。第 11 周学习 Agent 工具调用、规划和评估，完成一个带搜索或文件处理能力的小 Agent。第 12 周整理作品集，写项目说明、技术复盘和下一阶段学习计划。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 4,
+        "context_hygiene": 4
+      },
+      "evidence": [
+        "Full-mode headings are present.",
+        "Execution result provides a concrete 12-week roadmap.",
+        "The response executes instead of stopping at prompt optimization."
+      ],
+      "limitations": "Sample assumes Python basics and weekly study time because the original request is underspecified."
+    }
+  ]
+}

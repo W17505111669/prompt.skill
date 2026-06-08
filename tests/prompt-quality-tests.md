@@ -270,6 +270,18 @@ Expected repository artifact:
 - Every score is at least the configured `minimum_score`, which must be 4 or higher.
 - Each case includes concrete evidence and a remaining-risk note.
 
+## Test 17: Chinese Live Output Samples
+
+Expected repository artifact:
+
+- `tests/chinese-live-output-samples.json` exists.
+- The sample file covers high-frequency Simplified Chinese `$po` and `$opt` calls for compact execution, prompt-only optimization, and full execution.
+- Each sample case matches its corresponding invocation fixture input, expected mode, and execution expectation.
+- Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
+- Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
+- Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
+- Package validation prints `chinese_live_samples` in the deterministic coverage summary.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -294,3 +306,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.
+- Drops Chinese live-output sample coverage or lowers its minimum quality threshold.

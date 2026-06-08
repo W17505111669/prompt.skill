@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
     "tests/chinese-forward-evaluations.json",
+    "tests/chinese-live-output-samples.json",
     "tests/invocation-fixtures.json",
     "tests/mojibake-regressions.json",
     "tests/prompt-quality-tests.md",
@@ -168,6 +169,38 @@ CHINESE_EVALUATION_CASE_KEYS = {
     "scores",
     "evidence",
     "remaining_risk",
+}
+CHINESE_LIVE_SAMPLE_FIXTURES = {
+    "chinese compact alias execution",
+    "chinese po prompt-only alias",
+    "chinese full alias execution",
+}
+CHINESE_LIVE_SAMPLE_DIMENSIONS = {
+    "sample_structure",
+    "chinese_naturalness",
+    "instruction_following",
+    "execution_match",
+    "context_hygiene",
+}
+CHINESE_LIVE_SAMPLE_ROOT_KEYS = {
+    "sample_version",
+    "sampled_at",
+    "sample_type",
+    "minimum_score",
+    "required_dimensions",
+    "cases",
+}
+CHINESE_LIVE_SAMPLE_CASE_KEYS = {
+    "fixture",
+    "input",
+    "expected_mode",
+    "expects_execution",
+    "observed_headings",
+    "forbidden_headings_absent",
+    "sample_output",
+    "quality_scores",
+    "evidence",
+    "limitations",
 }
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
@@ -513,11 +546,13 @@ def validate_docs_and_tests() -> None:
             ROOT / rel,
             [
                 "tests/mojibake-regressions.json",
+                "tests/chinese-live-output-samples.json",
                 "validation coverage:",
                 "skill_lines",
                 "reference_files",
                 "alias_contracts",
                 "mojibake_regressions",
+                "chinese_live_samples",
             ],
         )
         text = read_text(ROOT / rel)
@@ -526,6 +561,7 @@ def validate_docs_and_tests() -> None:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
     assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
@@ -735,6 +771,114 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
     }
 
 
+def validate_chinese_live_output_samples() -> dict[str, str]:
+    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
+    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
+
+    data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
+    if not isinstance(data, dict):
+        fail("tests/chinese-live-output-samples.json must contain an object")
+    validate_object_keys("tests/chinese-live-output-samples.json", data, CHINESE_LIVE_SAMPLE_ROOT_KEYS)
+    if data.get("sample_version") != 1:
+        fail("chinese live output samples sample_version must be 1")
+    sampled_at = data.get("sampled_at")
+    if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
+        fail("chinese live output samples sampled_at must use YYYY-MM-DD")
+    sample_type = data.get("sample_type")
+    if not isinstance(sample_type, str) or not sample_type:
+        fail("chinese live output samples sample_type must be a non-empty string")
+    minimum_score = data.get("minimum_score")
+    if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
+        fail("chinese live output samples minimum_score must be an integer from 1 to 5")
+    if minimum_score < 4:
+        fail("chinese live output samples minimum_score must be at least 4")
+    raw_dimensions = data.get("required_dimensions")
+    if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
+        fail("chinese live output samples required_dimensions must be a string list")
+    dimensions = set(raw_dimensions)
+    if dimensions != CHINESE_LIVE_SAMPLE_DIMENSIONS:
+        fail("chinese live output sample dimensions must match the validation contract")
+
+    cases = data.get("cases")
+    if not isinstance(cases, list) or not cases:
+        fail("tests/chinese-live-output-samples.json must contain non-empty cases")
+
+    seen_cases: set[str] = set()
+    seen_modes: set[str] = set()
+    seen_execution_values: set[bool] = set()
+    for index, case in enumerate(cases, start=1):
+        if not isinstance(case, dict):
+            fail(f"chinese live output sample case {index} must be an object")
+        validate_object_keys(f"chinese live output sample case {index}", case, CHINESE_LIVE_SAMPLE_CASE_KEYS)
+        fixture_name = case.get("fixture")
+        if fixture_name not in CHINESE_LIVE_SAMPLE_FIXTURES:
+            fail(f"unexpected chinese live output sample fixture: {fixture_name!r}")
+        if fixture_name in seen_cases:
+            fail(f"duplicate chinese live output sample fixture: {fixture_name!r}")
+        fixture = fixture_by_name.get(fixture_name)
+        if fixture is None:
+            fail(f"chinese live output sample fixture not found in invocation fixtures: {fixture_name}")
+        for field in ["input", "expected_mode", "expects_execution"]:
+            if case.get(field) != fixture.get(field):
+                fail(f"chinese live output sample {fixture_name!r} does not match invocation fixture field {field}")
+
+        observed_headings = case.get("observed_headings")
+        required_headings = fixture.get("required_headings")
+        forbidden_headings = fixture.get("forbidden_headings")
+        if not isinstance(observed_headings, list) or not all(isinstance(item, str) for item in observed_headings):
+            fail(f"chinese live output sample {fixture_name!r} must define observed_headings as a string list")
+        if observed_headings != required_headings:
+            fail(f"chinese live output sample {fixture_name!r} observed_headings must match fixture required_headings")
+        expected_headings = expected_required_headings(case["expected_mode"], case["expects_execution"])
+        if observed_headings != expected_headings:
+            fail(f"chinese live output sample {fixture_name!r} observed_headings are inconsistent with mode")
+        if case.get("forbidden_headings_absent") is not True:
+            fail(f"chinese live output sample {fixture_name!r} must confirm forbidden headings are absent")
+
+        sample_output = case.get("sample_output")
+        if not isinstance(sample_output, str) or not sample_output:
+            fail(f"chinese live output sample {fixture_name!r} must include sample_output")
+        for heading in observed_headings:
+            if heading not in sample_output:
+                fail(f"chinese live output sample {fixture_name!r} output missing heading {heading!r}")
+        if not isinstance(forbidden_headings, list):
+            fail(f"chinese live output sample {fixture_name!r} has invalid fixture forbidden_headings")
+        for heading in forbidden_headings:
+            if heading in sample_output:
+                fail(f"chinese live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
+
+        scores = case.get("quality_scores")
+        if not isinstance(scores, dict) or set(scores) != CHINESE_LIVE_SAMPLE_DIMENSIONS:
+            fail(f"chinese live output sample {fixture_name!r} has invalid quality score dimensions")
+        for dimension, score in scores.items():
+            if not isinstance(score, int) or not 1 <= score <= 5:
+                fail(f"chinese live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+            if score < minimum_score:
+                fail(f"chinese live output sample {fixture_name!r} score {dimension} is below minimum_score")
+
+        evidence = case.get("evidence")
+        if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
+            fail(f"chinese live output sample {fixture_name!r} must include at least two evidence strings")
+        if not isinstance(case.get("limitations"), str) or not case["limitations"]:
+            fail(f"chinese live output sample {fixture_name!r} must include limitations")
+
+        seen_cases.add(fixture_name)
+        seen_modes.add(case["expected_mode"])
+        seen_execution_values.add(case["expects_execution"])
+
+    missing = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_cases)
+    if missing:
+        fail("missing chinese live output sample cases: " + ", ".join(missing))
+
+    return {
+        "chinese_live_samples": str(len(cases)),
+        "chinese_live_sample_fixtures": format_set(seen_cases),
+        "chinese_live_sample_modes": format_set(seen_modes),
+        "chinese_live_sample_execution_paths": format_execution_values(seen_execution_values),
+        "chinese_live_sample_minimum_score": str(minimum_score),
+    }
+
+
 def validate_mojibake_regressions() -> dict[str, str]:
     regressions = json.loads(read_text(ROOT / "tests/mojibake-regressions.json"))
     if not isinstance(regressions, list) or not regressions:
@@ -806,6 +950,7 @@ def main() -> int:
     validate_docs_and_tests()
     summary.update(validate_invocation_fixtures())
     summary.update(validate_chinese_forward_evaluations())
+    summary.update(validate_chinese_live_output_samples())
     summary.update(validate_mojibake_regressions())
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))
