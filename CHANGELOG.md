@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Strict JSON fixture schema validation
+
+- What was wrong: JSON fixture checks validated behavior but did not reject all missing fields, unexpected fields, duplicate invocation names, or malformed string-list fields.
+- Why it mattered: typo fields or stale fixture metadata could remain in release assets without affecting the existing validation gates.
+- What changed: added explicit fixture key contracts for invocation fixtures, Chinese forward evaluations, and mojibake regressions, plus duplicate-name and string-list checks.
+- Expected impact: fixture drift should fail during `scripts/run_checks.py` instead of becoming silent test debt.
+- Risks: future intentional fixture schema changes must update the validation contract in the same commit.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: the schema is hand-coded rather than generated from a formal JSON Schema file.
+- Next priorities: consider generated fixture summaries if manual review remains costly.
+
 ### Shared mojibake scanner regression path
 
 - What was wrong: mojibake regression fixtures covered the pattern list, but the fixture check did not directly reuse the same scanner path as full-package text health validation.

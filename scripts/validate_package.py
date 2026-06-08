@@ -119,6 +119,32 @@ CHINESE_EVALUATION_DIMENSIONS = {
     "execution_behavior",
     "context_hygiene",
 }
+INVOCATION_FIXTURE_REQUIRED_KEYS = {
+    "name",
+    "input",
+    "expected_mode",
+    "expects_execution",
+    "required_headings",
+    "forbidden_headings",
+}
+INVOCATION_FIXTURE_OPTIONAL_KEYS = {"required_terms"}
+CHINESE_EVALUATION_ROOT_KEYS = {
+    "rubric_version",
+    "minimum_score",
+    "score_scale",
+    "required_dimensions",
+    "cases",
+}
+CHINESE_EVALUATION_CASE_KEYS = {
+    "fixture",
+    "input",
+    "expected_mode",
+    "expects_execution",
+    "scores",
+    "evidence",
+    "remaining_risk",
+}
+MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 
 
 def fail(message: str) -> None:
@@ -151,6 +177,17 @@ def assert_contains(path: Path, needles: list[str]) -> None:
     for needle in needles:
         if needle not in text:
             fail(f"{path.relative_to(ROOT)} must contain {needle!r}")
+
+
+def validate_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
+    optional = optional or set()
+    keys = set(data)
+    missing = sorted(required - keys)
+    unexpected = sorted(keys - required - optional)
+    if missing:
+        fail(f"{label} missing required keys: " + ", ".join(missing))
+    if unexpected:
+        fail(f"{label} has unexpected keys: " + ", ".join(unexpected))
 
 
 def infer_mode(invocation: str) -> str:
@@ -310,9 +347,16 @@ def validate_invocation_fixtures() -> None:
     seen_execution_values: set[bool] = set()
     seen_invocation_families: set[str] = set()
     seen_zh_modes: set[str] = set()
+    seen_names: set[str] = set()
     for index, fixture in enumerate(fixtures, start=1):
         if not isinstance(fixture, dict):
             fail(f"invocation fixture {index} must be an object")
+        validate_object_keys(
+            f"invocation fixture {index}",
+            fixture,
+            INVOCATION_FIXTURE_REQUIRED_KEYS,
+            INVOCATION_FIXTURE_OPTIONAL_KEYS,
+        )
         name = fixture.get("name")
         invocation = fixture.get("input")
         expected_mode = fixture.get("expected_mode")
@@ -323,12 +367,18 @@ def validate_invocation_fixtures() -> None:
 
         if not all(isinstance(value, str) and value for value in [name, invocation, expected_mode]):
             fail(f"invocation fixture {index} has invalid name, input, or expected_mode")
+        if name in seen_names:
+            fail(f"duplicate invocation fixture name: {name!r}")
         if not isinstance(expects_execution, bool):
             fail(f"invocation fixture {name!r} must set expects_execution to a boolean")
+        if not isinstance(required_headings, list) or not all(isinstance(item, str) for item in required_headings):
+            fail(f"invocation fixture {name!r} must define required_headings as a string list")
         if required_headings != expected_required_headings(expected_mode, expects_execution):
             fail(f"invocation fixture {name!r} has inconsistent required headings")
-        if not isinstance(forbidden_headings, list):
-            fail(f"invocation fixture {name!r} must define forbidden_headings as a list")
+        if not isinstance(forbidden_headings, list) or not all(isinstance(item, str) for item in forbidden_headings):
+            fail(f"invocation fixture {name!r} must define forbidden_headings as a string list")
+        if not isinstance(required_terms, list) or not all(isinstance(item, str) for item in required_terms):
+            fail(f"invocation fixture {name!r} must define required_terms as a string list")
         inferred_mode = infer_mode(invocation)
         inferred_execution = infer_expects_execution(invocation)
         if inferred_mode != expected_mode:
@@ -360,6 +410,7 @@ def validate_invocation_fixtures() -> None:
 
         seen_modes.add(expected_mode)
         seen_execution_values.add(expects_execution)
+        seen_names.add(name)
 
     for required_mode in ["balanced", "compact", "full"]:
         if required_mode not in seen_modes:
@@ -381,12 +432,20 @@ def validate_chinese_forward_evaluations() -> None:
     data = json.loads(read_text(ROOT / "tests/chinese-forward-evaluations.json"))
     if not isinstance(data, dict):
         fail("tests/chinese-forward-evaluations.json must contain an object")
+    validate_object_keys("tests/chinese-forward-evaluations.json", data, CHINESE_EVALUATION_ROOT_KEYS)
+    if data.get("rubric_version") != 1:
+        fail("chinese forward evaluation rubric_version must be 1")
+    if not isinstance(data.get("score_scale"), str) or not data["score_scale"]:
+        fail("chinese forward evaluation score_scale must be a non-empty string")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         fail("chinese forward evaluation minimum_score must be an integer from 1 to 5")
     if minimum_score < 4:
         fail("chinese forward evaluation minimum_score must be at least 4")
-    dimensions = set(data.get("required_dimensions", []))
+    raw_dimensions = data.get("required_dimensions")
+    if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
+        fail("chinese forward evaluation required_dimensions must be a string list")
+    dimensions = set(raw_dimensions)
     if dimensions != CHINESE_EVALUATION_DIMENSIONS:
         fail("chinese forward evaluation dimensions must match the validation contract")
 
@@ -397,9 +456,12 @@ def validate_chinese_forward_evaluations() -> None:
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
             fail(f"chinese forward evaluation case {index} must be an object")
+        validate_object_keys(f"chinese forward evaluation case {index}", case, CHINESE_EVALUATION_CASE_KEYS)
         fixture_name = case.get("fixture")
         if fixture_name not in CHINESE_FORWARD_FIXTURES:
             fail(f"unexpected chinese forward evaluation fixture: {fixture_name!r}")
+        if fixture_name in seen_cases:
+            fail(f"duplicate chinese forward evaluation fixture: {fixture_name!r}")
         fixture = fixture_by_name.get(fixture_name)
         if fixture is None:
             fail(f"chinese forward evaluation fixture not found in invocation fixtures: {fixture_name}")
@@ -438,6 +500,7 @@ def validate_mojibake_regressions() -> None:
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"mojibake regression {index} must be an object")
+        validate_object_keys(f"mojibake regression {index}", regression, MOJIBAKE_REGRESSION_KEYS)
         name = regression.get("name")
         escaped = regression.get("escaped")
         if not isinstance(name, str) or not name:
