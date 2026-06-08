@@ -225,6 +225,7 @@ Expected repository artifact:
 - `scripts/validate_package.py` exists.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Every reference or template file named by `SKILL.md` exists and remains linked from `SKILL.md`.
+- New `references/` or `templates/` links added to `SKILL.md` must also be added to the validation resource contract.
 - Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
 
@@ -254,5 +255,6 @@ Run the skill manually against each input above. Mark failure if any output:
 - Uses Codex-specific wording when the user asked for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another runtime.
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
+- Adds a new `SKILL.md` resource link without adding it to the validation contract.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.

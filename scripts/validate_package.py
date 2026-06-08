@@ -65,6 +65,7 @@ MOJIBAKE_PATTERNS = [
     "\u7b09",
 ]
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?)\r?\n---\r?\n", re.DOTALL)
+SKILL_RESOURCE_LINK_RE = re.compile(r"`((?:references|templates)/[^`]+)`")
 PLACEHOLDER_RE = re.compile(r"\[" + "TODO" + r"\]|" + "TODO" + r":")
 BALANCED_HEADINGS = [
     "# Intent Analysis",
@@ -158,12 +159,16 @@ def validate_required_files() -> None:
 
 def validate_referenced_resources() -> None:
     skill_text = read_text(ROOT / "SKILL.md")
-    missing = [rel for rel in REQUIRED_REFERENCED_RESOURCES if not (ROOT / rel).is_file()]
+    linked_resources = sorted(set(SKILL_RESOURCE_LINK_RE.findall(skill_text)))
+    missing = [rel for rel in linked_resources if not (ROOT / rel).is_file()]
     if missing:
-        fail("missing referenced resources: " + ", ".join(missing))
+        fail("SKILL.md links missing resources: " + ", ".join(missing))
     unlinked = [rel for rel in REQUIRED_REFERENCED_RESOURCES if rel not in skill_text]
     if unlinked:
         fail("referenced resources are not linked from SKILL.md: " + ", ".join(unlinked))
+    unexpected = [rel for rel in linked_resources if rel not in REQUIRED_REFERENCED_RESOURCES]
+    if unexpected:
+        fail("SKILL.md links resources missing from validation contract: " + ", ".join(unexpected))
 
 
 def validate_skill_frontmatter() -> None:

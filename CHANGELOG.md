@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Dynamic resource-link validation
+
+- What was wrong: package validation used a hand-maintained resource list and did not independently inspect new `references/` or `templates/` links added to `SKILL.md`.
+- Why it mattered: a future edit could add a new linked resource path, forget to create it or add it to the contract, and still pass validation.
+- What changed: `scripts/validate_package.py` now extracts `references/` and `templates/` links from `SKILL.md`, verifies each linked resource exists, and fails if a linked resource is not listed in the validation contract.
+- Expected impact: progressive-disclosure resource changes now require an explicit contract update and cannot silently drift.
+- Risks: intentionally adding a new resource requires updating both `SKILL.md` and `REQUIRED_REFERENCED_RESOURCES`.
+- Verification evidence: run `python .\scripts\validate_package.py` from the package root.
+- Remaining weaknesses: the extraction targets backtick-wrapped Markdown resource paths, not every possible Markdown link syntax.
+- Next priorities: keep resource references in `SKILL.md` backtick-wrapped so validation remains deterministic.
+
 ### Chinese invocation trigger coverage
 
 - What was wrong: the Skill said it supported equivalent wording in the user's language, but automated invocation fixtures covered only English mode triggers.
