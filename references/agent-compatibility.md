@@ -2,6 +2,15 @@
 
 Use this reference when adapting `prompt-optimizer` for non-Codex agents such as Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, ChatGPT, Claude, and similar tools.
 
+## Contents
+
+- [Design Principle](#design-principle)
+- [Repository Entry Files](#repository-entry-files)
+- [Portable Invocation Prompt](#portable-invocation-prompt)
+- [Runtime Patterns](#runtime-patterns)
+- [Output Mode Mapping](#output-mode-mapping)
+- [Portability Rules](#portability-rules)
+
 ## Design Principle
 
 `prompt-optimizer` is an agent-agnostic protocol. Codex can load it as a native Skill, but other agents can use the same behavior by reading `SKILL.md` or by receiving a portable invocation prompt.

@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Long reference navigation gate
+
+- What was wrong: long conditional reference files could exceed 100 lines without a table of contents, making them harder to scan when loaded into context.
+- Why it mattered: `skill-creator` recommends a table of contents for longer references so agents can preview scope quickly and avoid unnecessary reading.
+- What changed: added `## Contents` sections to the long agent compatibility and universal prompting references, and added a release gate requiring references over 100 lines to include a contents section near the top.
+- Expected impact: longer references remain navigable as the skill grows, while short references stay lightweight.
+- Risks: future long references must add navigation or intentionally revise the threshold.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; both package validators emitted `reference_files=7`, `long_references=2`, and `reference_max_lines=141`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: the gate checks for a contents section, not whether every anchor is semantically perfect.
+- Next priorities: consider reference-specific budgets only if conditional references continue growing.
+
 ### Main skill context budget gate
 
 - What was wrong: `SKILL.md` was concise today, but release checks did not prevent future edits from growing the always-loaded skill body until context cost became noticeable.

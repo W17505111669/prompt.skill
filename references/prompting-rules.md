@@ -2,6 +2,18 @@
 
 Use these rules for every optimized prompt, regardless of task type.
 
+## Contents
+
+- [Optimization Algorithm](#optimization-algorithm)
+- [Context Hygiene Modes](#context-hygiene-modes)
+- [Role Selection](#role-selection)
+- [Missing Information Taxonomy](#missing-information-taxonomy)
+- [Ambiguity Handling](#ambiguity-handling)
+- [Self-Handoff Protocol](#self-handoff-protocol)
+- [Anti-Lazy Constraint Bank](#anti-lazy-constraint-bank)
+- [Quality Rubric](#quality-rubric)
+- [Product And Project Logic](#product-and-project-logic)
+
 ## Optimization Algorithm
 
 1. Name the real outcome. Convert vague verbs such as "help", "make", "teach", "fix", or "write" into a concrete deliverable.

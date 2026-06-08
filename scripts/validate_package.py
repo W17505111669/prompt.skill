@@ -69,6 +69,8 @@ SKILL_CONTEXT_BUDGET = {
     "max_lines": 220,
     "max_chars": 14000,
 }
+REFERENCE_TOC_LINE_THRESHOLD = 100
+REFERENCE_TOC_SCAN_LINES = 40
 
 MOJIBAKE_PATTERNS = [
     "\ufffd",
@@ -283,6 +285,35 @@ def validate_referenced_resources() -> None:
     unexpected = [rel for rel in linked_resources if rel not in REQUIRED_REFERENCED_RESOURCES]
     if unexpected:
         fail("SKILL.md links resources missing from validation contract: " + ", ".join(unexpected))
+
+
+def validate_reference_navigation() -> dict[str, str]:
+    reference_paths = sorted((ROOT / "references").glob("*.md"))
+    if not reference_paths:
+        fail("references directory must contain markdown reference files")
+
+    long_references: list[str] = []
+    max_lines = 0
+    for path in reference_paths:
+        text = read_text(path)
+        lines = text.splitlines()
+        line_count = len(lines)
+        max_lines = max(max_lines, line_count)
+        if line_count <= REFERENCE_TOC_LINE_THRESHOLD:
+            continue
+        long_references.append(path.relative_to(ROOT).as_posix())
+        intro = [line.strip().lower() for line in lines[:REFERENCE_TOC_SCAN_LINES]]
+        if "## contents" not in intro and "## table of contents" not in intro:
+            fail(
+                f"{path.relative_to(ROOT)} is {line_count} lines and must include "
+                "## Contents near the top"
+            )
+
+    return {
+        "reference_files": str(len(reference_paths)),
+        "long_references": str(len(long_references)),
+        "reference_max_lines": str(max_lines),
+    }
 
 
 def validate_skill_frontmatter() -> None:
@@ -601,6 +632,7 @@ def main() -> int:
     validate_ascii_only_files()
     summary.update(validate_skill_context_budget())
     validate_referenced_resources()
+    summary.update(validate_reference_navigation())
     validate_skill_frontmatter()
     validate_agent_entries()
     validate_docs_and_tests()
