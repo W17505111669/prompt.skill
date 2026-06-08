@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### ASCII portability gate
+
+- What was wrong: Chinese trigger literals in validator-facing files can create misleading PowerShell output and previously caused Windows `quick_validate.py` failures when non-ASCII reached `SKILL.md`.
+- Why it mattered: the Skill is maintained on Windows, and validator portability is part of the install path for `$prompt-optimizer`, `$po`, and `$opt`.
+- What changed: `scripts/validate_package.py` now keeps Simplified Chinese trigger terms as Unicode escapes and enforces ASCII-only content for `SKILL.md` and `scripts/validate_package.py`.
+- Expected impact: Windows validation should remain stable while Chinese invocation fixtures continue to use real UTF-8 Chinese text.
+- Risks: maintainers must put future Chinese examples in README, tests, fixtures, or changelog instead of `SKILL.md` or the validator source.
+- Verification evidence: run `python .\scripts\validate_package.py` and the skill-creator `quick_validate.py` checks.
+- Remaining weaknesses: README and fixture files still intentionally contain UTF-8 Chinese and depend on editors preserving UTF-8.
+- Next priorities: add sampled Chinese forward-test notes for qualitative output checks.
+
 ### Dynamic resource-link validation
 
 - What was wrong: package validation used a hand-maintained resource list and did not independently inspect new `references/` or `templates/` links added to `SKILL.md`.

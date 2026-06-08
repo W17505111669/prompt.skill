@@ -57,6 +57,11 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
     "references/agent-compatibility.md",
 ]
 
+ASCII_ONLY_FILES = [
+    "SKILL.md",
+    "scripts/validate_package.py",
+]
+
 MOJIBAKE_PATTERNS = [
     "\ufffd",
     "\u9359",
@@ -76,21 +81,21 @@ BALANCED_HEADINGS = [
 ]
 COMPACT_HEADINGS = ["# Optimized Prompt"]
 EXECUTION_HEADING = "# Execution Result"
-COMPACT_TRIGGERS = ("compact", "concise", "minimal", "lite", "short", "brief", "精简", "简洁", "简短")
-FULL_TRIGGERS = ("full", "detailed", "explain", "verbose", "audit", "详细", "完整", "展开")
+COMPACT_TRIGGERS = ("compact", "concise", "minimal", "lite", "short", "brief", "\u7cbe\u7b80", "\u7b80\u6d01", "\u7b80\u77ed")
+FULL_TRIGGERS = ("full", "detailed", "explain", "verbose", "audit", "\u8be6\u7ec6", "\u5b8c\u6574", "\u5c55\u5f00")
 PROMPT_ONLY_TRIGGERS = (
     "prompt-only",
     "prompt only",
     "only optimize",
     "do not execute",
     "do not run",
-    "只优化",
-    "不执行",
-    "不要执行",
+    "\u53ea\u4f18\u5316",
+    "\u4e0d\u6267\u884c",
+    "\u4e0d\u8981\u6267\u884c",
 )
-ZH_COMPACT_TRIGGERS = ("精简", "简洁", "简短")
-ZH_FULL_TRIGGERS = ("详细", "完整", "展开")
-ZH_PROMPT_ONLY_TRIGGERS = ("只优化", "不执行", "不要执行")
+ZH_COMPACT_TRIGGERS = ("\u7cbe\u7b80", "\u7b80\u6d01", "\u7b80\u77ed")
+ZH_FULL_TRIGGERS = ("\u8be6\u7ec6", "\u5b8c\u6574", "\u5c55\u5f00")
+ZH_PROMPT_ONLY_TRIGGERS = ("\u53ea\u4f18\u5316", "\u4e0d\u6267\u884c", "\u4e0d\u8981\u6267\u884c")
 
 
 def fail(message: str) -> None:
@@ -155,6 +160,15 @@ def validate_required_files() -> None:
     missing = [rel for rel in REQUIRED_FILES if not (ROOT / rel).exists()]
     if missing:
         fail("missing required files: " + ", ".join(missing))
+
+
+def validate_ascii_only_files() -> None:
+    for rel in ASCII_ONLY_FILES:
+        text = read_text(ROOT / rel)
+        non_ascii = sorted({char for char in text if ord(char) > 127})
+        if non_ascii:
+            escaped = ", ".join(f"U+{ord(char):04X}" for char in non_ascii[:5])
+            fail(f"{rel} must remain ASCII-only for Windows validator portability; found {escaped}")
 
 
 def validate_referenced_resources() -> None:
@@ -342,6 +356,7 @@ def validate_text_health() -> None:
 
 def main() -> int:
     validate_required_files()
+    validate_ascii_only_files()
     validate_referenced_resources()
     validate_skill_frontmatter()
     validate_agent_entries()
