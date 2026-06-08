@@ -63,8 +63,71 @@
     ]
   },
   {
+    "name": "chinese po prompt-only alias",
+    "input": "$po 只优化，不执行: 帮我优化这个简历修改提示词",
+    "expected_mode": "balanced",
+    "expects_execution": false,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "forbidden_headings": [
+      "# Execution Result"
+    ]
+  },
+  {
+    "name": "chinese po full alias execution",
+    "input": "$po 完整: 帮我准备互联网大厂后端实习",
+    "expected_mode": "full",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": []
+  },
+  {
     "name": "chinese native prompt only",
     "input": "Use $prompt-optimizer 只优化，不执行: 帮我做一个个人博客网站",
+    "expected_mode": "balanced",
+    "expects_execution": false,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "forbidden_headings": [
+      "# Execution Result"
+    ]
+  },
+  {
+    "name": "chinese opt compact alias execution",
+    "input": "$opt 简洁: 我想了解 AI Agent 的技术架构",
+    "expected_mode": "compact",
+    "expects_execution": true,
+    "required_headings": [
+      "# Optimized Prompt",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ]
+  },
+  {
+    "name": "chinese opt prompt-only alias",
+    "input": "$opt 不执行: 帮我优化这个科研调研提示词",
     "expected_mode": "balanced",
     "expects_execution": false,
     "required_headings": [

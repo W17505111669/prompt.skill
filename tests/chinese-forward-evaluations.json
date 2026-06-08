@@ -30,6 +30,44 @@
       "remaining_risk": "Still requires periodic manual review for answer depth and Chinese naturalness."
     },
     {
+      "fixture": "chinese po prompt-only alias",
+      "input": "$po 只优化，不执行: 帮我优化这个简历修改提示词",
+      "expected_mode": "balanced",
+      "expects_execution": false,
+      "scores": {
+        "structure": 5,
+        "chinese_clarity": 5,
+        "intent_preservation": 5,
+        "execution_behavior": 5,
+        "context_hygiene": 4
+      },
+      "evidence": [
+        "Prompt-only alias path must omit # Execution Result.",
+        "The optimized prompt should preserve the resume-editing prompt improvement goal.",
+        "The response should produce a reusable prompt without running the resume task."
+      ],
+      "remaining_risk": "Recorded evaluation still benefits from periodic live review with real resume contexts."
+    },
+    {
+      "fixture": "chinese po full alias execution",
+      "input": "$po 完整: 帮我准备互联网大厂后端实习",
+      "expected_mode": "full",
+      "expects_execution": true,
+      "scores": {
+        "structure": 5,
+        "chinese_clarity": 5,
+        "intent_preservation": 5,
+        "execution_behavior": 4,
+        "context_hygiene": 4
+      },
+      "evidence": [
+        "Full alias path should keep the balanced headings plus # Execution Result.",
+        "The optimized prompt should preserve backend internship preparation for Chinese internet companies.",
+        "Execution should produce concrete prep tasks rather than only a meta prompt."
+      ],
+      "remaining_risk": "Live answers should still be checked for up-to-date recruiting expectations."
+    },
+    {
       "fixture": "chinese native prompt only",
       "input": "Use $prompt-optimizer 只优化，不执行: 帮我做一个个人博客网站",
       "expected_mode": "balanced",
@@ -47,6 +85,44 @@
         "The response should not ask the user to paste the prompt back into the same agent."
       ],
       "remaining_risk": "A future wording change could make the no-execution intent less explicit."
+    },
+    {
+      "fixture": "chinese opt compact alias execution",
+      "input": "$opt 简洁: 我想了解 AI Agent 的技术架构",
+      "expected_mode": "compact",
+      "expects_execution": true,
+      "scores": {
+        "structure": 5,
+        "chinese_clarity": 5,
+        "intent_preservation": 5,
+        "execution_behavior": 4,
+        "context_hygiene": 5
+      },
+      "evidence": [
+        "Compact opt-alias path requires only # Optimized Prompt and # Execution Result.",
+        "The optimized prompt should preserve the AI Agent architecture learning goal.",
+        "Execution should answer directly without balanced-mode analysis sections."
+      ],
+      "remaining_risk": "Technical coverage should still be refreshed as agent architectures evolve."
+    },
+    {
+      "fixture": "chinese opt prompt-only alias",
+      "input": "$opt 不执行: 帮我优化这个科研调研提示词",
+      "expected_mode": "balanced",
+      "expects_execution": false,
+      "scores": {
+        "structure": 5,
+        "chinese_clarity": 5,
+        "intent_preservation": 5,
+        "execution_behavior": 5,
+        "context_hygiene": 4
+      },
+      "evidence": [
+        "Prompt-only opt-alias path must omit # Execution Result.",
+        "The optimized prompt should preserve the research-prompt improvement goal.",
+        "The response should not execute the research task after optimization."
+      ],
+      "remaining_risk": "Future research-specific wording should be reviewed for source and citation expectations."
     },
     {
       "fixture": "chinese full alias execution",

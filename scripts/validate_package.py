@@ -126,7 +126,11 @@ ZH_FULL_TRIGGERS = ("\u8be6\u7ec6", "\u5b8c\u6574", "\u5c55\u5f00")
 ZH_PROMPT_ONLY_TRIGGERS = ("\u53ea\u4f18\u5316", "\u4e0d\u6267\u884c", "\u4e0d\u8981\u6267\u884c")
 CHINESE_FORWARD_FIXTURES = {
     "chinese compact alias execution",
+    "chinese po prompt-only alias",
+    "chinese po full alias execution",
     "chinese native prompt only",
+    "chinese opt compact alias execution",
+    "chinese opt prompt-only alias",
     "chinese full alias execution",
 }
 REQUIRED_INVOCATION_MODES = {"balanced", "compact", "full"}
@@ -669,6 +673,7 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
     if not isinstance(cases, list) or not cases:
         fail("tests/chinese-forward-evaluations.json must contain non-empty cases")
     seen_cases: set[str] = set()
+    seen_alias_modes: set[str] = set()
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
             fail(f"chinese forward evaluation case {index} must be an object")
@@ -699,14 +704,32 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
             fail(f"chinese forward evaluation {fixture_name!r} must include at least two evidence strings")
         if not isinstance(case.get("remaining_risk"), str) or not case["remaining_risk"]:
             fail(f"chinese forward evaluation {fixture_name!r} must include remaining_risk")
+        invocation = case.get("input")
+        if isinstance(invocation, str):
+            if invocation.startswith("$po "):
+                seen_alias_modes.add(f"$po:{case.get('expected_mode')}")
+            if invocation.startswith("$opt "):
+                seen_alias_modes.add(f"$opt:{case.get('expected_mode')}")
         seen_cases.add(fixture_name)
 
     missing = sorted(CHINESE_FORWARD_FIXTURES - seen_cases)
     if missing:
         fail("missing chinese forward evaluation cases: " + ", ".join(missing))
+    required_alias_modes = {
+        "$po:balanced",
+        "$po:compact",
+        "$po:full",
+        "$opt:balanced",
+        "$opt:compact",
+        "$opt:full",
+    }
+    missing_alias_modes = sorted(required_alias_modes - seen_alias_modes)
+    if missing_alias_modes:
+        fail("missing chinese forward alias mode coverage: " + ", ".join(missing_alias_modes))
 
     return {
         "chinese_forward_cases": str(len(cases)),
+        "chinese_forward_alias_modes": format_set(seen_alias_modes),
         "chinese_forward_minimum_score": str(minimum_score),
         "chinese_forward_dimensions": format_set(dimensions),
     }

@@ -231,7 +231,7 @@ Expected repository artifact:
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
-- Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, and mojibake regressions.
+- Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
 - README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, and do not contain machine-specific absolute paths.
@@ -264,7 +264,7 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/chinese-forward-evaluations.json` exists.
-- The evaluation file covers the Chinese compact, full, and prompt-only invocation fixtures.
+- The evaluation file covers the Chinese compact, full, and prompt-only invocation fixtures, including `$po` and `$opt` alias coverage for compact, prompt-only/balanced, and full modes.
 - Each evaluation case matches its corresponding fixture input, expected mode, and execution expectation.
 - Each case scores structure, Chinese clarity, intent preservation, execution behavior, and context hygiene.
 - Every score is at least the configured `minimum_score`, which must be 4 or higher.

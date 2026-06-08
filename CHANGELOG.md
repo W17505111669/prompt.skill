@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Expanded Chinese alias forward evaluations
+
+- What was wrong: Chinese forward-evaluation records covered only three representative paths and did not explicitly lock `$po` and `$opt` across compact, prompt-only, and full modes.
+- Why it mattered: the skill is optimized for Chinese users, and the short aliases are the daily-use paths most likely to drift silently.
+- What changed: expanded `tests/invocation-fixtures.json` and `tests/chinese-forward-evaluations.json` to cover seven Chinese cases, added `$po` and `$opt` alias-mode coverage checks to `scripts/validate_package.py`, and documented the new `chinese_forward_alias_modes` validation summary.
+- Expected impact: release validation now fails if Chinese alias forward-evaluation coverage loses compact, prompt-only/balanced, or full mode for either short alias.
+- Risks: these remain recorded evaluation baselines rather than live LLM execution traces.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `invocation_fixtures=12`, `chinese_forward_cases=7`, and `chinese_forward_alias_modes=$opt:balanced,$opt:compact,$opt:full,$po:balanced,$po:compact,$po:full`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=40 stale=0`; `scripts/validate_package.py` remained ASCII-only; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: live LLM output quality still needs periodic manual or automated forward tests.
+- Next priorities: add sampled live-output artifacts if the protocol wording changes materially.
+
 ### Extracted archive install smoke test
 
 - What was wrong: archive validation proved the extracted source package was structurally valid, but did not prove the archive could install the main skill and standalone aliases into a clean skills directory.

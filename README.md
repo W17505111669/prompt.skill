@@ -268,7 +268,7 @@ Run the package-level validation script:
 python .\scripts\validate_package.py
 ```
 
-The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, and `mojibake_regressions`; the mojibake fixture lives at `tests/mojibake-regressions.json`.
+The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, `chinese_forward_alias_modes`, and `mojibake_regressions`; the mojibake fixture lives at `tests/mojibake-regressions.json`.
 
 Review the manual test suite:
 
