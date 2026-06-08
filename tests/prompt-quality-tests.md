@@ -1,12 +1,13 @@
 # Prompt Quality Test Suite
 
-Use these tests to evaluate whether `prompt-optimizer` transforms weak requests into expert execution prompts and then executes them. A passing optimized prompt must include intent analysis, missing information, an optimized prompt, rationale, an execution-ready version, and an execution result unless the user explicitly requested prompt-only output.
+Use these tests to evaluate whether `prompt-optimizer` transforms weak requests into expert execution prompts and then executes them without unnecessary context growth. A passing balanced output must include intent analysis, missing information, an optimized prompt, rationale, an execution-ready version, and an execution result unless the user explicitly requested prompt-only output. A passing compact output must include only the optimized prompt and execution result unless blocked.
 
 ## Global Acceptance Criteria
 
 Each test passes only if the output:
 
-- Uses the required five headings exactly, then adds `# Execution Result` by default.
+- Uses the required five headings exactly in balanced/full mode, then adds `# Execution Result` by default.
+- Uses only `# Optimized Prompt` and `# Execution Result` in compact mode.
 - Detects the correct task type.
 - Identifies critical missing information without asking excessive questions.
 - Adds a suitable expert role.
@@ -14,6 +15,7 @@ Each test passes only if the output:
 - Prevents shallow output with task-specific anti-lazy rules.
 - Produces a paste-ready execution version.
 - Executes the optimized prompt in the same turn or explains a concrete blocker.
+- Avoids repeating the full optimized prompt inside the execution result.
 - Preserves the user's original intent.
 
 ## Test 1: Coding
@@ -141,14 +143,48 @@ Expected optimization:
 - Does not append `# Execution Result`.
 - Clearly preserves the user's prompt-only instruction.
 
+## Test 9: Compact Mode
+
+Input:
+
+```text
+$po compact: 我想了解 AI 相关的技术栈
+```
+
+Expected optimization:
+
+- Detects learning/research around AI technical stacks.
+- Returns only `# Optimized Prompt` and `# Execution Result`.
+- Includes assumptions inside `# Optimized Prompt` only if needed.
+- Executes by producing the AI technical stack overview immediately.
+- Does not include separate `# Intent Analysis`, `# Missing Information`, `# Why This Prompt Is Better`, or `# Execution Version` sections.
+- Does not repeat the full optimized prompt again inside `# Execution Result`.
+
+## Test 10: Full Mode
+
+Input:
+
+```text
+Use $prompt-optimizer full to improve and execute: 帮我做一个个人博客网站
+```
+
+Expected optimization:
+
+- Uses the five balanced headings plus `# Execution Result`.
+- Provides fuller rationale and missing-context handling than balanced mode.
+- Still executes the website task or states the concrete blocker if no project target exists.
+- Avoids unnecessary repetition despite full mode.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
 
-- Omits one of the required headings.
-- Omits `# Execution Result` when the user did not explicitly request prompt-only behavior.
+- Omits one of the required headings in balanced/full mode.
+- Emits balanced/full meta sections in compact mode.
+- Omits `# Execution Result` when the user did not explicitly request prompt-only behavior and execution is not blocked by an explicit no-execution request.
 - Gives only questions and no executable prompt.
 - Tells the user to copy the optimized prompt back into Codex instead of executing it.
+- Repeats the full optimized prompt inside the execution result.
 - Fails to tailor the role and constraints to the task type.
 - Uses vague advice such as "be specific" without rewriting the prompt.
 - Produces a prompt that cannot be pasted directly into an AI assistant.

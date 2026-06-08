@@ -1,6 +1,6 @@
 interface:
   display_name: "Prompt Optimizer"
-  short_description: "Optimize vague requests, then execute them."
+  short_description: "Optimize and execute prompts with compact mode."
   default_prompt: "Use $prompt-optimizer to optimize and execute this rough request."
 
 policy:

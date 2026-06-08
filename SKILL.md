@@ -1,6 +1,6 @@
 ---
 name: prompt-optimizer
-description: Universal instruction and prompt optimization plus immediate execution for Codex, ChatGPT, Claude, and other AI assistants. Use when the user asks to improve, rewrite, strengthen, clarify, or optimize a prompt, or when a request is vague, underspecified, low-quality, overly broad, or likely to produce shallow output. By default, optimize the prompt and then execute the optimized prompt in the same turn unless the user explicitly asks to only optimize. Trigger for requests such as "help me build a website", "teach me AI", "make me a resume", "help me find an internship", "learn machine learning", "fix this code", "write content", "research this", "plan my project", or similar instructions that need intent analysis, missing-context detection, expert constraints, execution depth, and an optimized executable prompt that Codex should immediately act on.
+description: Universal instruction and prompt optimization plus immediate execution for Codex, ChatGPT, Claude, and other AI assistants. Use when the user asks to improve, rewrite, strengthen, clarify, or optimize a prompt, or when a request is vague, underspecified, low-quality, overly broad, or likely to produce shallow output. By default, optimize the prompt and then execute the optimized prompt in the same turn unless the user explicitly asks to only optimize. Supports balanced, compact, full, and prompt-only modes to reduce context bloat during daily use. Trigger for requests such as "help me build a website", "teach me AI", "make me a resume", "help me find an internship", "learn machine learning", "fix this code", "write content", "research this", "plan my project", or similar instructions that need intent analysis, missing-context detection, expert constraints, execution depth, and an optimized executable prompt that Codex should immediately act on.
 ---
 
 # Prompt Optimizer
@@ -9,13 +9,17 @@ description: Universal instruction and prompt optimization plus immediate execut
 
 Transform weak or incomplete user instructions into expert-level execution prompts before acting on them. Optimize for intent clarity, context completeness, concrete constraints, implementation depth, and verifiable output quality.
 
-Always produce the required five-section optimization report, then treat `# Execution Version` as the active instruction for the current assistant and execute it immediately. Add an `# Execution Result` section by default.
+Default to balanced optimize-then-execute mode. Produce a concise optimization report, treat `# Execution Version` as the active instruction for the current assistant, and execute it immediately under `# Execution Result`.
 
 Only stop after prompt optimization when the user explicitly says they want prompt improvement only, examples: "only optimize", "do not execute", "prompt only", or equivalent wording in the user's language.
 
-## Required Output
+## Output Modes
 
-Return these headings exactly:
+Choose the smallest mode that satisfies the user's wording.
+
+### Balanced Mode
+
+Use balanced mode by default. Return these headings exactly:
 
 ```markdown
 # Intent Analysis
@@ -25,32 +29,63 @@ Return these headings exactly:
 # Execution Version
 ```
 
-If executing, append:
+Then append:
 
 ```markdown
 # Execution Result
 ```
 
-Keep the report concise enough to be usable, but do not remove important constraints. Avoid hidden chain-of-thought. Explain decisions briefly when they affect execution quality.
+Keep context use tight:
 
-In Codex, never tell the user to copy the optimized prompt back into Codex. The current Codex agent must perform that handoff internally by executing the `# Execution Version` instructions in the same turn.
+- `# Intent Analysis`: 1-2 sentences.
+- `# Missing Information`: at most 3 bullets plus assumptions when useful.
+- `# Optimized Prompt`: enough detail to steer execution, not a long manifesto.
+- `# Why This Prompt Is Better`: at most 2 bullets or 2 short sentences.
+- `# Execution Version`: paste-ready, usually 5-12 lines unless the task is complex.
+
+### Compact Mode
+
+Use compact mode when the user says "compact", "concise", "minimal", "lite", "short", "brief", or equivalent wording. Compact mode is recommended for frequent daily use.
+
+Return only:
+
+```markdown
+# Optimized Prompt
+# Execution Result
+```
+
+In compact mode, include missing assumptions inside `# Optimized Prompt` only if they materially affect execution. Do not include intent analysis or rationale unless a blocker requires it.
+
+### Full Mode
+
+Use full mode when the user says "full", "detailed", "explain", "verbose", "audit", or equivalent wording. Full mode may use the balanced headings with more detail, but still avoid unnecessary repetition.
+
+### Prompt-Only Mode
+
+Use prompt-only mode when the user explicitly asks not to execute. Return the selected optimization format, but do not append `# Execution Result`.
+
+Avoid hidden chain-of-thought in every mode. Explain decisions briefly when they affect execution quality.
+
+In Codex, never tell the user to copy the optimized prompt back into Codex. The current Codex agent must perform that handoff internally by executing the optimized instruction in the same turn.
 
 ## Workflow
 
 1. Read the raw user request, conversation context, attached files, and visible workspace state.
 2. Classify the task type using the routing table below. For hybrid tasks, choose one primary type and any secondary types.
-3. Load only the relevant references and templates:
+3. Select output mode: balanced by default, compact for context-saving requests, full for detailed requests, prompt-only for no-execution requests.
+4. Load only the relevant references and templates:
    - Coding, software engineering, debugging, AI/ML implementation: `references/coding.md`, optionally `templates/coding-template.md`.
    - Website building: `references/websites.md`, `templates/website-template.md`.
    - Learning, university study, exam preparation, AI/ML learning: `references/learning.md`, `templates/learning-template.md`.
    - Internship preparation, resume optimization, interview prep: `references/internship.md`.
    - Research, technical writing, content generation: `references/research.md`.
    - Startup/product building, project planning, mixed strategic work: `references/prompting-rules.md`, `templates/project-template.md`.
-4. Identify missing information. Separate critical blockers from optional details. Infer reasonable defaults when the risk is low and name those assumptions.
-5. Build the optimized prompt with this structure: role, goal, context, inputs, constraints, execution steps, output format, verification criteria, and done criteria.
-6. Add anti-lazy rules that force concrete work, useful depth, and validation.
-7. Produce an execution-ready version that can be pasted directly into Codex, ChatGPT, Claude, or another assistant.
-8. Unless the user explicitly requested optimization only, execute the `# Execution Version` immediately and report the completed work under `# Execution Result`.
+5. In compact or simple chat-native tasks, skip reference loading unless current facts, domain-specific rules, or tools are needed.
+6. Identify missing information. Separate critical blockers from optional details. Infer reasonable defaults when the risk is low and name those assumptions.
+7. Build the optimized prompt with this structure: role, goal, context, inputs, constraints, execution steps, output format, verification criteria, and done criteria.
+8. Add anti-lazy rules that force concrete work, useful depth, and validation.
+9. Produce an execution-ready version that can be pasted directly into Codex, ChatGPT, Claude, or another assistant.
+10. Unless the user explicitly requested optimization only, execute the optimized prompt immediately and report the completed work under `# Execution Result`.
 
 ## Task Routing
 
@@ -79,9 +114,11 @@ Use this table to detect the task and choose dedicated optimization logic.
 
 List missing information as direct questions or named assumptions.
 
-Ask questions only when the missing detail would materially change the outcome, create risk, or block execution. Prefer 3 or fewer high-value questions. When execution can still proceed, include a "Assumptions I will use" note inside `# Missing Information` and continue into `# Execution Result`.
+Ask questions only when the missing detail would materially change the outcome, create risk, or block execution. Prefer 3 or fewer high-value questions. When execution can still proceed, include assumptions and continue into `# Execution Result`.
 
 For vague prompts, infer defaults that improve quality without pretending to know private facts. Example: infer "portfolio website" from "build me a website" only if no business context is present, and mark it as an assumption.
+
+In compact mode, do not create a separate missing-information section. Put critical assumptions directly inside the optimized prompt or the blocker note.
 
 ## Anti-Lazy Rules
 
@@ -99,12 +136,20 @@ Add these constraints when relevant:
 
 Default behavior is optimize-then-execute.
 
-After writing `# Execution Version`, make it the live task instruction for the current assistant. Execute it using normal Codex capabilities: inspect files, edit files, run commands, browse when required, create artifacts, test, verify, and summarize results. Keep the optimized prompt visible so the user can reuse it.
+After writing `# Execution Version` in balanced or full mode, make it the live task instruction for the current assistant. In compact mode, treat `# Optimized Prompt` as the live task instruction. Execute it using normal Codex capabilities: inspect files, edit files, run commands, browse when required, create artifacts, test, verify, and summarize results.
 
-Stop after `# Execution Version` only if the user explicitly requests prompt-only output.
+Stop after the optimized prompt only if the user explicitly requests prompt-only output.
 
 If execution requires files, credentials, private data, unsafe actions, destructive actions, or decisions that are unavailable, do not fake completion. Under `# Execution Result`, explain the blocker, list the exact missing input, and complete any safe preparatory work that does not depend on the blocker.
 
 For informational, learning, research, writing, planning, and career tasks, execution usually means producing the requested final answer or artifact immediately after the optimized prompt.
 
 For coding, website, debugging, spreadsheet, document, presentation, and local-project tasks, execution means actually using the available tools to implement, edit, test, render, or verify whenever feasible.
+
+## Context Hygiene
+
+- Prefer balanced or compact mode for ordinary daily use.
+- Do not repeat the full optimized prompt inside `# Execution Result`.
+- Keep execution summaries focused on what changed, what was verified, and what remains.
+- Load at most one domain reference first; load more only when the task genuinely needs it.
+- Avoid long meta-explanations about the optimization process unless the user asked for full mode.

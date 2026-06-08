@@ -6,7 +6,7 @@
 
 It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistants.
 
-By default, it now runs in **optimize-then-execute** mode: it writes the optimized prompt, treats that prompt as the active Codex instruction, and completes the task in the same turn. Use prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
+By default, it runs in **balanced optimize-then-execute** mode: it writes a concise optimized prompt, treats that prompt as the active Codex instruction, and completes the task in the same turn. Use `compact` for lower context usage, `full` for detailed analysis, and prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
 
 For faster daily use, install the optional aliases in `aliases/`:
 
@@ -24,6 +24,7 @@ For faster daily use, install the optional aliases in `aliases/`:
 - Adds verification requirements for coding, websites, research, learning, career, and project tasks.
 - Executes the optimized prompt immediately by default.
 - Supports prompt-only mode when explicitly requested.
+- Supports compact mode to reduce context growth during daily use.
 
 ## Supported Task Types
 
@@ -112,6 +113,21 @@ $po: help me build a website
 $opt: teach me machine learning
 ```
 
+Recommended compact daily call:
+
+```text
+$po compact: teach me machine learning
+```
+
+## Output Modes
+
+| Mode | How to call | Output |
+| --- | --- | --- |
+| Balanced | `$po: help me build a website` | Five optimization headings plus `# Execution Result` |
+| Compact | `$po compact: teach me AI` | Only `# Optimized Prompt` and `# Execution Result` |
+| Full | `$opt full: plan my startup MVP` | Detailed optimization report plus execution |
+| Prompt only | `$po prompt only: improve this request` | Optimized prompt without execution |
+
 ## Example
 
 Input:
@@ -135,6 +151,12 @@ Prompt-only example:
 
 ```text
 Use $prompt-optimizer to only optimize this rough request and do not execute it: teach me AI
+```
+
+Compact example:
+
+```text
+$po compact: I want to understand the AI tech stack
 ```
 
 ## Validation

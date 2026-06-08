@@ -12,6 +12,21 @@ Use these rules for every optimized prompt, regardless of task type.
 6. Convert any broad task into scoped milestones or a first useful deliverable.
 7. Preserve the user's intent and voice. Improve quality without changing the request into a different project.
 8. Hand the optimized prompt to the current assistant internally and execute it unless the user explicitly requested optimization only.
+9. Use compact output when the user asks to reduce context, be brief, or use a lightweight alias mode.
+
+## Context Hygiene Modes
+
+- **Balanced mode**: Default. Use the five standard headings plus `# Execution Result`, but keep analysis short.
+- **Compact mode**: Use when the request includes compact, concise, minimal, lite, short, brief, or equivalent wording. Return only `# Optimized Prompt` and `# Execution Result`.
+- **Full mode**: Use when the request includes full, detailed, explain, verbose, audit, or equivalent wording. Use all standard headings with more detail.
+- **Prompt-only mode**: Use when the user explicitly says not to execute. Omit `# Execution Result`.
+
+Context-saving rules:
+
+- Do not repeat the optimized prompt in the execution result.
+- Do not load every reference file just because the skill supports many categories.
+- Put optional questions in assumptions instead of expanding long questionnaire blocks.
+- Prefer one high-signal output artifact over multiple meta sections.
 
 ## Role Selection
 
@@ -59,16 +74,16 @@ Use this priority order:
 
 ## Self-Handoff Protocol
 
-Use this protocol after writing `# Execution Version`:
+Use this protocol after writing the optimized prompt:
 
-1. Treat the execution version as the active user request.
+1. Treat the execution version or compact optimized prompt as the active user request.
 2. Execute it in the same turn under `# Execution Result`.
 3. Use available Codex tools and local context when the task involves files, code, artifacts, or verification.
 4. For chat-native tasks, produce the final requested answer directly.
 5. Do not ask the user to copy, paste, or resubmit the optimized prompt.
 6. If blocked, state the blocker and finish all safe preparatory work.
 
-Only skip execution when the user explicitly says "only optimize", "do not execute", "只优化", "不要执行", or equivalent.
+Only skip execution when the user explicitly says "only optimize", "do not execute", "prompt only", or equivalent wording in the user's language.
 
 ## Anti-Lazy Constraint Bank
 
@@ -96,6 +111,7 @@ An optimized prompt is ready when it passes all checks:
 - The execution version is paste-ready and self-contained.
 - The assistant has either executed the prompt under `# Execution Result` or has a concrete blocker that prevents safe execution.
 - The prompt does not ask for unnecessary hidden reasoning.
+- The output mode matches the user's request and avoids unnecessary context growth.
 
 ## Product And Project Logic
 

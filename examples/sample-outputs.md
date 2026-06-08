@@ -82,3 +82,19 @@ Act as a technical career coach. Create a 12-week software engineering internshi
 # Execution Result
 
 Codex should now produce the actual 12-week internship plan, including weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking table.
+
+## Example 3: Compact Mode
+
+Raw request:
+
+```text
+$po compact: I want to understand the AI tech stack
+```
+
+# Optimized Prompt
+
+Act as an AI learning roadmap advisor. Explain the AI technical stack for a beginner who wants a practical overview for projects and career planning. Cover programming, math, data processing, machine learning, deep learning, LLMs, RAG, agents, deployment, and evaluation. For each layer, explain what it is, why it matters, common tools, learning priority, and one project idea. Keep the answer practical and avoid a raw buzzword list.
+
+# Execution Result
+
+Codex should now provide the AI technical stack overview directly without separate intent-analysis or rationale sections.

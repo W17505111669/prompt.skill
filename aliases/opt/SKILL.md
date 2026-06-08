@@ -1,6 +1,6 @@
 ---
 name: opt
-description: Convenient alias for the prompt-optimizer skill. Use when the user invokes $opt or wants to optimize a rough request and have Codex execute the optimized instruction immediately. Delegates to prompt-optimizer behavior for intent analysis, missing-context detection, expert prompt rewriting, anti-lazy constraints, self-handoff, execution, verification, and prompt-only escape hatches.
+description: Convenient alias for the prompt-optimizer skill. Use when the user invokes $opt or wants to optimize a rough request and have Codex execute the optimized instruction immediately. Delegates to prompt-optimizer behavior for balanced, compact, full, and prompt-only modes, including intent analysis, expert prompt rewriting, anti-lazy constraints, self-handoff, execution, verification, and context-saving output.
 ---
 
 # OPT Alias
@@ -31,8 +31,9 @@ If the canonical skill is unavailable, use this fallback behavior:
 ```
 
 4. Unless the user explicitly requested prompt-only output, append `# Execution Result` and complete the task using the execution version.
-5. Do not ask the user to paste the optimized prompt again. Execute it in the same turn.
-6. If blocked, explain the blocker and finish any safe preparatory work.
+5. Use compact mode when the user asks for compact, concise, minimal, lite, short, or brief output. In compact mode, return only `# Optimized Prompt` and `# Execution Result`.
+6. Do not ask the user to paste the optimized prompt again. Execute it in the same turn.
+7. If blocked, explain the blocker and finish any safe preparatory work.
 
 ## Quick Invocation Examples
 
@@ -46,4 +47,8 @@ $opt: teach me AI
 
 ```text
 $opt do not execute: improve this vague coding prompt
+```
+
+```text
+$opt compact: plan my machine learning study path
 ```
