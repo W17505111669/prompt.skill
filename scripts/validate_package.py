@@ -25,8 +25,10 @@ REQUIRED_FILES = [
     "SKILL.md",
     "AGENTS.md",
     "CLAUDE.md",
+    "CHANGELOG.md",
     "opencode.json",
     ".cursor/rules/prompt-optimizer.mdc",
+    "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
     "tests/prompt-quality-tests.md",
@@ -47,6 +49,7 @@ MOJIBAKE_PATTERNS = [
     "\u951b",
     "\u7b09",
 ]
+FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?)\r?\n---\r?\n", re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\[" + "TODO" + r"\]|" + "TODO" + r":")
 
 
@@ -61,13 +64,11 @@ def read_text(path: Path) -> str:
 
 def parse_frontmatter(path: Path) -> dict[str, str]:
     text = read_text(path)
-    if not text.startswith("---\n"):
-        fail(f"{path.relative_to(ROOT)} is missing YAML frontmatter")
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        fail(f"{path.relative_to(ROOT)} has unterminated YAML frontmatter")
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        fail(f"{path.relative_to(ROOT)} is missing or has invalid YAML frontmatter")
     data: dict[str, str] = {}
-    for raw_line in text[4:end].splitlines():
+    for raw_line in match.group("body").splitlines():
         if not raw_line.strip():
             continue
         if ":" not in raw_line:
@@ -107,6 +108,19 @@ def validate_skill_frontmatter() -> None:
 def validate_agent_entries() -> None:
     assert_contains(ROOT / "AGENTS.md", ["SKILL.md", "references/agent-compatibility.md"])
     assert_contains(ROOT / "CLAUDE.md", ["@SKILL.md", "@references/agent-compatibility.md"])
+
+    assert_contains(
+        ROOT / "agents/openai.yaml",
+        [
+            "interface:",
+            'display_name: "Prompt Optimizer"',
+            'short_description: "Cross-agent prompt optimization and execution."',
+            'default_prompt: "Use $prompt-optimizer to optimize and execute this rough request."',
+            "policy:",
+            "allow_implicit_invocation: true",
+        ],
+    )
+
     cursor_rule = ROOT / ".cursor/rules/prompt-optimizer.mdc"
     cursor_text = read_text(cursor_rule)
     if "description:" not in cursor_text or "alwaysApply:" not in cursor_text:

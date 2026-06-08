@@ -223,7 +223,8 @@ Expected repository artifacts:
 Expected repository artifact:
 
 - `scripts/validate_package.py` exists.
-- The script validates required entry files, frontmatter, opencode configuration, key cross-agent terms, and mojibake/TODO regressions.
+- The script validates required entry files, `agents/openai.yaml`, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
+- Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
 
 ## Regression Checklist

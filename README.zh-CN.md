@@ -177,6 +177,7 @@ prompt-optimizer/
 |   `-- prompt-quality-tests.md
 |-- README.md
 |-- README.zh-CN.md
+|-- CHANGELOG.md
 |-- LICENSE
 `-- .gitignore
 ```
