@@ -350,7 +350,7 @@ python .\scripts\sync_installed.py --dry-run --check-stale
 python .\scripts\build_package.py --check
 ```
 
-`run_checks.py` 还会在临时目录中解压归档，并校验解压后的包。
+`run_checks.py` 还会在临时目录中解压归档，校验解压后的包，安装到临时 skills 目录，并检查已安装目录是否存在陈旧文件。
 
 使用 Codex Skill 官方校验脚本：
 

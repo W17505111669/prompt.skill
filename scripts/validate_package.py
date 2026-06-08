@@ -525,7 +525,15 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
-        ["package archive smoke test", "scripts/build_package.py", "package-manifest.json", "extractall", "extracted main skill"],
+        [
+            "package archive smoke test",
+            "scripts/build_package.py",
+            "package-manifest.json",
+            "extractall",
+            "extracted main skill",
+            "installed-skills",
+            "archive-installed",
+        ],
     )
     assert_contains(
         ROOT / "scripts/build_package.py",

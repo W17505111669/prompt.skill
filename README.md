@@ -254,7 +254,7 @@ Build and verify a distributable archive plus SHA-256 manifest:
 python .\scripts\build_package.py --check
 ```
 
-`run_checks.py` also extracts the archive in a temporary directory and validates the extracted package.
+`run_checks.py` also extracts the archive in a temporary directory, validates the extracted package, installs it into a temporary skills directory, and checks for stale installed files.
 
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:
 

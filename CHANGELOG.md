@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Extracted archive install smoke test
+
+- What was wrong: archive validation proved the extracted source package was structurally valid, but did not prove the archive could install the main skill and standalone aliases into a clean skills directory.
+- Why it mattered: external distribution depends on both the packaged source layout and the install layout for `$prompt-optimizer`, `$po`, and `$opt`.
+- What changed: extended `scripts/run_checks.py` package smoke testing to install the extracted archive into a temporary skills directory, verify installed main and alias `SKILL.md` files, run installed package validation, and check installed stale files.
+- Expected impact: release checks now cover source package, archive, extracted package, and clean installed layout in one command.
+- Risks: the temporary install smoke test still validates static package contracts rather than live invocation inside every supported agent runtime.
+- Verification evidence: passed `python .\scripts\run_checks.py`, including archive build, extraction, extracted package validation, temporary skills install, installed package validation, and installed stale check with `stale=0`; passed `python .\scripts\build_package.py --check` with `files=36` and `verified=True`; `scripts/build_package.py`, `scripts/run_checks.py`, `scripts/validate_package.py`, and `scripts/sync_installed.py` remained ASCII-only; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: no automated live LLM forward evaluation yet.
+- Next priorities: add fresh Chinese live forward-evaluation records for common `$po` and `$opt` calls.
+
 ### Clean archive extraction validation
 
 - What was wrong: the release archive gate verified zip contents and hashes, but did not prove the packaged skill could be extracted into a clean directory and validated as a standalone package.

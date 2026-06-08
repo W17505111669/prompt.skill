@@ -174,6 +174,46 @@ def run_package_smoke_test() -> None:
         if extracted_validation.returncode != 0:
             raise SystemExit(extracted_validation.returncode)
 
+        installed_skills_dir = tmp_root / "installed-skills"
+        installed_skills_dir.mkdir()
+        extracted_sync = run_captured(
+            [
+                sys.executable,
+                str(extracted_root / "scripts" / "sync_installed.py"),
+                "--skills-dir",
+                str(installed_skills_dir),
+            ],
+            cwd=extracted_root,
+        )
+        if extracted_sync.returncode != 0:
+            raise SystemExit(extracted_sync.returncode)
+        installed_root = installed_skills_dir / SKILL_NAME
+        for rel in [
+            f"{SKILL_NAME}/SKILL.md",
+            "po/SKILL.md",
+            "opt/SKILL.md",
+        ]:
+            require_file(installed_skills_dir / rel, f"archive-installed {rel}")
+        installed_validation = run_captured(
+            [sys.executable, str(installed_root / "scripts" / "validate_package.py")],
+            cwd=installed_root,
+        )
+        if installed_validation.returncode != 0:
+            raise SystemExit(installed_validation.returncode)
+        installed_stale_check = run_captured(
+            [
+                sys.executable,
+                str(extracted_root / "scripts" / "sync_installed.py"),
+                "--skills-dir",
+                str(installed_skills_dir),
+                "--dry-run",
+                "--check-stale",
+            ],
+            cwd=extracted_root,
+        )
+        if installed_stale_check.returncode != 0:
+            raise SystemExit(installed_stale_check.returncode)
+
 
 def run_package_validation(root: Path, label: str) -> None:
     validate_script = root / "scripts" / "validate_package.py"
