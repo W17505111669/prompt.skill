@@ -45,7 +45,7 @@ Keep context use tight:
 
 ### Compact Mode
 
-Use compact mode when the user says "compact", "concise", "minimal", "lite", "short", "brief", or equivalent wording. Compact mode is recommended for frequent daily use.
+Use compact mode when the user says "compact", "concise", "minimal", "lite", "short", "brief", or equivalent wording in the user's language, including Simplified Chinese. Compact mode is recommended for frequent daily use.
 
 Return only:
 
@@ -58,11 +58,11 @@ In compact mode, include missing assumptions inside `# Optimized Prompt` only if
 
 ### Full Mode
 
-Use full mode when the user says "full", "detailed", "explain", "verbose", "audit", or equivalent wording. Full mode may use the balanced headings with more detail, but still avoid unnecessary repetition.
+Use full mode when the user says "full", "detailed", "explain", "verbose", "audit", or equivalent wording in the user's language, including Simplified Chinese. Full mode may use the balanced headings with more detail, but still avoid unnecessary repetition.
 
 ### Prompt-Only Mode
 
-Use prompt-only mode when the user explicitly asks not to execute. Return the selected optimization format, but do not append `# Execution Result`.
+Use prompt-only mode when the user explicitly asks not to execute, including equivalent wording in the user's language. Return the selected optimization format, but do not append `# Execution Result`.
 
 Avoid hidden chain-of-thought in every mode. Explain decisions briefly when they affect execution quality.
 
@@ -72,7 +72,7 @@ Never tell the user to copy the optimized prompt back into the same agent. The c
 
 1. Read the raw user request, conversation context, attached files, and visible workspace state.
 2. Classify the task type using the routing table below. For hybrid tasks, choose one primary type and any secondary types.
-3. Select output mode: balanced by default, compact for context-saving requests, full for detailed requests, prompt-only for no-execution requests.
+3. Select output mode: balanced by default, compact for context-saving requests, full for detailed requests, prompt-only for no-execution requests. Respect both English and Chinese mode triggers.
 4. Load only the relevant references and templates:
    - Coding, software engineering, debugging, AI/ML implementation: `references/coding.md`, optionally `templates/coding-template.md`.
    - Website building: `references/websites.md`, `templates/website-template.md`.

@@ -47,6 +47,53 @@
     ]
   },
   {
+    "name": "chinese compact alias execution",
+    "input": "$po 精简: 我想了解 AI 相关的技术栈",
+    "expected_mode": "compact",
+    "expects_execution": true,
+    "required_headings": [
+      "# Optimized Prompt",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ]
+  },
+  {
+    "name": "chinese native prompt only",
+    "input": "Use $prompt-optimizer 只优化，不执行: 帮我做一个个人博客网站",
+    "expected_mode": "balanced",
+    "expects_execution": false,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "forbidden_headings": [
+      "# Execution Result"
+    ]
+  },
+  {
+    "name": "chinese full alias execution",
+    "input": "$opt 详细: 帮我规划 AI 学习路线",
+    "expected_mode": "full",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": []
+  },
+  {
     "name": "full mode execution",
     "input": "Use $prompt-optimizer full to improve and execute: help me build a personal blog website",
     "expected_mode": "full",

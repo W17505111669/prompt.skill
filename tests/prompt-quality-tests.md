@@ -234,6 +234,7 @@ Expected repository artifact:
 
 - `tests/invocation-fixtures.json` exists.
 - The fixtures cover balanced, compact, full, and prompt-only invocation paths.
+- The fixtures cover Simplified Chinese mode triggers for compact, full, and prompt-only paths.
 - The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
 
@@ -254,3 +255,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
+- Drops Simplified Chinese mode-trigger coverage for Chinese users.

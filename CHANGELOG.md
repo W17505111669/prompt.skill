@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese invocation trigger coverage
+
+- What was wrong: the Skill said it supported equivalent wording in the user's language, but automated invocation fixtures covered only English mode triggers.
+- Why it mattered: the Skill is intended for Chinese users, and common calls such as `$po 精简` or `只优化，不执行` could drift from the documented behavior without being caught.
+- What changed: clarified Simplified Chinese mode support in ASCII-safe `SKILL.md` wording, and added explicit Chinese compact, full, and prompt-only triggers to `scripts/validate_package.py` and `tests/invocation-fixtures.json`.
+- Expected impact: Chinese daily-use invocation paths now have deterministic regression coverage.
+- Risks: trigger detection remains keyword-based and can miss unusual phrasing; `SKILL.md` intentionally avoids non-ASCII trigger literals so the current Windows `quick_validate.py` remains usable.
+- Verification evidence: run `python .\scripts\validate_package.py` from the package root.
+- Remaining weaknesses: qualitative Chinese output quality still requires sampled manual forward tests.
+- Next priorities: add manual evaluation notes for Chinese outputs after substantial prompt wording changes.
+
 ### Invocation fixture validation
 
 - What was wrong: mode-selection behavior was described in prose and manual tests, but there was no machine-readable contract for common invocations such as `$po compact` or `$opt prompt-only`.

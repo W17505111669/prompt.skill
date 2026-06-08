@@ -75,9 +75,21 @@ BALANCED_HEADINGS = [
 ]
 COMPACT_HEADINGS = ["# Optimized Prompt"]
 EXECUTION_HEADING = "# Execution Result"
-COMPACT_TRIGGERS = ("compact", "concise", "minimal", "lite", "short", "brief")
-FULL_TRIGGERS = ("full", "detailed", "explain", "verbose", "audit")
-PROMPT_ONLY_TRIGGERS = ("prompt-only", "prompt only", "only optimize", "do not execute", "do not run")
+COMPACT_TRIGGERS = ("compact", "concise", "minimal", "lite", "short", "brief", "精简", "简洁", "简短")
+FULL_TRIGGERS = ("full", "detailed", "explain", "verbose", "audit", "详细", "完整", "展开")
+PROMPT_ONLY_TRIGGERS = (
+    "prompt-only",
+    "prompt only",
+    "only optimize",
+    "do not execute",
+    "do not run",
+    "只优化",
+    "不执行",
+    "不要执行",
+)
+ZH_COMPACT_TRIGGERS = ("精简", "简洁", "简短")
+ZH_FULL_TRIGGERS = ("详细", "完整", "展开")
+ZH_PROMPT_ONLY_TRIGGERS = ("只优化", "不执行", "不要执行")
 
 
 def fail(message: str) -> None:
@@ -244,6 +256,7 @@ def validate_invocation_fixtures() -> None:
     seen_modes: set[str] = set()
     seen_execution_values: set[bool] = set()
     seen_invocation_families: set[str] = set()
+    seen_zh_modes: set[str] = set()
     for index, fixture in enumerate(fixtures, start=1):
         if not isinstance(fixture, dict):
             fail(f"invocation fixture {index} must be an object")
@@ -263,9 +276,11 @@ def validate_invocation_fixtures() -> None:
             fail(f"invocation fixture {name!r} has inconsistent required headings")
         if not isinstance(forbidden_headings, list):
             fail(f"invocation fixture {name!r} must define forbidden_headings as a list")
-        if infer_mode(invocation) != expected_mode:
+        inferred_mode = infer_mode(invocation)
+        inferred_execution = infer_expects_execution(invocation)
+        if inferred_mode != expected_mode:
             fail(f"invocation fixture {name!r} mode inference does not match expected_mode")
-        if infer_expects_execution(invocation) != expects_execution:
+        if inferred_execution != expects_execution:
             fail(f"invocation fixture {name!r} execution inference does not match expects_execution")
 
         for heading in required_headings + forbidden_headings:
@@ -283,6 +298,12 @@ def validate_invocation_fixtures() -> None:
             seen_invocation_families.add("$opt")
         if required_terms:
             seen_invocation_families.add("portable")
+        if any(trigger in invocation for trigger in ZH_COMPACT_TRIGGERS) and inferred_mode == "compact":
+            seen_zh_modes.add("compact")
+        if any(trigger in invocation for trigger in ZH_FULL_TRIGGERS) and inferred_mode == "full":
+            seen_zh_modes.add("full")
+        if any(trigger in invocation for trigger in ZH_PROMPT_ONLY_TRIGGERS) and not inferred_execution:
+            seen_zh_modes.add("prompt-only")
 
         seen_modes.add(expected_mode)
         seen_execution_values.add(expects_execution)
@@ -295,6 +316,9 @@ def validate_invocation_fixtures() -> None:
     for family in ["$prompt-optimizer", "$po", "$opt", "portable"]:
         if family not in seen_invocation_families:
             fail(f"tests/invocation-fixtures.json must include a {family} fixture")
+    for zh_mode in ["compact", "full", "prompt-only"]:
+        if zh_mode not in seen_zh_modes:
+            fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
 
 
 def validate_text_health() -> None:
