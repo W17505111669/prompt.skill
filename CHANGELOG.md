@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Shared mojibake scanner regression path
+
+- What was wrong: mojibake regression fixtures covered the pattern list, but the fixture check did not directly reuse the same scanner path as full-package text health validation.
+- Why it mattered: future scanner changes could drift away from the regression fixture logic while release checks still appeared green.
+- What changed: added a shared `find_mojibake_pattern` helper, routed both regression fixtures and package text scanning through it, and rejected duplicate mojibake fixture names or patterns.
+- Expected impact: encoding-regression checks now exercise the same path that scans real package files.
+- Risks: detection remains intentionally heuristic and limited to configured high-signal patterns.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: Project Guardian is unavailable in this environment, so progress reporting still depends on repository-local checks.
+- Next priorities: reduce manual JSON fixture drift with stronger schema-style validation or generated summaries.
+
 ### Expanded mojibake detection
 
 - What was wrong: package validation checked a few mojibake symptoms, but did not cover the common UTF-8-as-GBK corruptions seen when Chinese trigger examples are displayed or pasted incorrectly on Windows.

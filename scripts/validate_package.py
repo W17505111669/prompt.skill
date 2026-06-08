@@ -179,6 +179,13 @@ def expected_required_headings(mode: str, expects_execution: bool) -> list[str]:
     return headings
 
 
+def find_mojibake_pattern(text: str) -> str | None:
+    for pattern in MOJIBAKE_PATTERNS:
+        if pattern in text:
+            return pattern
+    return None
+
+
 def validate_required_files() -> None:
     missing = [rel for rel in REQUIRED_FILES if not (ROOT / rel).exists()]
     if missing:
@@ -426,6 +433,7 @@ def validate_mojibake_regressions() -> None:
     if not isinstance(regressions, list) or not regressions:
         fail("tests/mojibake-regressions.json must contain a non-empty list")
 
+    seen_names: set[str] = set()
     seen_patterns: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
@@ -436,14 +444,20 @@ def validate_mojibake_regressions() -> None:
             fail(f"mojibake regression {index} must include a non-empty name")
         if not isinstance(escaped, str) or not escaped:
             fail(f"mojibake regression {name!r} must include a non-empty escaped value")
+        if name in seen_names:
+            fail(f"duplicate mojibake regression name: {name!r}")
         try:
             pattern = escaped.encode("ascii").decode("unicode_escape")
-        except UnicodeError:
+        except (UnicodeEncodeError, UnicodeError):
             fail(f"mojibake regression {name!r} escaped value must be ASCII unicode escapes")
         if pattern not in MOJIBAKE_PATTERNS:
             fail(f"mojibake regression {name!r} is missing from MOJIBAKE_PATTERNS")
-        if not any(candidate in f"before {pattern} after" for candidate in MOJIBAKE_PATTERNS):
+        if pattern in seen_patterns:
+            fail(f"duplicate mojibake regression pattern: {escaped!r}")
+        detected = find_mojibake_pattern(f"before {pattern} after")
+        if detected != pattern:
             fail(f"mojibake regression {name!r} is not detected by the text health scanner")
+        seen_names.add(name)
         seen_patterns.add(pattern)
 
     missing = sorted(set(MOJIBAKE_PATTERNS) - seen_patterns)
@@ -459,9 +473,9 @@ def validate_text_health() -> None:
         if path.suffix.lower() not in TEXT_EXTENSIONS:
             continue
         text = read_text(path)
-        for pattern in MOJIBAKE_PATTERNS:
-            if pattern in text:
-                fail(f"possible mojibake {pattern!r} in {path.relative_to(ROOT)}")
+        pattern = find_mojibake_pattern(text)
+        if pattern is not None:
+            fail(f"possible mojibake {pattern!r} in {path.relative_to(ROOT)}")
         if PLACEHOLDER_RE.search(text):
             fail(f"placeholder TODO remains in {path.relative_to(ROOT)}")
 
