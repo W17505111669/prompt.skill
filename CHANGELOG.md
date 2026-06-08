@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Clean archive extraction validation
+
+- What was wrong: the release archive gate verified zip contents and hashes, but did not prove the packaged skill could be extracted into a clean directory and validated as a standalone package.
+- Why it mattered: an archive can match its manifest while still being unusable after extraction because of an unexpected root layout, generated-file leakage, or missing validator-visible files.
+- What changed: extended `scripts/run_checks.py` package smoke testing to extract the generated archive into a temporary directory, reject packaged `dist/`, and run `scripts/validate_package.py` from the extracted package root.
+- Expected impact: release checks now prove the archive is not only reproducible, but also structurally usable after extraction.
+- Risks: the extraction smoke test validates package structure and contracts, not live behavior inside each external agent tool.
+- Verification evidence: passed `python .\scripts\run_checks.py`, including temporary archive build, extraction, and extracted-package `scripts\validate_package.py`; passed `python .\scripts\build_package.py --check` with `files=36` and `verified=True`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=40 stale=0`; `scripts/build_package.py`, `scripts/run_checks.py`, `scripts/validate_package.py`, and `scripts/sync_installed.py` remained ASCII-only; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: the check still does not install the extracted package into every supported external agent runtime.
+- Next priorities: add fresh Chinese live forward-evaluation records for common `$po` and `$opt` calls.
+
 ### Deterministic release archive gate
 
 - What was wrong: the project could validate and sync installed skills, but had no repeatable archive and manifest check for external distribution.

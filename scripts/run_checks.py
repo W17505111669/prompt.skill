@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 
@@ -157,6 +158,21 @@ def run_package_smoke_test() -> None:
             if required not in paths:
                 print(f"FAIL: release manifest missing {required}")
                 raise SystemExit(1)
+
+        extract_dir = tmp_root / "extracted"
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            archive.extractall(extract_dir)
+        extracted_root = extract_dir / SKILL_NAME
+        require_file(extracted_root / "SKILL.md", "extracted main skill")
+        if (extracted_root / "dist").exists():
+            print("FAIL: release archive must not contain dist/")
+            raise SystemExit(1)
+        extracted_validation = run_captured(
+            [sys.executable, str(extracted_root / "scripts" / "validate_package.py")],
+            cwd=extracted_root,
+        )
+        if extracted_validation.returncode != 0:
+            raise SystemExit(extracted_validation.returncode)
 
 
 def run_package_validation(root: Path, label: str) -> None:

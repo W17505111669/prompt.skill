@@ -523,7 +523,10 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
-    assert_contains(ROOT / "scripts/run_checks.py", ["package archive smoke test", "scripts/build_package.py", "package-manifest.json"])
+    assert_contains(
+        ROOT / "scripts/run_checks.py",
+        ["package archive smoke test", "scripts/build_package.py", "package-manifest.json", "extractall", "extracted main skill"],
+    )
     assert_contains(
         ROOT / "scripts/build_package.py",
         ["--output", "--manifest", "--check", "sha256", "FIXED_ZIP_TIMESTAMP", "EXCLUDED_DIR_NAMES", "dist"],

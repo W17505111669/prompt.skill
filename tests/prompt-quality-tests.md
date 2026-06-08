@@ -246,7 +246,7 @@ Expected repository artifact:
 - Running `python scripts/run_checks.py` succeeds when the Codex skill-creator validator is installed.
 - Running `python scripts/sync_installed.py --dry-run` reports the main skill and alias sync plan.
 - Running `python scripts/run_checks.py` exercises the sync script in a temporary skills directory, including dry-run, actual sync, and stale-file detection.
-- Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory.
+- Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory, then extracts and validates the packaged skill.
 - Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
 ## Test 15: Invocation Contract Fixtures
