@@ -224,6 +224,7 @@ Expected repository artifact:
 
 - `scripts/validate_package.py` exists.
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
+- `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - `SKILL.md` and `scripts/validate_package.py` stay ASCII-only for Windows validator portability.
 - Every reference or template file named by `SKILL.md` exists and remains linked from `SKILL.md`.
@@ -231,6 +232,7 @@ Expected repository artifact:
 - Frontmatter parsing accepts both LF and CRLF line endings.
 - Running `python scripts/validate_package.py` succeeds.
 - Running `python scripts/run_checks.py` succeeds when the Codex skill-creator validator is installed.
+- Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
 ## Test 15: Invocation Contract Fixtures
 
@@ -270,6 +272,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
 - Leaves unified release checks broken.
+- Removes installed-copy validation from unified release checks.
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.
 - Adds a new `SKILL.md` resource link without adding it to the validation contract.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.

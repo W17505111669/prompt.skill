@@ -337,6 +337,12 @@ Use $prompt-optimizer to improve this request: 帮我调研 AI Agent 的发展�
 python .\scripts\run_checks.py
 ```
 
+同步到 Codex skills 目录后，同时校验源码包和已安装副本：
+
+```powershell
+python .\scripts\run_checks.py --include-installed
+```
+
 使用 Codex Skill 官方校验脚本：
 
 ```powershell

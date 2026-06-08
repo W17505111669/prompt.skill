@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Installed-copy release checks
+
+- What was wrong: `scripts/run_checks.py` validated the source package, but checking the installed Codex copies still required separate commands.
+- Why it mattered: the user invokes the installed `$prompt-optimizer`, `$po`, and `$opt` skills, so source-only validation is insufficient after sync.
+- What changed: added `--include-installed` and `--installed-skills-dir` to `scripts/run_checks.py` to validate the installed main Skill package and standalone alias copies.
+- Expected impact: source and installed Skill validation can now be run from one command after deployment sync.
+- Risks: installed validation intentionally fails if the installed Skill or standalone aliases are missing.
+- Verification evidence: run `python .\scripts\run_checks.py --include-installed` after syncing to the Codex skills directory.
+- Remaining weaknesses: the command still validates structure and contracts rather than live LLM output quality.
+- Next priorities: add a small schema helper for JSON evaluation files if fixture maintenance becomes error-prone.
+
 ### Unified release-check runner
 
 - What was wrong: release validation required remembering separate commands for package checks and `quick_validate.py` across the main Skill and aliases.

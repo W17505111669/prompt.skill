@@ -228,6 +228,12 @@ Run all local release checks:
 python .\scripts\run_checks.py
 ```
 
+After syncing to your Codex skills directory, validate both the source package and installed copies:
+
+```powershell
+python .\scripts\run_checks.py --include-installed
+```
+
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:
 
 ```powershell
