@@ -1,0 +1,76 @@
+# Sample Outputs
+
+## Example 1: Website Request
+
+Raw request:
+
+```text
+help me build a website
+```
+
+# Intent Analysis
+
+The user wants an AI assistant to turn a vague website request into a concrete build task. Since no audience, content, or stack is specified, the safest useful assumption is a simple portfolio or starter website.
+
+# Missing Information
+
+Critical questions:
+
+- What is the website for: portfolio, business, product, event, or something else?
+- Do you have a preferred stack or existing repo?
+- Do you have brand assets, copy, or example sites?
+
+Assumptions for a first executable version:
+
+- Build a responsive portfolio-style starter website.
+- Use the existing project stack if a repo is present; otherwise create a static HTML/CSS/JS site.
+
+# Optimized Prompt
+
+Act as a senior product-minded frontend engineer and visual designer. Build a responsive starter website for a portfolio-style use case unless a different purpose is provided. Include a polished first screen, navigation, about/value section, featured work or services, contact area, and complete mobile layout. Use the existing repo stack if present; otherwise create a static implementation. Keep styling professional, accessible, and specific rather than generic. Verify desktop and mobile rendering and fix layout issues before finishing.
+
+# Why This Prompt Is Better
+
+It turns "website" into a concrete deliverable, adds assumptions, defines expected sections, requires implementation, and includes responsive and accessibility verification.
+
+# Execution Version
+
+Act as a senior product-minded frontend engineer and visual designer. Build a responsive portfolio-style starter website. Use the existing repo stack if present; otherwise create a static HTML/CSS/JS implementation. Include a polished first screen, navigation, about/value section, featured work or services, contact area, accessible labels, and complete mobile layout. Do not stop at a design description. Verify desktop and mobile rendering, fix issues, and report the openable file or local URL plus changed files.
+
+## Example 2: Internship Request
+
+Raw request:
+
+```text
+help me get internship
+```
+
+# Intent Analysis
+
+The user wants a practical internship preparation and application plan, likely for an early-career technical role.
+
+# Missing Information
+
+Questions:
+
+- What role are you targeting?
+- What is your current resume or project portfolio?
+- What deadline or internship season are you aiming for?
+
+Assumptions:
+
+- Target: software engineering internship.
+- Timeline: 12 weeks.
+- User is a student or early-career candidate.
+
+# Optimized Prompt
+
+Act as a technical career coach. Create a 12-week software engineering internship plan for a student or early-career candidate. Include skill-gap diagnosis, resume improvements, portfolio/project plan, weekly application targets, networking scripts, interview preparation, and measurable milestones. Ask for my resume, target location, and preferred companies if needed, but provide a useful assumption-based plan immediately.
+
+# Why This Prompt Is Better
+
+It defines the target role, timeline, deliverables, and measurable outcomes instead of asking for vague career help.
+
+# Execution Version
+
+Act as a technical career coach. Create a 12-week software engineering internship plan for a student or early-career candidate. Assume I need help with resume, projects, applications, networking, and interviews. Include weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking system. Ask only for details that materially improve the plan.

@@ -1,0 +1,130 @@
+# Prompt Optimizer
+
+`prompt-optimizer` is a production-ready Codex Skill that turns vague, incomplete, or low-quality user instructions into expert-level execution prompts before work begins.
+
+It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistants.
+
+## What It Does
+
+- Detects task type automatically.
+- Analyzes user intent.
+- Identifies missing context and useful assumptions.
+- Adds the right expert role.
+- Rewrites vague prompts into structured execution prompts.
+- Adds anti-lazy constraints that prevent generic output.
+- Adds verification requirements for coding, websites, research, learning, career, and project tasks.
+- Optionally executes the optimized prompt when the user asks for execution.
+
+## Supported Task Types
+
+- Coding
+- Software engineering
+- Debugging
+- Website building
+- AI/ML projects
+- Internship preparation
+- Learning plans
+- University study
+- Exam preparation
+- Resume optimization
+- Interview prep
+- Research
+- Technical writing
+- Content generation
+- Startup/product building
+- Project planning
+
+## Repository Structure
+
+```text
+prompt-optimizer/
+|-- SKILL.md
+|-- agents/
+|   `-- openai.yaml
+|-- references/
+|   |-- coding.md
+|   |-- learning.md
+|   |-- internship.md
+|   |-- websites.md
+|   |-- research.md
+|   `-- prompting-rules.md
+|-- templates/
+|   |-- coding-template.md
+|   |-- learning-template.md
+|   |-- website-template.md
+|   `-- project-template.md
+|-- examples/
+|   |-- bad-to-good-prompts.md
+|   `-- sample-outputs.md
+|-- tests/
+|   `-- prompt-quality-tests.md
+|-- README.md
+|-- LICENSE
+`-- .gitignore
+```
+
+## Install In Codex
+
+Copy the `prompt-optimizer` folder into your Codex skills directory:
+
+```powershell
+Copy-Item -Recurse -Force .\prompt-optimizer "$env:USERPROFILE\.codex\skills\prompt-optimizer"
+```
+
+Restart Codex or reload skills if your environment requires it. Then invoke it explicitly:
+
+```text
+Use $prompt-optimizer to improve this rough request: help me build a website
+```
+
+The skill can also be invoked implicitly for vague prompts when Codex has skill auto-invocation enabled.
+
+## Example
+
+Input:
+
+```text
+teach me AI
+```
+
+Output includes:
+
+- `# Intent Analysis`
+- `# Missing Information`
+- `# Optimized Prompt`
+- `# Why This Prompt Is Better`
+- `# Execution Version`
+
+The execution version becomes a detailed learning-plan prompt with expert role, schedule, projects, checkpoints, and measurable outcomes.
+
+## Validation
+
+Validate the skill frontmatter and naming rules with the Codex skill creator validator:
+
+```powershell
+python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .\prompt-optimizer
+```
+
+Review the manual test suite:
+
+```text
+tests/prompt-quality-tests.md
+```
+
+## GitHub Deployment
+
+From the parent folder:
+
+```powershell
+cd prompt-optimizer
+git init
+git add .
+git commit -m "Initial prompt optimizer skill"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/prompt-optimizer.git
+git push -u origin main
+```
+
+## License
+
+MIT License. See `LICENSE`.
