@@ -1,7 +1,7 @@
 interface:
   display_name: "Prompt Optimizer"
-  short_description: "Turn vague requests into expert execution prompts."
-  default_prompt: "Use $prompt-optimizer to improve this rough request before executing it."
+  short_description: "Optimize vague requests, then execute them."
+  default_prompt: "Use $prompt-optimizer to optimize and execute this rough request."
 
 policy:
   allow_implicit_invocation: true

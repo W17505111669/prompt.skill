@@ -1,6 +1,6 @@
 ---
 name: prompt-optimizer
-description: Universal instruction and prompt optimization for Codex, ChatGPT, Claude, and other AI assistants. Use when the user asks to improve, rewrite, strengthen, clarify, or optimize a prompt, or when a request is vague, underspecified, low-quality, overly broad, or likely to produce shallow output. Trigger for requests such as "help me build a website", "teach me AI", "make me a resume", "help me find an internship", "learn machine learning", "fix this code", "write content", "research this", "plan my project", or similar instructions that need intent analysis, missing-context detection, expert constraints, execution depth, and an optimized executable prompt before work begins.
+description: Universal instruction and prompt optimization plus immediate execution for Codex, ChatGPT, Claude, and other AI assistants. Use when the user asks to improve, rewrite, strengthen, clarify, or optimize a prompt, or when a request is vague, underspecified, low-quality, overly broad, or likely to produce shallow output. By default, optimize the prompt and then execute the optimized prompt in the same turn unless the user explicitly asks to only optimize. Trigger for requests such as "help me build a website", "teach me AI", "make me a resume", "help me find an internship", "learn machine learning", "fix this code", "write content", "research this", "plan my project", or similar instructions that need intent analysis, missing-context detection, expert constraints, execution depth, and an optimized executable prompt that Codex should immediately act on.
 ---
 
 # Prompt Optimizer
@@ -9,7 +9,9 @@ description: Universal instruction and prompt optimization for Codex, ChatGPT, C
 
 Transform weak or incomplete user instructions into expert-level execution prompts before acting on them. Optimize for intent clarity, context completeness, concrete constraints, implementation depth, and verifiable output quality.
 
-Always produce the required five-section optimization report. If the user also asked to execute the task, run the optimized prompt after the report and add an `# Execution Result` section.
+Always produce the required five-section optimization report, then treat `# Execution Version` as the active instruction for the current assistant and execute it immediately. Add an `# Execution Result` section by default.
+
+Only stop after prompt optimization when the user explicitly says they want prompt improvement only, examples: "only optimize", "do not execute", "prompt only", or equivalent wording in the user's language.
 
 ## Required Output
 
@@ -31,6 +33,8 @@ If executing, append:
 
 Keep the report concise enough to be usable, but do not remove important constraints. Avoid hidden chain-of-thought. Explain decisions briefly when they affect execution quality.
 
+In Codex, never tell the user to copy the optimized prompt back into Codex. The current Codex agent must perform that handoff internally by executing the `# Execution Version` instructions in the same turn.
+
 ## Workflow
 
 1. Read the raw user request, conversation context, attached files, and visible workspace state.
@@ -46,6 +50,7 @@ Keep the report concise enough to be usable, but do not remove important constra
 5. Build the optimized prompt with this structure: role, goal, context, inputs, constraints, execution steps, output format, verification criteria, and done criteria.
 6. Add anti-lazy rules that force concrete work, useful depth, and validation.
 7. Produce an execution-ready version that can be pasted directly into Codex, ChatGPT, Claude, or another assistant.
+8. Unless the user explicitly requested optimization only, execute the `# Execution Version` immediately and report the completed work under `# Execution Result`.
 
 ## Task Routing
 
@@ -74,7 +79,7 @@ Use this table to detect the task and choose dedicated optimization logic.
 
 List missing information as direct questions or named assumptions.
 
-Ask questions only when the missing detail would materially change the outcome or create risk. Prefer 3 or fewer high-value questions. When execution can still proceed, include a "Assumptions I will use" note inside `# Missing Information`.
+Ask questions only when the missing detail would materially change the outcome, create risk, or block execution. Prefer 3 or fewer high-value questions. When execution can still proceed, include a "Assumptions I will use" note inside `# Missing Information` and continue into `# Execution Result`.
 
 For vague prompts, infer defaults that improve quality without pretending to know private facts. Example: infer "portfolio website" from "build me a website" only if no business context is present, and mark it as an assumption.
 
@@ -92,8 +97,14 @@ Add these constraints when relevant:
 
 ## Execution Policy
 
-If the user asks only to optimize a prompt, stop after `# Execution Version`.
+Default behavior is optimize-then-execute.
 
-If the user asks to optimize and execute, or the original request is clearly asking Codex to perform the task after improving it, append `# Execution Result` and do the work using the execution version. Keep the optimized prompt visible so the user can reuse it.
+After writing `# Execution Version`, make it the live task instruction for the current assistant. Execute it using normal Codex capabilities: inspect files, edit files, run commands, browse when required, create artifacts, test, verify, and summarize results. Keep the optimized prompt visible so the user can reuse it.
 
-If execution requires files, credentials, private data, or decisions that are unavailable, explain the blocker and provide the best executable prompt with a short next-step list.
+Stop after `# Execution Version` only if the user explicitly requests prompt-only output.
+
+If execution requires files, credentials, private data, unsafe actions, destructive actions, or decisions that are unavailable, do not fake completion. Under `# Execution Result`, explain the blocker, list the exact missing input, and complete any safe preparatory work that does not depend on the blocker.
+
+For informational, learning, research, writing, planning, and career tasks, execution usually means producing the requested final answer or artifact immediately after the optimized prompt.
+
+For coding, website, debugging, spreadsheet, document, presentation, and local-project tasks, execution means actually using the available tools to implement, edit, test, render, or verify whenever feasible.

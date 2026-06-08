@@ -37,6 +37,10 @@ It turns "website" into a concrete deliverable, adds assumptions, defines expect
 
 Act as a senior product-minded frontend engineer and visual designer. Build a responsive portfolio-style starter website. Use the existing repo stack if present; otherwise create a static HTML/CSS/JS implementation. Include a polished first screen, navigation, about/value section, featured work or services, contact area, accessible labels, and complete mobile layout. Do not stop at a design description. Verify desktop and mobile rendering, fix issues, and report the openable file or local URL plus changed files.
 
+# Execution Result
+
+If a workspace is available, Codex should now build the site, verify it, and report the file path or local URL. If no workspace target exists, Codex should state that implementation is blocked by the missing project location and provide the exact files or stack choice needed to continue.
+
 ## Example 2: Internship Request
 
 Raw request:
@@ -74,3 +78,7 @@ It defines the target role, timeline, deliverables, and measurable outcomes inst
 # Execution Version
 
 Act as a technical career coach. Create a 12-week software engineering internship plan for a student or early-career candidate. Assume I need help with resume, projects, applications, networking, and interviews. Include weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking system. Ask only for details that materially improve the plan.
+
+# Execution Result
+
+Codex should now produce the actual 12-week internship plan, including weekly milestones, project deliverables, application targets, outreach templates, interview drills, and a tracking table.

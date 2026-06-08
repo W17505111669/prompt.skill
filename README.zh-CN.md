@@ -1,6 +1,6 @@
 ﻿# Prompt Optimizer
 
-`prompt-optimizer` 是一个面向 Codex 的提示词优化 Skill，用来把模糊、笼统、低质量或信息不完整的用户指令，自动改写成更专业、更可执行的高质量提示词。
+`prompt-optimizer` 是一个面向 Codex 的提示词优化与自动执行 Skill，用来把模糊、笼统、低质量或信息不完整的用户指令，自动改写成更专业、更可执行的高质量提示词，然后默认交给当前 Codex 继续完成任务。
 
 它适合中文用户日常使用，尤其适合学习、编程、求职、科研、网站开发、项目规划和 AI/ML 相关任务。
 
@@ -18,7 +18,7 @@
 
 这类指令通常会导致 AI 输出空泛建议、模板化回答，或者只给计划不执行。
 
-`prompt-optimizer` 会先理解你的真实意图，再补全任务背景、专家角色、约束条件、执行步骤、输出格式和验证标准，最终生成一个可以直接给 Codex、ChatGPT、Claude 等 AI 执行的专业提示词。
+`prompt-optimizer` 会先理解你的真实意图，再补全任务背景、专家角色、约束条件、执行步骤、输出格式和验证标准，最终生成一个专业提示词，并把这个提示词作为当前 Codex 的执行指令继续完成任务。
 
 ## 核心能力
 
@@ -29,7 +29,8 @@
 - 把模糊请求改写成结构化提示词
 - 加入防止 AI 偷懒的约束
 - 为编程、网站、学习、求职、科研等任务加入验证标准
-- 在需要时生成可直接执行的版本
+- 默认把优化后的提示词交给 Codex 继续执行
+- 如果你明确说“只优化，不执行”，也可以只输出提示词
 
 ## 支持的任务类型
 
@@ -60,6 +61,7 @@ Skill 会固定输出以下结构：
 # Optimized Prompt
 # Why This Prompt Is Better
 # Execution Version
+# Execution Result
 ```
 
 含义如下：
@@ -69,8 +71,9 @@ Skill 会固定输出以下结构：
 - `Optimized Prompt`：生成专业、完整、结构化的优化提示词
 - `Why This Prompt Is Better`：解释为什么新提示词更好
 - `Execution Version`：给出可以直接粘贴到 Codex/ChatGPT/Claude 中执行的版本
+- `Execution Result`：Codex 根据优化后的提示词继续执行后得到的结果
 
-如果你要求它继续执行任务，还可以在优化后追加执行结果。
+默认会追加 `Execution Result`。如果你只想要提示词本身，请明确写“只优化，不执行”。
 
 ## 示例
 
@@ -86,7 +89,7 @@ Skill 会固定输出以下结构：
 Act as an AI learning coach and ML practitioner. Build a 12-week beginner-friendly AI learning plan for a student who knows basic Python but has limited math background. Include weekly goals, daily study tasks, hands-on notebooks or small projects, prerequisite math refreshers, checkpoints, and a final portfolio project. Tie every resource to a task and measurable outcome. Avoid a generic resource list.
 ```
 
-这样 AI 不会只给一堆泛泛的学习资源，而是会生成可执行的阶段计划、实践任务、项目和检查点。
+这样 AI 不会只给一堆泛泛的学习资源，而是会先生成更好的提示词，然后继续输出可执行的阶段计划、实践任务、项目和检查点。
 
 ## 目录结构
 
@@ -142,10 +145,18 @@ Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-0
 Use $prompt-optimizer to improve this rough request: 帮我做个网站
 ```
 
-也可以这样用：
+这会先优化提示词，然后直接继续执行任务。
+
+如果想强调执行：
 
 ```text
 Use $prompt-optimizer to optimize and then execute this request: 帮我写一个机器学习学习计划
+```
+
+如果只想要优化后的提示词，不想让它执行：
+
+```text
+Use $prompt-optimizer to only optimize this request and do not execute: 帮我写一个机器学习学习计划
 ```
 
 如果 Codex 开启了 Skill 自动调用能力，它也可以在识别到模糊请求时自动触发。
@@ -220,4 +231,3 @@ git push -u origin main
 ## 开源协议
 
 本项目使用 MIT License，详见 `LICENSE`。
-

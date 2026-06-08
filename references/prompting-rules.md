@@ -11,6 +11,7 @@ Use these rules for every optimized prompt, regardless of task type.
 5. Add anti-lazy constraints that force depth, concrete deliverables, and validation.
 6. Convert any broad task into scoped milestones or a first useful deliverable.
 7. Preserve the user's intent and voice. Improve quality without changing the request into a different project.
+8. Hand the optimized prompt to the current assistant internally and execute it unless the user explicitly requested optimization only.
 
 ## Role Selection
 
@@ -54,6 +55,20 @@ Use this priority order:
 2. If ambiguity changes the core deliverable, ask up to 3 questions.
 3. If ambiguity only changes style, depth, or defaults, infer a sensible default and label it.
 4. If the user is likely trying to move quickly, provide both assumptions and an execution-ready version.
+5. After the execution-ready version, continue with the best safe execution path instead of asking the user to paste the prompt again.
+
+## Self-Handoff Protocol
+
+Use this protocol after writing `# Execution Version`:
+
+1. Treat the execution version as the active user request.
+2. Execute it in the same turn under `# Execution Result`.
+3. Use available Codex tools and local context when the task involves files, code, artifacts, or verification.
+4. For chat-native tasks, produce the final requested answer directly.
+5. Do not ask the user to copy, paste, or resubmit the optimized prompt.
+6. If blocked, state the blocker and finish all safe preparatory work.
+
+Only skip execution when the user explicitly says "only optimize", "do not execute", "只优化", "不要执行", or equivalent.
 
 ## Anti-Lazy Constraint Bank
 
@@ -79,6 +94,7 @@ An optimized prompt is ready when it passes all checks:
 - Output format is explicit.
 - Verification criteria are present.
 - The execution version is paste-ready and self-contained.
+- The assistant has either executed the prompt under `# Execution Result` or has a concrete blocker that prevents safe execution.
 - The prompt does not ask for unnecessary hidden reasoning.
 
 ## Product And Project Logic

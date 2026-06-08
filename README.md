@@ -6,6 +6,8 @@
 
 It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistants.
 
+By default, it now runs in **optimize-then-execute** mode: it writes the optimized prompt, treats that prompt as the active Codex instruction, and completes the task in the same turn. Use prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
+
 ## What It Does
 
 - Detects task type automatically.
@@ -15,7 +17,8 @@ It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistant
 - Rewrites vague prompts into structured execution prompts.
 - Adds anti-lazy constraints that prevent generic output.
 - Adds verification requirements for coding, websites, research, learning, career, and project tasks.
-- Optionally executes the optimized prompt when the user asks for execution.
+- Executes the optimized prompt immediately by default.
+- Supports prompt-only mode when explicitly requested.
 
 ## Supported Task Types
 
@@ -61,6 +64,7 @@ prompt-optimizer/
 |-- tests/
 |   `-- prompt-quality-tests.md
 |-- README.md
+|-- README.zh-CN.md
 |-- LICENSE
 `-- .gitignore
 ```
@@ -79,7 +83,7 @@ Restart Codex or reload skills if your environment requires it. Then invoke it e
 Use $prompt-optimizer to improve this rough request: help me build a website
 ```
 
-The skill can also be invoked implicitly for vague prompts when Codex has skill auto-invocation enabled.
+The skill will optimize the request and then execute it. The skill can also be invoked implicitly for vague prompts when Codex has skill auto-invocation enabled.
 
 ## Example
 
@@ -96,8 +100,15 @@ Output includes:
 - `# Optimized Prompt`
 - `# Why This Prompt Is Better`
 - `# Execution Version`
+- `# Execution Result`
 
-The execution version becomes a detailed learning-plan prompt with expert role, schedule, projects, checkpoints, and measurable outcomes.
+The execution version becomes a detailed learning-plan prompt with expert role, schedule, projects, checkpoints, and measurable outcomes. The execution result then produces the actual learning plan.
+
+Prompt-only example:
+
+```text
+Use $prompt-optimizer to only optimize this rough request and do not execute it: teach me AI
+```
 
 ## Validation
 
