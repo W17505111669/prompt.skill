@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Main skill context budget gate
+
+- What was wrong: `SKILL.md` was concise today, but release checks did not prevent future edits from growing the always-loaded skill body until context cost became noticeable.
+- Why it mattered: `SKILL.md` is loaded whenever the skill triggers, so unchecked growth directly increases context use and makes cross-agent adoption harder.
+- What changed: added a `SKILL_CONTEXT_BUDGET` gate to `scripts/validate_package.py` with line and character limits, and included current usage in the validation coverage summary.
+- Expected impact: future protocol changes must keep the canonical skill body lean or deliberately adjust the budget with evidence.
+- Risks: intentional larger protocol changes now require updating the budget contract in the same commit.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; both package validators emitted `skill_lines=169/220` and `skill_chars=12513/14000`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: referenced files are not budgeted yet because they load conditionally.
+- Next priorities: consider line/TOC checks for long references if reference sprawl becomes a real maintenance cost.
+
 ### Fixture coverage summary output
 
 - What was wrong: release validation enforced fixture coverage, but the successful output did not show what coverage was actually present.

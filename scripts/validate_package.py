@@ -65,6 +65,10 @@ ASCII_ONLY_FILES = [
     "scripts/run_checks.py",
     "scripts/validate_package.py",
 ]
+SKILL_CONTEXT_BUDGET = {
+    "max_lines": 220,
+    "max_chars": 14000,
+}
 
 MOJIBAKE_PATTERNS = [
     "\ufffd",
@@ -249,6 +253,22 @@ def validate_ascii_only_files() -> None:
         if non_ascii:
             escaped = ", ".join(f"U+{ord(char):04X}" for char in non_ascii[:5])
             fail(f"{rel} must remain ASCII-only for Windows validator portability; found {escaped}")
+
+
+def validate_skill_context_budget() -> dict[str, str]:
+    text = read_text(ROOT / "SKILL.md")
+    line_count = len(text.splitlines())
+    char_count = len(text)
+    max_lines = SKILL_CONTEXT_BUDGET["max_lines"]
+    max_chars = SKILL_CONTEXT_BUDGET["max_chars"]
+    if line_count > max_lines:
+        fail(f"SKILL.md exceeds context line budget: {line_count} > {max_lines}")
+    if char_count > max_chars:
+        fail(f"SKILL.md exceeds context char budget: {char_count} > {max_chars}")
+    return {
+        "skill_lines": f"{line_count}/{max_lines}",
+        "skill_chars": f"{char_count}/{max_chars}",
+    }
 
 
 def validate_referenced_resources() -> None:
@@ -579,6 +599,7 @@ def main() -> int:
     summary: dict[str, str] = {}
     validate_required_files()
     validate_ascii_only_files()
+    summary.update(validate_skill_context_budget())
     validate_referenced_resources()
     validate_skill_frontmatter()
     validate_agent_entries()
