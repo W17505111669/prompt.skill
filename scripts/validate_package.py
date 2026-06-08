@@ -155,6 +155,46 @@ CHINESE_EVALUATION_CASE_KEYS = {
     "remaining_risk",
 }
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
+ALIAS_CONTRACTS = {
+    "po": {
+        "skill_path": "aliases/po/SKILL.md",
+        "agent_path": "aliases/po/agents/openai.yaml",
+        "display_name": 'display_name: "PO"',
+        "short_description": 'short_description: "Short alias for Prompt Optimizer."',
+        "default_prompt": 'default_prompt: "Use $po to optimize and execute this rough request."',
+    },
+    "opt": {
+        "skill_path": "aliases/opt/SKILL.md",
+        "agent_path": "aliases/opt/agents/openai.yaml",
+        "display_name": 'display_name: "Prompt Opt"',
+        "short_description": 'short_description: "Alias for optimize-then-execute prompting."',
+        "default_prompt": 'default_prompt: "Use $opt to optimize and execute this rough request."',
+    },
+}
+ALIAS_REQUIRED_SKILL_TEXT = [
+    "prompt-optimizer",
+    "../prompt-optimizer/SKILL.md",
+    "../../SKILL.md",
+    "# Intent Analysis",
+    "# Missing Information",
+    "# Optimized Prompt",
+    "# Why This Prompt Is Better",
+    "# Execution Version",
+    "# Execution Result",
+    "compact",
+    "prompt-only",
+]
+ALIAS_REQUIRED_FALLBACK_TEXT = [
+    "execute",
+    "blocked",
+]
+ALIAS_SELF_HANDOFF_TEXT = [
+    "same turn",
+    "same-turn",
+    "handoff internally",
+    "copy the optimized prompt back",
+    "paste the optimized prompt again",
+]
 
 
 def fail(message: str) -> None:
@@ -187,6 +227,12 @@ def assert_contains(path: Path, needles: list[str]) -> None:
     for needle in needles:
         if needle not in text:
             fail(f"{path.relative_to(ROOT)} must contain {needle!r}")
+
+
+def assert_contains_any(path: Path, needles: list[str], label: str) -> None:
+    text = read_text(path)
+    if not any(needle in text for needle in needles):
+        fail(f"{path.relative_to(ROOT)} must contain one {label} marker")
 
 
 def validate_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
@@ -324,11 +370,36 @@ def validate_skill_frontmatter() -> None:
         fail("SKILL.md name must be prompt-optimizer")
     if len(skill["description"]) > 1024:
         fail("SKILL.md description exceeds 1024 characters")
-    for alias, expected in [("aliases/po/SKILL.md", "po"), ("aliases/opt/SKILL.md", "opt")]:
+    for alias_name, contract in ALIAS_CONTRACTS.items():
+        alias = contract["skill_path"]
         data = parse_frontmatter(ROOT / alias)
-        if data.get("name") != expected:
-            fail(f"{alias} name must be {expected}")
-        assert_contains(ROOT / alias, ["prompt-optimizer", "# Execution Result", "compact", "prompt-only"])
+        if data.get("name") != alias_name:
+            fail(f"{alias} name must be {alias_name}")
+
+
+def validate_alias_contracts() -> dict[str, str]:
+    for alias_name, contract in ALIAS_CONTRACTS.items():
+        skill_path = ROOT / contract["skill_path"]
+        agent_path = ROOT / contract["agent_path"]
+        assert_contains(skill_path, ALIAS_REQUIRED_SKILL_TEXT)
+        assert_contains(skill_path, ALIAS_REQUIRED_FALLBACK_TEXT)
+        assert_contains_any(skill_path, ALIAS_SELF_HANDOFF_TEXT, "self-handoff")
+        assert_contains(
+            agent_path,
+            [
+                contract["display_name"],
+                contract["short_description"],
+                contract["default_prompt"],
+                "allow_implicit_invocation: true",
+            ],
+        )
+        skill_text = read_text(skill_path)
+        if alias_name == "po" and "$po" not in skill_text:
+            fail("aliases/po/SKILL.md must include $po invocation examples")
+        if alias_name == "opt" and "$opt" not in skill_text:
+            fail("aliases/opt/SKILL.md must include $opt invocation examples")
+
+    return {"alias_contracts": str(len(ALIAS_CONTRACTS))}
 
 
 def validate_agent_entries() -> None:
@@ -634,6 +705,7 @@ def main() -> int:
     validate_referenced_resources()
     summary.update(validate_reference_navigation())
     validate_skill_frontmatter()
+    summary.update(validate_alias_contracts())
     validate_agent_entries()
     validate_docs_and_tests()
     summary.update(validate_invocation_fixtures())

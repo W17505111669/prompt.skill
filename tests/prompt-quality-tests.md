@@ -226,6 +226,7 @@ Expected repository artifact:
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
+- Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
 - Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.

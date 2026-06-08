@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Alias contract drift gate
+
+- What was wrong: alias validation checked names, metadata, and a few keywords, but did not lock the full fallback contract for delegation paths, required headings, self-handoff language, and same-turn execution behavior.
+- Why it mattered: `$po` and `$opt` are the user's fastest invocation paths; a small alias drift could break daily use while the canonical `prompt-optimizer` skill still passed validation.
+- What changed: added explicit alias contract checks for `$po` and `$opt`, covering canonical-skill delegation paths, fallback headings, compact and prompt-only language, self-handoff markers, blocked-execution handling, invocation examples, and UI metadata.
+- Expected impact: alias behavior and discovery metadata now fail package validation if they drift from the canonical protocol.
+- Risks: static text checks still do not prove live LLM behavior.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; both package validators emitted `alias_contracts=2`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: alias behavior is still validated by static contract checks and invocation fixtures, not fresh live agent runs.
+- Next priorities: add dated live alias forward-evaluation records if alias prompts change materially.
+
 ### Long reference navigation gate
 
 - What was wrong: long conditional reference files could exceed 100 lines without a table of contents, making them harder to scan when loaded into context.
