@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Installed stale-file sync check
+
+- What was wrong: the non-deleting sync workflow preserved target extras but had no automated way to report stale installed files; the first stale check found old nested standalone alias copies under installed `$po` and `$opt`.
+- Why it mattered: stale installed files make local maintenance harder to audit and can hide obsolete skill copies even when source validation passes.
+- What changed: added `--check-stale` to `scripts/sync_installed.py`, added a temporary-directory smoke test to `scripts/run_checks.py` covering dry-run, actual sync, and stale-file detection, documented the check in both READMEs, and cleaned the confirmed local nested alias leftovers.
+- Expected impact: maintainers can now detect installed-copy drift without using a deleting sync.
+- Risks: `--check-stale` intentionally reports any target-only file and exits non-zero, so user-managed files inside target skill directories need explicit review.
+- Verification evidence: passed `python .\scripts\run_checks.py`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; initial `python .\scripts\sync_installed.py --dry-run --check-stale` reported 4 stale nested alias files, and after cleanup it passed with `stale=0`; `scripts/sync_installed.py`, `scripts/run_checks.py`, and `scripts/validate_package.py` remained ASCII-only; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: the sync helper reports stale files but still does not delete them automatically or build a distributable archive.
+- Next priorities: consider a packaging manifest or archive check if the skill is published externally.
+
 ### Non-deleting installed sync script
 
 - What was wrong: installation and maintenance still relied on hand-written copy commands, which made it easy to forget standalone aliases or skip installed-copy validation after a source change.

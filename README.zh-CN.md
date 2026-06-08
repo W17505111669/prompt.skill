@@ -337,6 +337,12 @@ python .\scripts\run_checks.py
 python .\scripts\run_checks.py --include-installed
 ```
 
+如需检查已安装目录是否存在源目录没有的陈旧文件，但不删除任何文件：
+
+```powershell
+python .\scripts\sync_installed.py --dry-run --check-stale
+```
+
 使用 Codex Skill 官方校验脚本：
 
 ```powershell

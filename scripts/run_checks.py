@@ -7,6 +7,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -63,6 +64,55 @@ def run_gate(label: str, command: list[str], cwd: Path = ROOT) -> None:
     result = subprocess.run(command, cwd=cwd)
     if result.returncode != 0:
         raise SystemExit(result.returncode)
+
+
+def run_captured(command: list[str], cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+    print(" ".join(command), flush=True)
+    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True)
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    return result
+
+
+def run_sync_smoke_test() -> None:
+    print("==> sync script smoke test", flush=True)
+    sync_script = ROOT / "scripts" / "sync_installed.py"
+    require_file(sync_script, "sync script")
+
+    with tempfile.TemporaryDirectory(prefix="prompt-optimizer-sync-") as tmp:
+        skills_dir = Path(tmp) / "skills"
+        skills_dir.mkdir()
+
+        dry_run = run_captured([sys.executable, str(sync_script), "--skills-dir", str(skills_dir), "--dry-run"])
+        if dry_run.returncode != 0:
+            raise SystemExit(dry_run.returncode)
+        if any(skills_dir.iterdir()):
+            print("FAIL: sync dry-run wrote files into the temporary skills directory")
+            raise SystemExit(1)
+
+        sync = run_captured([sys.executable, str(sync_script), "--skills-dir", str(skills_dir)])
+        if sync.returncode != 0:
+            raise SystemExit(sync.returncode)
+        for rel in [
+            f"{SKILL_NAME}/SKILL.md",
+            "po/SKILL.md",
+            "opt/SKILL.md",
+        ]:
+            require_file(skills_dir / rel, f"synced {rel}")
+
+        stale_file = skills_dir / SKILL_NAME / "stale-target-file.txt"
+        stale_file.write_text("stale", encoding="utf-8")
+        stale_check = run_captured(
+            [sys.executable, str(sync_script), "--skills-dir", str(skills_dir), "--check-stale", "--dry-run"]
+        )
+        if stale_check.returncode == 0:
+            print("FAIL: stale-file check should fail when an extra target file exists")
+            raise SystemExit(1)
+        if "stale-target-file.txt" not in stale_check.stdout:
+            print("FAIL: stale-file check did not report the expected target file")
+            raise SystemExit(1)
 
 
 def run_package_validation(root: Path, label: str) -> None:
@@ -128,6 +178,7 @@ def main() -> int:
     args = parse_args()
 
     run_package_validation(ROOT, "source")
+    run_sync_smoke_test()
 
     validator = find_skill_creator_validator()
     if validator is None:

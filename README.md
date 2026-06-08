@@ -241,6 +241,12 @@ Preview the non-deleting install sync without writing files:
 python .\scripts\sync_installed.py --dry-run
 ```
 
+Detect stale files in an installed target without deleting them:
+
+```powershell
+python .\scripts\sync_installed.py --dry-run --check-stale
+```
+
 Validate the skill frontmatter and naming rules with the Codex skill creator validator:
 
 ```powershell

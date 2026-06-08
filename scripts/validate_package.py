@@ -478,11 +478,25 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["run_checks.py", "quick_validate.py", "--include-installed"])
     assert_contains(
         ROOT / "README.md",
-        ["scripts\\run_checks.py", "scripts\\sync_installed.py", "validate_package.py", "quick_validate.py", "--include-installed"],
+        [
+            "scripts\\run_checks.py",
+            "scripts\\sync_installed.py",
+            "validate_package.py",
+            "quick_validate.py",
+            "--include-installed",
+            "--check-stale",
+        ],
     )
     assert_contains(
         ROOT / "README.zh-CN.md",
-        ["scripts\\run_checks.py", "scripts\\sync_installed.py", "validate_package.py", "quick_validate.py", "--include-installed"],
+        [
+            "scripts\\run_checks.py",
+            "scripts\\sync_installed.py",
+            "validate_package.py",
+            "quick_validate.py",
+            "--include-installed",
+            "--check-stale",
+        ],
     )
     for rel in PUBLIC_DOC_FILES:
         assert_contains(
@@ -501,7 +515,11 @@ def validate_docs_and_tests() -> None:
             if marker in text:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
-    assert_contains(ROOT / "scripts/sync_installed.py", ["--dry-run", "--skills-dir", "--no-aliases", "EXCLUDED_DIR_NAMES"])
+    assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
+    assert_contains(
+        ROOT / "scripts/sync_installed.py",
+        ["--dry-run", "--skills-dir", "--no-aliases", "--check-stale", "EXCLUDED_DIR_NAMES", "find_stale_files"],
+    )
 
 
 def validate_invocation_fixtures() -> dict[str, str]:

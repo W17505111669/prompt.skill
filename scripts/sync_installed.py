@@ -57,6 +57,22 @@ def iter_copyable_files(source: Path) -> list[Path]:
     return sorted(path for path in source.rglob("*") if path.is_file() and not should_skip(path.relative_to(source)))
 
 
+def relative_file_set(root: Path) -> set[Path]:
+    if not root.is_dir():
+        return set()
+    return {
+        path.relative_to(root)
+        for path in root.rglob("*")
+        if path.is_file() and not should_skip(path.relative_to(root))
+    }
+
+
+def find_stale_files(source: Path, destination: Path) -> list[Path]:
+    source_files = set(path.relative_to(source) for path in iter_copyable_files(source))
+    destination_files = relative_file_set(destination)
+    return sorted(destination_files - source_files)
+
+
 def sync_tree(source: Path, destination: Path, dry_run: bool) -> int:
     source = source.resolve()
     destination = destination.resolve()
@@ -93,6 +109,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Print planned copy counts without writing files.",
     )
+    parser.add_argument(
+        "--check-stale",
+        action="store_true",
+        help="Report destination files that are not present in the source and exit non-zero; never deletes them.",
+    )
     return parser.parse_args()
 
 
@@ -109,13 +130,24 @@ def main() -> int:
             targets.append((alias, ROOT / "aliases" / alias, skills_dir / alias))
 
     total = 0
+    stale_total = 0
     for label, source, destination in targets:
         count = sync_tree(source, destination, args.dry_run)
         total += count
         action = "would sync" if args.dry_run else "synced"
         print(f"{action} {label}: {count} files -> {destination}")
+        if args.check_stale:
+            stale_files = find_stale_files(source, destination)
+            stale_total += len(stale_files)
+            print(f"stale check {label}: {len(stale_files)} files")
+            for relative in stale_files[:20]:
+                print(f"stale {label}: {relative.as_posix()}")
+            if len(stale_files) > 20:
+                print(f"stale {label}: ... {len(stale_files) - 20} more")
 
-    print(f"sync complete: targets={len(targets)} files={total} dry_run={args.dry_run}")
+    print(f"sync complete: targets={len(targets)} files={total} dry_run={args.dry_run} stale={stale_total}")
+    if args.check_stale and stale_total:
+        return 1
     return 0
 
 
