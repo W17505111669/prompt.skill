@@ -226,6 +226,7 @@ Expected repository artifact:
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
+- Mojibake detection covers replacement characters, prior broad CJK mojibake symptoms, and known UTF-8-as-GBK Chinese trigger corruptions through `tests/mojibake-regressions.json`.
 - `SKILL.md` and `scripts/validate_package.py` stay ASCII-only for Windows validator portability.
 - Every reference or template file named by `SKILL.md` exists and remains linked from `SKILL.md`.
 - New `references/` or `templates/` links added to `SKILL.md` must also be added to the validation resource contract.
@@ -272,6 +273,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
 - Leaves unified release checks broken.
+- Allows known mojibake sequences to remain in text files.
 - Removes installed-copy validation from unified release checks.
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.
 - Adds a new `SKILL.md` resource link without adding it to the validation contract.

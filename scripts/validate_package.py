@@ -33,6 +33,7 @@ REQUIRED_FILES = [
     "references/prompting-rules.md",
     "tests/chinese-forward-evaluations.json",
     "tests/invocation-fixtures.json",
+    "tests/mojibake-regressions.json",
     "tests/prompt-quality-tests.md",
     "README.md",
     "README.zh-CN.md",
@@ -71,6 +72,13 @@ MOJIBAKE_PATTERNS = [
     "\u9239",
     "\u951b",
     "\u7b09",
+    "\u7eee\u5267\u755d",
+    "\u934f\ue041\u7d08",
+    "\u6d93\u5d84\u58a6",
+    "\u7487\ufe3e\u7c8f",
+    "\u93b4\u621e",
+    "\u750b\ue0c6",
+    "\u702b\ufe44",
 ]
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?)\r?\n---\r?\n", re.DOTALL)
 SKILL_RESOURCE_LINK_RE = re.compile(r"`((?:references|templates)/[^`]+)`")
@@ -413,6 +421,37 @@ def validate_chinese_forward_evaluations() -> None:
         fail("missing chinese forward evaluation cases: " + ", ".join(missing))
 
 
+def validate_mojibake_regressions() -> None:
+    regressions = json.loads(read_text(ROOT / "tests/mojibake-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/mojibake-regressions.json must contain a non-empty list")
+
+    seen_patterns: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"mojibake regression {index} must be an object")
+        name = regression.get("name")
+        escaped = regression.get("escaped")
+        if not isinstance(name, str) or not name:
+            fail(f"mojibake regression {index} must include a non-empty name")
+        if not isinstance(escaped, str) or not escaped:
+            fail(f"mojibake regression {name!r} must include a non-empty escaped value")
+        try:
+            pattern = escaped.encode("ascii").decode("unicode_escape")
+        except UnicodeError:
+            fail(f"mojibake regression {name!r} escaped value must be ASCII unicode escapes")
+        if pattern not in MOJIBAKE_PATTERNS:
+            fail(f"mojibake regression {name!r} is missing from MOJIBAKE_PATTERNS")
+        if not any(candidate in f"before {pattern} after" for candidate in MOJIBAKE_PATTERNS):
+            fail(f"mojibake regression {name!r} is not detected by the text health scanner")
+        seen_patterns.add(pattern)
+
+    missing = sorted(set(MOJIBAKE_PATTERNS) - seen_patterns)
+    if missing:
+        escaped = ", ".join(pattern.encode("unicode_escape").decode("ascii") for pattern in missing)
+        fail("MOJIBAKE_PATTERNS missing regression fixtures: " + escaped)
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -436,6 +475,7 @@ def main() -> int:
     validate_docs_and_tests()
     validate_invocation_fixtures()
     validate_chinese_forward_evaluations()
+    validate_mojibake_regressions()
     validate_text_health()
     print("prompt-optimizer package validation passed")
     return 0

@@ -2,6 +2,18 @@
 
 ## 2026-06-09
 
+### Expanded mojibake detection
+
+- What was wrong: package validation checked a few mojibake symptoms, but did not cover the common UTF-8-as-GBK corruptions seen when Chinese trigger examples are displayed or pasted incorrectly on Windows.
+- Why it mattered: a file could contain corrupted Chinese examples while still passing validation, creating confusing documentation and unreliable Chinese invocation records.
+- What changed: expanded `MOJIBAKE_PATTERNS` in `scripts/validate_package.py` with known corrupted Chinese trigger fragments while keeping the validator source ASCII-only.
+- What changed: added `tests/mojibake-regressions.json` so release checks verify every mojibake pattern is covered by an explicit ASCII-only fixture.
+- Expected impact: accidental mojibake in README, changelog, fixtures, references, or tests should be caught earlier.
+- Risks: the detector remains heuristic and intentionally targets known high-signal corruption fragments.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories.
+- Remaining weaknesses: arbitrary encoding corruption outside the known pattern set can still require manual review.
+- Next priorities: add generated fixture/schema helpers if JSON maintenance becomes error-prone.
+
 ### Installed-copy release checks
 
 - What was wrong: `scripts/run_checks.py` validated the source package, but checking the installed Codex copies still required separate commands.

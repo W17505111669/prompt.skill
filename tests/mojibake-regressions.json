@@ -1,0 +1,50 @@
+[
+  {
+    "name": "replacement character",
+    "escaped": "\\ufffd"
+  },
+  {
+    "name": "broad mojibake symptom 9359",
+    "escaped": "\\u9359"
+  },
+  {
+    "name": "broad mojibake symptom 9239",
+    "escaped": "\\u9239"
+  },
+  {
+    "name": "broad mojibake symptom 951b",
+    "escaped": "\\u951b"
+  },
+  {
+    "name": "broad mojibake symptom 7b09",
+    "escaped": "\\u7b09"
+  },
+  {
+    "name": "known chinese trigger corruption 1",
+    "escaped": "\\u7eee\\u5267\\u755d"
+  },
+  {
+    "name": "known chinese trigger corruption 2",
+    "escaped": "\\u934f\\ue041\\u7d08"
+  },
+  {
+    "name": "known chinese trigger corruption 3",
+    "escaped": "\\u6d93\\u5d84\\u58a6"
+  },
+  {
+    "name": "known chinese trigger corruption 4",
+    "escaped": "\\u7487\\ufe3e\\u7c8f"
+  },
+  {
+    "name": "known chinese trigger corruption 5",
+    "escaped": "\\u93b4\\u621e"
+  },
+  {
+    "name": "known chinese trigger corruption 6",
+    "escaped": "\\u750b\\ue0c6"
+  },
+  {
+    "name": "known chinese trigger corruption 7",
+    "escaped": "\\u702b\\ufe44"
+  }
+]
