@@ -1,0 +1,7 @@
+interface:
+  display_name: "Prompt Opt"
+  short_description: "Alias for optimize-then-execute prompting."
+  default_prompt: "Use $opt to optimize and execute this rough request."
+
+policy:
+  allow_implicit_invocation: true

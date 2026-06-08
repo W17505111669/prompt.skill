@@ -4,6 +4,11 @@
 
 它适合中文用户日常使用，尤其适合学习、编程、求职、科研、网站开发、项目规划和 AI/ML 相关任务。
 
+如果你觉得 `$prompt-optimizer` 太长，可以安装可选短别名：
+
+- `$po`：最短，适合日常快速调用
+- `$opt`：语义更清楚，表示 optimize
+
 ## 这个 Skill 解决什么问题
 
 很多时候，我们给 AI 的指令太短，比如：
@@ -96,6 +101,9 @@ Act as an AI learning coach and ML practitioner. Build a 12-week beginner-friend
 ```text
 prompt-optimizer/
 |-- SKILL.md
+|-- aliases/
+|   |-- po/
+|   `-- opt/
 |-- agents/
 |   `-- openai.yaml
 |-- references/
@@ -136,6 +144,38 @@ Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-0
 ```
 
 安装后，重启 Codex 或重新加载 Skills。
+
+## 安装短别名
+
+如果你想更方便地调用，可以把别名 Skill 也复制到 Codex skills 目录：
+
+```powershell
+Copy-Item -Recurse -Force ".\aliases\po" "$env:USERPROFILE\.codex\skills\po"
+Copy-Item -Recurse -Force ".\aliases\opt" "$env:USERPROFILE\.codex\skills\opt"
+```
+
+如果你在当前项目的绝对路径下，也可以运行：
+
+```powershell
+Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-06-09\files-mentioned-by-the-user-txt\outputs\prompt-optimizer\aliases\po" "$env:USERPROFILE\.codex\skills\po"
+Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-06-09\files-mentioned-by-the-user-txt\outputs\prompt-optimizer\aliases\opt" "$env:USERPROFILE\.codex\skills\opt"
+```
+
+安装后可以这样调用：
+
+```text
+$po: 我想了解 AI 相关的技术栈
+```
+
+```text
+$opt: 帮我做一个个人博客网站
+```
+
+只优化、不执行：
+
+```text
+$po prompt only: 帮我优化这个简历修改提示词
+```
 
 ## 使用方式
 

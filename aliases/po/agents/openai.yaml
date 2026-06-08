@@ -1,0 +1,7 @@
+interface:
+  display_name: "PO"
+  short_description: "Short alias for Prompt Optimizer."
+  default_prompt: "Use $po to optimize and execute this rough request."
+
+policy:
+  allow_implicit_invocation: true

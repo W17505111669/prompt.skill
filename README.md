@@ -8,6 +8,11 @@ It is designed for daily use with Codex, ChatGPT, Claude, and other AI assistant
 
 By default, it now runs in **optimize-then-execute** mode: it writes the optimized prompt, treats that prompt as the active Codex instruction, and completes the task in the same turn. Use prompt-only wording such as `only optimize` or `do not execute` when you only want the rewritten prompt.
 
+For faster daily use, install the optional aliases in `aliases/`:
+
+- `$po` - shortest alias
+- `$opt` - readable alias
+
 ## What It Does
 
 - Detects task type automatically.
@@ -44,6 +49,9 @@ By default, it now runs in **optimize-then-execute** mode: it writes the optimiz
 ```text
 prompt-optimizer/
 |-- SKILL.md
+|-- aliases/
+|   |-- po/
+|   `-- opt/
 |-- agents/
 |   `-- openai.yaml
 |-- references/
@@ -84,6 +92,25 @@ Use $prompt-optimizer to improve this rough request: help me build a website
 ```
 
 The skill will optimize the request and then execute it. The skill can also be invoked implicitly for vague prompts when Codex has skill auto-invocation enabled.
+
+## Install Short Aliases
+
+Install the optional aliases:
+
+```powershell
+Copy-Item -Recurse -Force .\aliases\po "$env:USERPROFILE\.codex\skills\po"
+Copy-Item -Recurse -Force .\aliases\opt "$env:USERPROFILE\.codex\skills\opt"
+```
+
+Then use shorter calls:
+
+```text
+$po: help me build a website
+```
+
+```text
+$opt: teach me machine learning
+```
 
 ## Example
 
