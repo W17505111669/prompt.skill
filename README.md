@@ -105,6 +105,7 @@ prompt-optimizer/
 |-- tests/
 |   |-- chinese-forward-evaluations.json
 |   |-- invocation-fixtures.json
+|   |-- mojibake-regressions.json
 |   `-- prompt-quality-tests.md
 |-- README.md
 |-- README.zh-CN.md
@@ -245,6 +246,8 @@ Run the package-level validation script:
 ```powershell
 python .\scripts\validate_package.py
 ```
+
+The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, and `mojibake_regressions`; the mojibake fixture lives at `tests/mojibake-regressions.json`.
 
 Review the manual test suite:
 

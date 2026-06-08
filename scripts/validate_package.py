@@ -65,6 +65,13 @@ ASCII_ONLY_FILES = [
     "scripts/run_checks.py",
     "scripts/validate_package.py",
 ]
+PUBLIC_DOC_FILES = [
+    "README.md",
+    "README.zh-CN.md",
+]
+LOCAL_PATH_MARKERS = [
+    "C:\\Users\\",
+]
 SKILL_CONTEXT_BUDGET = {
     "max_lines": 220,
     "max_chars": 14000,
@@ -469,6 +476,22 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["run_checks.py", "quick_validate.py", "--include-installed"])
     assert_contains(ROOT / "README.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py", "--include-installed"])
     assert_contains(ROOT / "README.zh-CN.md", ["scripts\\run_checks.py", "validate_package.py", "quick_validate.py", "--include-installed"])
+    for rel in PUBLIC_DOC_FILES:
+        assert_contains(
+            ROOT / rel,
+            [
+                "tests/mojibake-regressions.json",
+                "validation coverage:",
+                "skill_lines",
+                "reference_files",
+                "alias_contracts",
+                "mojibake_regressions",
+            ],
+        )
+        text = read_text(ROOT / rel)
+        for marker in LOCAL_PATH_MARKERS:
+            if marker in text:
+                fail(f"{rel} must not contain machine-specific path marker {marker!r}")
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
 
 

@@ -177,6 +177,7 @@ prompt-optimizer/
 |-- tests/
 |   |-- chinese-forward-evaluations.json
 |   |-- invocation-fixtures.json
+|   |-- mojibake-regressions.json
 |   `-- prompt-quality-tests.md
 |-- README.md
 |-- README.zh-CN.md
@@ -193,10 +194,11 @@ prompt-optimizer/
 Copy-Item -Recurse -Force ".\prompt-optimizer" "$env:USERPROFILE\.codex\skills\prompt-optimizer"
 ```
 
-如果你正在当前项目目录中，也可以使用绝对路径：
+如果你已经位于 `prompt-optimizer` 项目根目录，可以使用当前目录路径：
 
 ```powershell
-Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-06-09\files-mentioned-by-the-user-txt\outputs\prompt-optimizer" "$env:USERPROFILE\.codex\skills\prompt-optimizer"
+$skillRoot = (Get-Location).Path
+Copy-Item -Recurse -Force $skillRoot "$env:USERPROFILE\.codex\skills\prompt-optimizer"
 ```
 
 安装后，重启 Codex 或重新加载 Skills。
@@ -208,13 +210,6 @@ Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-0
 ```powershell
 Copy-Item -Recurse -Force ".\aliases\po" "$env:USERPROFILE\.codex\skills\po"
 Copy-Item -Recurse -Force ".\aliases\opt" "$env:USERPROFILE\.codex\skills\opt"
-```
-
-如果你在当前项目的绝对路径下，也可以运行：
-
-```powershell
-Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-06-09\files-mentioned-by-the-user-txt\outputs\prompt-optimizer\aliases\po" "$env:USERPROFILE\.codex\skills\po"
-Copy-Item -Recurse -Force "C:\Users\wk的华硕天选5pro\Documents\Codex\2026-06-09\files-mentioned-by-the-user-txt\outputs\prompt-optimizer\aliases\opt" "$env:USERPROFILE\.codex\skills\opt"
 ```
 
 安装后可以这样调用：
@@ -354,6 +349,8 @@ python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_valid
 ```powershell
 python .\scripts\validate_package.py
 ```
+
+项目级校验会输出确定性的 `validation coverage:` 摘要。重点查看 `skill_lines`、`reference_files`、`alias_contracts`、`invocation_fixtures`、`zh_modes`、`chinese_forward_cases` 和 `mojibake_regressions`；mojibake 回归夹具位于 `tests/mojibake-regressions.json`。
 
 也可以查看人工测试用例：
 

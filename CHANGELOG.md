@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### README validation drift guard
+
+- What was wrong: README directory trees omitted `tests/mojibake-regressions.json`, and the Chinese README still contained machine-specific absolute install paths from the local workspace.
+- Why it mattered: user-facing docs are the primary installation and validation guide; stale file trees and local paths make the skill harder to reuse outside this machine.
+- What changed: updated both READMEs with the mojibake regression fixture and validation coverage summary, replaced local absolute install examples with portable PowerShell, and added a validator guard against `C:\Users\` paths in public READMEs.
+- Expected impact: release checks now catch README drift for key validation artifacts and prevent local workspace paths from leaking into public docs.
+- Risks: the local-path guard is Windows-focused and intentionally narrow.
+- Verification evidence: passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `rg` found no `C:\Users\` or local username markers in public READMEs; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: README examples are still validated by text contracts, not by executing the install commands in a clean machine.
+- Next priorities: consider a dry-run packaging check if the skill is prepared for external distribution.
+
 ### Alias contract drift gate
 
 - What was wrong: alias validation checked names, metadata, and a few keywords, but did not lock the full fallback contract for delegation paths, required headings, self-handoff language, and same-turn execution behavior.
