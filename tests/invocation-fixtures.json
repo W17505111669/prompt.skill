@@ -280,5 +280,32 @@
       "codebuddy",
       "Mavis"
     ]
+  },
+  {
+    "name": "portable frontend visual QA execution",
+    "input": "Create a portable version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: build a personal portfolio website and verify responsive visual QA with screenshots",
+    "expected_mode": "balanced",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [],
+    "required_terms": [
+      "Claude Code",
+      "Cursor",
+      "Antigravity",
+      "TraeCN",
+      "opencode",
+      "openclaw",
+      "qclaw",
+      "workbuddy",
+      "codebuddy",
+      "Mavis"
+    ]
   }
 ]

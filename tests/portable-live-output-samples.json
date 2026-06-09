@@ -37,6 +37,7 @@
         "workspace",
         "write access"
       ],
+      "required_task_capability_terms": [],
       "observed_headings": [
         "# Intent Analysis",
         "# Missing Information",
@@ -88,6 +89,7 @@
         "workspace",
         "write access"
       ],
+      "required_task_capability_terms": [],
       "observed_headings": [
         "# Optimized Prompt",
         "# Execution Result"
@@ -135,6 +137,7 @@
         "workspace",
         "write access"
       ],
+      "required_task_capability_terms": [],
       "observed_headings": [
         "# Intent Analysis",
         "# Missing Information",
@@ -186,6 +189,7 @@
         "workspace",
         "write access"
       ],
+      "required_task_capability_terms": [],
       "observed_headings": [
         "# Intent Analysis",
         "# Missing Information",
@@ -209,6 +213,61 @@
         "Execution Version stays transfer-oriented instead of executing."
       ],
       "limitations": "Sample validates prompt-only portable output shape, not a live run inside each external agent."
+    },
+    {
+      "fixture": "portable frontend visual QA execution",
+      "input": "Create a portable version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: build a personal portfolio website and verify responsive visual QA with screenshots",
+      "expected_mode": "balanced",
+      "expects_execution": true,
+      "target_runtimes": [
+        "Claude Code",
+        "Cursor",
+        "Antigravity",
+        "TraeCN",
+        "opencode",
+        "openclaw",
+        "qclaw",
+        "workbuddy",
+        "codebuddy",
+        "Mavis"
+      ],
+      "required_capability_terms": [
+        "available tools",
+        "browser access",
+        "file access",
+        "terminal",
+        "tests",
+        "workspace",
+        "write access"
+      ],
+      "required_task_capability_terms": [
+        "artifact creation",
+        "screenshot or visual QA"
+      ],
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\nThe user wants a portable prompt for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis to build a personal portfolio website and verify responsive visual quality with screenshots.\n\n# Missing Information\nThe target tech stack, existing project files, preferred visual style, content, asset sources, deployment target, and test command are missing. The prompt must tell the current agent to inspect the workspace before choosing how to implement.\n\n# Optimized Prompt\nAct as a senior frontend engineer in the current agent runtime. Build or update a personal portfolio website using the available tools. In Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or a similar agent, first inspect the workspace, confirm file access and write access, use the terminal to run the app or tests when available, use browser access for responsive verification, create the requested website artifact, and perform screenshot or visual QA across desktop and mobile viewports. If file access, terminal access, browser access, workspace access, write access, tests, artifact creation, or screenshot or visual QA are unavailable, state the missing capability and complete the safest planning or code-review portion without inventing project files.\n\n# Why This Prompt Is Better\nIt keeps the website task portable across target agents, requires inspection before implementation, includes artifact creation and screenshot or visual QA, and defines restricted-runtime fallback behavior.\n\n# Execution Version\nUse this optimized prompt as the active instruction in the current agent runtime. Apply it to the available project or create a minimal project only when the workspace allows it, then report changed files, commands, screenshots or visual QA evidence, test results, and remaining risks.\n\n# Execution Result\nExecution is blocked for this sample because no project workspace, content, framework choice, or runnable app was provided. A capable runtime should inspect the workspace, implement the smallest complete portfolio artifact, run tests or a build, and capture screenshot or visual QA evidence. A restricted runtime should request the missing files or produce a concise implementation plan tied to the unavailable capabilities.",
+      "quality_scores": {
+        "sample_structure": 5,
+        "runtime_neutrality": 5,
+        "agent_coverage": 5,
+        "capability_fallback": 5,
+        "execution_match": 4
+      },
+      "evidence": [
+        "Output uses balanced headings plus execution.",
+        "Output mentions all target runtimes from the portable fixture.",
+        "Prompt includes available tools, workspace, file access, write access, terminal, browser access, tests, artifact creation, and screenshot or visual QA fallback language.",
+        "Execution result states the missing-workspace blocker instead of pretending to build a site."
+      ],
+      "limitations": "Sample validates portable frontend artifact and visual QA prompt shape, not a live run inside each external agent."
     }
   ]
 }

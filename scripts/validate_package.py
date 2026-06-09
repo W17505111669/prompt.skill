@@ -284,6 +284,7 @@ CHINESE_LIVE_SAMPLE_CASE_KEYS = {
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable cross-agent execution",
     "portable compact cross-agent execution",
+    "portable frontend visual QA execution",
     "portable full cross-agent execution",
     "portable prompt-only cross-agent",
 }
@@ -328,6 +329,7 @@ PORTABLE_LIVE_SAMPLE_CASE_KEYS = {
     "expects_execution",
     "target_runtimes",
     "required_capability_terms",
+    "required_task_capability_terms",
     "observed_headings",
     "forbidden_headings_absent",
     "sample_output",
@@ -351,6 +353,10 @@ REQUIRED_PORTABLE_CAPABILITY_TERMS = [
     "tests",
     "workspace",
     "write access",
+]
+REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS = [
+    "artifact creation",
+    "screenshot or visual QA",
 ]
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
@@ -751,6 +757,8 @@ def validate_docs_and_tests() -> None:
                 "portable_live_sample_type",
                 "portable_live_sample_paths",
                 "portable_live_sample_runtimes",
+                "portable_live_sample_capability_terms",
+                "portable_live_sample_task_capability_terms",
             ],
         )
         text = read_text(ROOT / rel)
@@ -1154,6 +1162,7 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     seen_cases: set[str] = set()
     seen_runtimes: set[str] = set()
     seen_capability_terms: set[str] = set()
+    seen_task_capability_terms: set[str] = set()
     seen_paths: set[str] = set()
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
@@ -1232,6 +1241,22 @@ def validate_portable_live_output_samples() -> dict[str, str]:
                 fail(f"portable live output sample {fixture_name!r} output missing capability term {term!r}")
             seen_capability_terms.add(term)
 
+        task_capability_terms = case.get("required_task_capability_terms")
+        if not isinstance(task_capability_terms, list) or not all(
+            isinstance(item, str) and item for item in task_capability_terms
+        ):
+            fail(f"portable live output sample {fixture_name!r} required_task_capability_terms must be a string list")
+        unexpected_task_terms = sorted(set(task_capability_terms) - set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS))
+        if unexpected_task_terms:
+            fail(
+                f"portable live output sample {fixture_name!r} has unexpected task capability terms: "
+                + ", ".join(unexpected_task_terms)
+            )
+        for term in task_capability_terms:
+            if term not in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output missing task capability term {term!r}")
+            seen_task_capability_terms.add(term)
+
         scores = case.get("quality_scores")
         if not isinstance(scores, dict) or set(scores) != PORTABLE_LIVE_SAMPLE_DIMENSIONS:
             fail(f"portable live output sample {fixture_name!r} has invalid quality score dimensions")
@@ -1262,6 +1287,9 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
     if missing_runtimes:
         fail("missing portable live output sample runtimes: " + ", ".join(missing_runtimes))
+    missing_task_terms = sorted(set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS) - seen_task_capability_terms)
+    if missing_task_terms:
+        fail("missing portable live output sample task capability terms: " + ", ".join(missing_task_terms))
 
     return {
         "portable_live_samples": str(len(cases)),
@@ -1270,6 +1298,7 @@ def validate_portable_live_output_samples() -> dict[str, str]:
         "portable_live_sample_paths": format_set(seen_paths),
         "portable_live_sample_runtimes": format_set(seen_runtimes),
         "portable_live_sample_capability_terms": format_set(seen_capability_terms),
+        "portable_live_sample_task_capability_terms": format_set(seen_task_capability_terms),
         "portable_live_sample_minimum_score": str(minimum_score),
     }
 

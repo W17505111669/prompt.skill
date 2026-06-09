@@ -296,6 +296,7 @@ Expected repository artifact:
 - The sample file declares `sample_type` as `manual-current-agent-portable-output-sample`.
 - The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - The sample file covers balanced execution, compact execution, full execution, and prompt-only portable paths.
+- At least one portable sample covers artifact creation and screenshot or visual QA capability fallback.
 - Each sample case matches its corresponding invocation fixture input, expected mode, execution expectation, and target runtime list.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
 - Each sample limitation explicitly states that it is not a live run inside each external agent.
@@ -303,7 +304,7 @@ Expected repository artifact:
 - The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, and `portable_live_sample_capability_terms` in the deterministic coverage summary.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, and `portable_live_sample_task_capability_terms` in the deterministic coverage summary.
 
 ## Test 19: Changelog Entries
 

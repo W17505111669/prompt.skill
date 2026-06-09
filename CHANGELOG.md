@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable visual QA capability coverage
+
+- What was wrong: portable compatibility documentation listed artifact creation and screenshot or visual QA, but no portable invocation fixture or live-output sample exercised those task-specific capabilities.
+- Why it mattered: website-building prompts could drift into chat-only advice, skip generated artifacts, or omit visual verification fallback while the existing debugging-focused portable samples still passed.
+- What changed: added a portable frontend visual QA invocation fixture, added a matching portable live-output sample, added task-specific capability validation for `artifact creation` and `screenshot or visual QA`, and documented the new `portable_live_sample_task_capability_terms` coverage summary.
+- Expected impact: release validation now fails if portable website-style prompts stop preserving artifact creation or screenshot/visual QA fallback language.
+- Risks: the new sample is still a representative current-agent output artifact, not a live run inside each external agent or a rendered website verification.
+- Verification evidence: passed `python -m json.tool tests\invocation-fixtures.json`; passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=39`, `invocation_fixtures=16`, `portable_live_samples=5`, and `portable_live_sample_task_capability_terms=artifact creation,screenshot or visual QA`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: external-agent live traces and actual rendered visual QA still need a stable runtime harness before they can become release gates.
+- Next priorities: add real rendered artifact checks only if this skill starts shipping example frontend projects or a repeatable external-agent harness.
+
 ### Portable capability fallback contract
 
 - What was wrong: portable live-output samples required capability fallback wording, but the exact capability set was still local to each fixture and did not include browser access or workspace access from the broader compatibility model.
