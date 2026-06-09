@@ -30,6 +30,30 @@
     "expected_error": "output contains forbidden term 'apply_patch'"
   },
   {
+    "name": "balanced output forbidden product-specific implementation term",
+    "fixture": "portable cross-agent execution",
+    "mutation": "append_forbidden_output_term",
+    "expected_error": "output contains forbidden term 'apply_patch'"
+  },
+  {
+    "name": "compact output forbidden product-specific implementation term",
+    "fixture": "portable compact cross-agent execution",
+    "mutation": "append_forbidden_output_term",
+    "expected_error": "output contains forbidden term 'apply_patch'"
+  },
+  {
+    "name": "full output forbidden product-specific implementation term",
+    "fixture": "portable full cross-agent execution",
+    "mutation": "append_forbidden_output_term",
+    "expected_error": "output contains forbidden term 'apply_patch'"
+  },
+  {
+    "name": "prompt-only output forbidden product-specific implementation term",
+    "fixture": "portable prompt-only cross-agent",
+    "mutation": "append_forbidden_output_term",
+    "expected_error": "output contains forbidden term 'apply_patch'"
+  },
+  {
     "name": "wrong sample provenance",
     "fixture": "portable cross-agent execution",
     "mutation": "wrong_sample_provenance",

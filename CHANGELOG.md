@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live regression fixture coverage
+
+- What was wrong: portable live regression fixtures covered every mutation type, but case-level negative samples only exercised a subset of portable output fixtures; compact, full, prompt-only, or balanced samples could lose sample-specific regression protection while aggregate mutation coverage still passed.
+- Why it mattered: portable output samples are the primary evidence that the prompt-optimizer protocol remains usable across Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis, so every output fixture needs direct negative evidence against product-specific wording drift.
+- What changed: added case-level portable regression fixture tracking, required case-level regressions to cover every portable live output sample fixture, added forbidden product-specific implementation term regressions for the missing portable fixtures, emitted `portable_live_regression_fixtures`, and documented the new coverage field in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if any portable live output sample fixture lacks a direct case-level negative regression.
+- Risks: this strengthens recorded current-agent sample validation, not live execution inside each external Agent runtime.
+- Verification evidence: `python -m json.tool tests\portable-live-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=69`, `portable_live_regressions=13`, `portable_live_regression_fixtures=portable compact cross-agent execution,portable cross-agent execution,portable frontend visual QA execution,portable full cross-agent execution,portable prompt-only cross-agent`, and `public_doc_coverage_keys=65`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; protected ASCII files remained `non_ascii=0`.
+- Remaining weaknesses: portable live samples still rely on current-agent recorded outputs and static contracts rather than live traces from every target runtime.
+- Next priorities: inspect `invocation-regressions.json` and Chinese live/forward regressions for the same target-level coverage gap.
+
 ### Agent compatibility regression target coverage
 
 - What was wrong: agent compatibility regression fixtures covered mutation types, but only had one runtime removal sample and one entry-file removal sample; most target runtimes and entry files could lose compatibility-reference coverage while the regression suite still passed.

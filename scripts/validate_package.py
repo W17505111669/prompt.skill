@@ -259,6 +259,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "portable_live_sample_startup_runtimes",
     "portable_live_sample_capability_terms",
     "portable_live_sample_task_capability_terms",
+    "portable_live_regression_fixtures",
     "portable_live_regressions",
     "live_sample_refresh_checklist_version",
     "live_sample_refresh_required_commands",
@@ -685,6 +686,13 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "remove_external_agent_limitation",
     "remove_startup_runtime_contract",
     "wrong_sample_provenance",
+}
+PORTABLE_LIVE_CASE_REGRESSION_MUTATIONS = {
+    "append_forbidden_output_term",
+    "clear_task_capability_terms",
+    "add_unknown_task_capability_term",
+    "remove_artifact_creation_from_output",
+    "remove_external_agent_limitation",
 }
 REQUIRED_PORTABLE_CAPABILITY_TERMS = [
     "available tools",
@@ -3170,6 +3178,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
 
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_case_fixtures: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"portable live regression {index} must be an object")
@@ -3210,12 +3219,20 @@ def validate_portable_live_regressions() -> dict[str, str]:
             fail(f"portable live regression {name!r} should fail validation")
         seen_names.add(name)
         seen_mutations.add(mutation)
+        if mutation in PORTABLE_LIVE_CASE_REGRESSION_MUTATIONS:
+            seen_case_fixtures.add(fixture)
 
     missing_mutations = sorted(PORTABLE_LIVE_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("portable live regressions missing mutations: " + ", ".join(missing_mutations))
+    missing_case_fixtures = sorted(PORTABLE_LIVE_SAMPLE_FIXTURES - seen_case_fixtures)
+    if missing_case_fixtures:
+        fail("portable live regressions missing case fixtures: " + ", ".join(missing_case_fixtures))
 
-    return {"portable_live_regressions": str(len(regressions))}
+    return {
+        "portable_live_regression_fixtures": format_set(seen_case_fixtures),
+        "portable_live_regressions": str(len(regressions)),
+    }
 
 
 def validate_mojibake_regressions() -> dict[str, str]:
