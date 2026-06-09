@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External startup regression runtime coverage
+
+- What was wrong: external-agent startup regression fixtures covered every mutation type, but did not prove that every declared target runtime had at least one negative startup regression sample; `openclaw` had no regression fixture.
+- Why it mattered: cross-agent startup support can drift per runtime, so a runtime with no negative fixture can lose invocation or fallback coverage while aggregate mutation coverage still passes.
+- What changed: added an `openclaw` startup invocation regression, required external-agent startup regressions to cover every runtime declared in `tests/external-agent-startup-contracts.json`, and emitted `external_agent_startup_regression_runtimes` in the deterministic coverage summary.
+- Expected impact: package validation now fails if any declared external Agent runtime lacks startup regression coverage.
+- Risks: this strengthens static startup contract evidence, not live external-agent execution behavior.
+- Verification evidence: `python -m json.tool tests\external-agent-startup-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=66`, `external_agent_startup_regressions=15`, `external_agent_startup_regression_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`, and `public_doc_coverage_keys=61`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent startup behavior is still proven by static contracts and current-agent samples, not live traces from each target runtime.
+- Next priorities: add target-level coverage gates to the next highest-risk cross-agent evidence surfaces.
+
 ### Bilingual public docs regression coverage
 
 - What was wrong: public documentation regression fixtures covered all public-doc mutation types, but most mutation types only targeted the English README while the Chinese README only covered a missing marker case.

@@ -72,6 +72,12 @@
     "expected_error": "startup_invocation must name the runtime"
   },
   {
+    "name": "openclaw startup invocation missing runtime",
+    "runtime": "openclaw",
+    "mutation": "remove_runtime_from_invocation",
+    "expected_error": "startup_invocation must name the runtime"
+  },
+  {
     "name": "missing required startup term",
     "runtime": "codebuddy",
     "mutation": "remove_required_startup_term",

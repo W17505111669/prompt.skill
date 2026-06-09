@@ -219,6 +219,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "external_agent_startup_invocation_entry_files",
     "external_agent_startup_capability_terms",
     "external_agent_startup_regressions",
+    "external_agent_startup_regression_runtimes",
     "opencode_instruction_files",
     "changelog_entries",
     "changelog_regressions",
@@ -1769,6 +1770,7 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
 
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_runtimes: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"external agent startup regression {index} must be an object")
@@ -1807,12 +1809,23 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
             fail(f"external agent startup regression {name!r} should fail validation")
         seen_names.add(name)
         seen_mutations.add(mutation)
+        seen_runtimes.add(runtime)
 
     missing_mutations = sorted(EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("external agent startup regressions missing mutations: " + ", ".join(missing_mutations))
+    startup_runtimes = collect_startup_contract_runtimes(base_data)
+    missing_runtimes = sorted(startup_runtimes - seen_runtimes)
+    if missing_runtimes:
+        fail("external agent startup regressions missing runtimes: " + ", ".join(missing_runtimes))
+    unknown_runtimes = sorted(seen_runtimes - startup_runtimes)
+    if unknown_runtimes:
+        fail("external agent startup regressions reference undeclared runtimes: " + ", ".join(unknown_runtimes))
 
-    return {"external_agent_startup_regressions": str(len(regressions))}
+    return {
+        "external_agent_startup_regressions": str(len(regressions)),
+        "external_agent_startup_regression_runtimes": format_set(seen_runtimes),
+    }
 
 
 def extract_public_doc_coverage_keys(rel: str, text: str) -> set[str]:
