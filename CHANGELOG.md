@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Changelog structure validation
+
+- What was wrong: repeated autonomous improvement cycles depended on maintainers remembering the full changelog evidence structure manually.
+- Why it mattered: an incomplete entry can hide missing verification, unclear risk, or stale next-priority information even when code validation passes.
+- What changed: added a changelog-entry parser to package validation, required every `###` entry to include the eight standard evidence fields, rejected placeholder evidence markers, and documented `changelog_entries` in README and prompt-quality tests.
+- Expected impact: future release checks fail when a change is recorded without complete problem, impact, evidence, risk, and follow-up context.
+- Risks: intentional changelog format changes now require updating the validator in the same commit.
+- Verification evidence: `python .\scripts\validate_package.py`, `python .\scripts\run_checks.py`, `python .\scripts\build_package.py --check`, `python .\scripts\sync_installed.py`, `python .\scripts\run_checks.py --include-installed`, installed-copy `python .\scripts\run_checks.py --include-installed`, `python .\scripts\sync_installed.py --dry-run --check-stale`, and `git diff --check` passed; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: the gate checks field presence and minimum evidence length, not whether every statement is semantically perfect.
+- Next priorities: run full package validation, sync installed copies, and verify stale-file detection remains clean.
+
 ### Live sample provenance gate
 
 - What was wrong: live-output sample files recorded `sample_type`, but validation only checked that the field was non-empty and did not require portable samples to state they were not external-agent live runs.

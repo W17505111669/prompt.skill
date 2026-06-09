@@ -84,6 +84,21 @@ SKILL_CONTEXT_BUDGET = {
 }
 REFERENCE_TOC_LINE_THRESHOLD = 100
 REFERENCE_TOC_SCAN_LINES = 40
+CHANGELOG_ENTRY_RE = re.compile(r"^### (?P<title>.+)$", re.MULTILINE)
+CHANGELOG_REQUIRED_FIELDS = [
+    "What was wrong",
+    "Why it mattered",
+    "What changed",
+    "Expected impact",
+    "Risks",
+    "Verification evidence",
+    "Remaining weaknesses",
+    "Next priorities",
+]
+CHANGELOG_FORBIDDEN_MARKERS = [
+    "pending this run",
+    "tbd",
+]
 
 MOJIBAKE_PATTERNS = [
     "\ufffd",
@@ -633,6 +648,7 @@ def validate_docs_and_tests() -> None:
                 "skill_lines",
                 "reference_files",
                 "alias_contracts",
+                "changelog_entries",
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_type",
@@ -653,6 +669,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
@@ -1203,6 +1220,37 @@ def validate_mojibake_regressions() -> dict[str, str]:
     }
 
 
+def validate_changelog_entries() -> dict[str, str]:
+    text = read_text(ROOT / "CHANGELOG.md")
+    matches = list(CHANGELOG_ENTRY_RE.finditer(text))
+    if not matches:
+        fail("CHANGELOG.md must contain at least one dated change entry")
+
+    for index, match in enumerate(matches):
+        title = match.group("title").strip()
+        if not title:
+            fail("CHANGELOG.md contains an empty change entry title")
+        start = match.end()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body = text[start:end]
+        lowered_body = body.lower()
+        for marker in CHANGELOG_FORBIDDEN_MARKERS:
+            if marker in lowered_body:
+                fail(f"CHANGELOG.md entry {title!r} contains forbidden marker {marker!r}")
+        for field in CHANGELOG_REQUIRED_FIELDS:
+            pattern = rf"^- {re.escape(field)}: .+"
+            if re.search(pattern, body, re.MULTILINE) is None:
+                fail(f"CHANGELOG.md entry {title!r} missing field {field!r}")
+        verification_match = re.search(r"^- Verification evidence: (?P<value>.+)", body, re.MULTILINE)
+        if verification_match is None:
+            fail(f"CHANGELOG.md entry {title!r} missing verification evidence")
+        verification = verification_match.group("value").strip()
+        if len(verification) < 20:
+            fail(f"CHANGELOG.md entry {title!r} verification evidence is too short")
+
+    return {"changelog_entries": str(len(matches))}
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -1228,6 +1276,7 @@ def main() -> int:
     summary.update(validate_alias_contracts())
     validate_agent_entries()
     validate_docs_and_tests()
+    summary.update(validate_changelog_entries())
     summary.update(validate_invocation_fixtures())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())

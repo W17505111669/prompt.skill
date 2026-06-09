@@ -303,6 +303,15 @@ Expected repository artifact:
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
 - Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, and `portable_live_sample_runtimes` in the deterministic coverage summary.
 
+## Test 19: Changelog Entries
+
+Expected repository artifact:
+
+- `CHANGELOG.md` exists.
+- Every `###` entry includes fields for what was wrong, why it mattered, what changed, expected impact, risks, verification evidence, remaining weaknesses, and next priorities.
+- No entry leaves placeholder evidence such as `pending this run`.
+- Package validation prints `changelog_entries` in the deterministic coverage summary.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -320,6 +329,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Deletes or omits cross-agent entry files without replacing them with an equivalent portable setup.
 - Leaves package-level validation broken.
 - Leaves unified release checks broken.
+- Adds a changelog entry without complete evidence, risk, remaining weakness, and next-priority fields.
 - Allows known mojibake sequences to remain in text files.
 - Removes installed-copy validation from unified release checks.
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.
