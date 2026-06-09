@@ -270,7 +270,7 @@ Run the package-level validation script:
 python .\scripts\validate_package.py
 ```
 
-The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, `chinese_forward_alias_modes`, `chinese_live_samples`, `chinese_live_sample_min_output_cjk_chars`, `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, and `mojibake_regressions`; the Chinese live-output samples live at `tests/chinese-live-output-samples.json`, portable live-output samples live at `tests/portable-live-output-samples.json`, and the mojibake fixture lives at `tests/mojibake-regressions.json`.
+The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, `chinese_forward_alias_modes`, `chinese_live_samples`, `chinese_live_sample_type`, `chinese_live_sample_min_output_cjk_chars`, `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, and `mojibake_regressions`; the Chinese live-output samples live at `tests/chinese-live-output-samples.json`, portable live-output samples live at `tests/portable-live-output-samples.json`, and the mojibake fixture lives at `tests/mojibake-regressions.json`.
 
 Review the manual test suite:
 

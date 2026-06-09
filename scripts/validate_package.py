@@ -182,6 +182,7 @@ CHINESE_LIVE_SAMPLE_FIXTURES = {
     "chinese po prompt-only alias",
     "chinese full alias execution",
 }
+CHINESE_LIVE_SAMPLE_TYPE = "manual-current-agent-output-sample"
 CHINESE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",
     "chinese_naturalness",
@@ -217,6 +218,7 @@ PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable full cross-agent execution",
     "portable prompt-only cross-agent",
 }
+PORTABLE_LIVE_SAMPLE_TYPE = "manual-current-agent-portable-output-sample"
 REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS = {
     "balanced:execute",
     "balanced:prompt-only",
@@ -268,6 +270,9 @@ PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS = {
     "Codex-only",
     "Codex tool",
     "apply_patch",
+}
+PORTABLE_LIVE_SAMPLE_REQUIRED_LIMITATION_TERMS = {
+    "not a live run inside each external agent",
 }
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
@@ -630,10 +635,12 @@ def validate_docs_and_tests() -> None:
                 "alias_contracts",
                 "mojibake_regressions",
                 "chinese_live_samples",
+                "chinese_live_sample_type",
                 "chinese_live_sample_min_output_cjk_chars",
                 "portable_invocation_paths",
                 "portable_invocation_runtimes",
                 "portable_live_samples",
+                "portable_live_sample_type",
                 "portable_live_sample_paths",
                 "portable_live_sample_runtimes",
             ],
@@ -886,6 +893,8 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
         fail("chinese live output samples sample_type must be a non-empty string")
+    if sample_type != CHINESE_LIVE_SAMPLE_TYPE:
+        fail(f"chinese live output samples sample_type must be {CHINESE_LIVE_SAMPLE_TYPE!r}")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         fail("chinese live output samples minimum_score must be an integer from 1 to 5")
@@ -988,6 +997,7 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
 
     return {
         "chinese_live_samples": str(len(cases)),
+        "chinese_live_sample_type": str(sample_type),
         "chinese_live_sample_fixtures": format_set(seen_cases),
         "chinese_live_sample_modes": format_set(seen_modes),
         "chinese_live_sample_execution_paths": format_execution_values(seen_execution_values),
@@ -1013,6 +1023,8 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
         fail("portable live output samples sample_type must be a non-empty string")
+    if sample_type != PORTABLE_LIVE_SAMPLE_TYPE:
+        fail(f"portable live output samples sample_type must be {PORTABLE_LIVE_SAMPLE_TYPE!r}")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         fail("portable live output samples minimum_score must be an integer from 1 to 5")
@@ -1117,8 +1129,12 @@ def validate_portable_live_output_samples() -> dict[str, str]:
         evidence = case.get("evidence")
         if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
             fail(f"portable live output sample {fixture_name!r} must include at least two evidence strings")
-        if not isinstance(case.get("limitations"), str) or not case["limitations"]:
+        limitations = case.get("limitations")
+        if not isinstance(limitations, str) or not limitations:
             fail(f"portable live output sample {fixture_name!r} must include limitations")
+        for limitation_term in PORTABLE_LIVE_SAMPLE_REQUIRED_LIMITATION_TERMS:
+            if limitation_term not in limitations:
+                fail(f"portable live output sample {fixture_name!r} limitations missing {limitation_term!r}")
         seen_cases.add(fixture_name)
         seen_paths.add(format_mode_path(case["expected_mode"], case["expects_execution"]))
 
@@ -1134,6 +1150,7 @@ def validate_portable_live_output_samples() -> dict[str, str]:
 
     return {
         "portable_live_samples": str(len(cases)),
+        "portable_live_sample_type": str(sample_type),
         "portable_live_sample_fixtures": format_set(seen_cases),
         "portable_live_sample_paths": format_set(seen_paths),
         "portable_live_sample_runtimes": format_set(seen_runtimes),

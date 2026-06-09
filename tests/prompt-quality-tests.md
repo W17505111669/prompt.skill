@@ -277,6 +277,7 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/chinese-live-output-samples.json` exists.
+- The sample file declares `sample_type` as `manual-current-agent-output-sample`.
 - The sample file covers high-frequency Simplified Chinese `$po` and `$opt` calls for compact execution, prompt-only optimization, and full execution.
 - Each sample case matches its corresponding invocation fixture input, expected mode, and execution expectation.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
@@ -290,15 +291,17 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/portable-live-output-samples.json` exists.
+- The sample file declares `sample_type` as `manual-current-agent-portable-output-sample`.
 - The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - The sample file covers balanced execution, compact execution, full execution, and prompt-only portable paths.
 - Each sample case matches its corresponding invocation fixture input, expected mode, execution expectation, and target runtime list.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
+- Each sample limitation explicitly states that it is not a live run inside each external agent.
 - The output mentions every target runtime and required capability fallback term.
 - The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_paths`, and `portable_live_sample_runtimes` in the deterministic coverage summary.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, and `portable_live_sample_runtimes` in the deterministic coverage summary.
 
 ## Regression Checklist
 
@@ -325,6 +328,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
+- Mislabels current-agent sample provenance as external-agent live execution.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.
 - Drops portable balanced, compact, full, or prompt-only path coverage.

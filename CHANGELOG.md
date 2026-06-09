@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample provenance gate
+
+- What was wrong: live-output sample files recorded `sample_type`, but validation only checked that the field was non-empty and did not require portable samples to state they were not external-agent live runs.
+- Why it mattered: the project still lacks stable external-agent trace automation; sample provenance must remain explicit so representative current-agent outputs are not mistaken for real Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis execution traces.
+- What changed: added exact `sample_type` gates for Chinese and portable live-output samples, required portable sample limitations to include `not a live run inside each external agent`, and documented `chinese_live_sample_type` plus `portable_live_sample_type` in validation summaries.
+- Expected impact: release validation now fails if current-agent samples are mislabeled or if portable sample limitations stop disclosing that they are not external-agent live traces.
+- Risks: provenance gating still does not create true external-agent automation.
+- Verification evidence: passed `python -m json.tool tests\chinese-live-output-samples.json`; passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `chinese_live_sample_type=manual-current-agent-output-sample` and `portable_live_sample_type=manual-current-agent-portable-output-sample`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=42`; passed `python .\scripts\build_package.py --check` with `files=38` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=42 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=42 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent live traces still need a stable automation path before they can become a release gate.
+- Next priorities: add automated external-agent trace capture only if a stable non-interactive harness becomes available.
+
 ### Full portable runtime set gate
 
 - What was wrong: public docs and `SKILL.md` named ten external agent tools, but portable invocation fixtures and live-output samples only required five of them.
