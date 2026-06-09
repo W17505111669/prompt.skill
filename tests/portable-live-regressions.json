@@ -61,10 +61,18 @@
     "expected_error": "unexpected task capability terms"
   },
   {
-    "name": "output missing task capability term",
+    "name": "output missing artifact creation task capability",
     "fixture": "portable frontend visual QA execution",
-    "mutation": "remove_artifact_creation_from_output",
+    "mutation": "remove_task_capability_term_from_output",
+    "target_task_capability": "artifact creation",
     "expected_error": "output missing task capability term 'artifact creation'"
+  },
+  {
+    "name": "output missing screenshot visual QA task capability",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "remove_task_capability_term_from_output",
+    "target_task_capability": "screenshot or visual QA",
+    "expected_error": "output missing task capability term 'screenshot or visual QA'"
   },
   {
     "name": "missing external-agent provenance limitation",
