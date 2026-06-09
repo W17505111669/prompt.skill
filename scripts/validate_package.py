@@ -276,6 +276,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "portable_live_sample_startup_runtimes",
     "portable_live_sample_capability_terms",
     "portable_live_sample_task_capability_terms",
+    "portable_live_regression_capability_terms",
     "portable_live_regression_fixtures",
     "portable_live_regressions",
     "live_sample_refresh_checklist_version",
@@ -721,6 +722,9 @@ PORTABLE_LIVE_REGRESSION_KEYS = {
     "mutation",
     "expected_error",
 }
+PORTABLE_LIVE_REGRESSION_OPTIONAL_KEYS = {
+    "target_capability",
+}
 PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "append_forbidden_output_term",
     "clear_task_capability_terms",
@@ -728,6 +732,7 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "claim_external_agent_live_run",
     "delay_next_refresh_due",
     "expire_next_refresh_due",
+    "remove_capability_term_from_output",
     "remove_artifact_creation_from_output",
     "remove_external_agent_limitation",
     "remove_startup_runtime_contract",
@@ -737,6 +742,7 @@ PORTABLE_LIVE_CASE_REGRESSION_MUTATIONS = {
     "append_forbidden_output_term",
     "clear_task_capability_terms",
     "add_unknown_task_capability_term",
+    "remove_capability_term_from_output",
     "remove_artifact_creation_from_output",
     "remove_external_agent_limitation",
 }
@@ -3329,6 +3335,7 @@ def apply_portable_live_regression_mutation(
     startup_contracts_data: dict[str, object],
     fixture_name: str,
     mutation: str,
+    target_capability: str | None = None,
 ) -> None:
     if mutation == "claim_external_agent_live_run":
         data["external_agent_live_run"] = True
@@ -3360,6 +3367,13 @@ def apply_portable_live_regression_mutation(
         if not isinstance(terms, list):
             raise ValueError("portable live regression baseline task capability terms must be a list")
         terms.append("database access")
+    elif mutation == "remove_capability_term_from_output":
+        if target_capability is None:
+            raise ValueError("portable live regression target_capability is required")
+        case["sample_output"] = str(case.get("sample_output", "")).replace(
+            target_capability,
+            "[removed portable capability]",
+        )
     elif mutation == "remove_artifact_creation_from_output":
         case["sample_output"] = str(case.get("sample_output", "")).replace("artifact creation", "artifact production")
     elif mutation == "remove_external_agent_limitation":
@@ -3383,13 +3397,20 @@ def validate_portable_live_regressions() -> dict[str, str]:
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
     seen_case_fixtures: set[str] = set()
+    seen_capability_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"portable live regression {index} must be an object")
-        validate_object_keys(f"portable live regression {index}", regression, PORTABLE_LIVE_REGRESSION_KEYS)
+        validate_object_keys(
+            f"portable live regression {index}",
+            regression,
+            PORTABLE_LIVE_REGRESSION_KEYS,
+            PORTABLE_LIVE_REGRESSION_OPTIONAL_KEYS,
+        )
         name = regression.get("name")
         fixture = regression.get("fixture")
         mutation = regression.get("mutation")
+        target_capability = regression.get("target_capability")
         expected_error = regression.get("expected_error")
         if not isinstance(name, str) or not name:
             fail(f"portable live regression {index} must include a non-empty name")
@@ -3399,6 +3420,11 @@ def validate_portable_live_regressions() -> dict[str, str]:
             fail(f"portable live regression {name!r} must reference a known portable fixture")
         if not isinstance(mutation, str) or mutation not in PORTABLE_LIVE_REGRESSION_MUTATIONS:
             fail(f"portable live regression {name!r} must reference a known mutation")
+        if target_capability is not None and mutation != "remove_capability_term_from_output":
+            fail(f"portable live regression {name!r} target_capability is only valid for remove_capability_term_from_output")
+        if mutation == "remove_capability_term_from_output":
+            if not isinstance(target_capability, str) or target_capability not in REQUIRED_PORTABLE_CAPABILITY_TERMS:
+                fail(f"portable live regression {name!r} must target a required portable capability term")
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"portable live regression {name!r} must include a non-empty expected_error")
 
@@ -3411,6 +3437,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
                 mutated_startup_contracts_data,
                 fixture,
                 mutation,
+                target_capability if isinstance(target_capability, str) else None,
             )
             check_portable_live_output_samples_data(
                 mutated_data,
@@ -3431,6 +3458,8 @@ def validate_portable_live_regressions() -> dict[str, str]:
         seen_mutations.add(mutation)
         if mutation in PORTABLE_LIVE_CASE_REGRESSION_MUTATIONS:
             seen_case_fixtures.add(fixture)
+        if mutation == "remove_capability_term_from_output" and isinstance(target_capability, str):
+            seen_capability_targets.add(target_capability)
 
     missing_mutations = sorted(PORTABLE_LIVE_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
@@ -3438,9 +3467,13 @@ def validate_portable_live_regressions() -> dict[str, str]:
     missing_case_fixtures = sorted(PORTABLE_LIVE_SAMPLE_FIXTURES - seen_case_fixtures)
     if missing_case_fixtures:
         fail("portable live regressions missing case fixtures: " + ", ".join(missing_case_fixtures))
+    missing_capability_targets = sorted(set(REQUIRED_PORTABLE_CAPABILITY_TERMS) - seen_capability_targets)
+    if missing_capability_targets:
+        fail("portable live regressions missing capability targets: " + ", ".join(missing_capability_targets))
 
     return {
         "portable_live_regression_fixtures": format_set(seen_case_fixtures),
+        "portable_live_regression_capability_terms": format_set(seen_capability_targets),
         "portable_live_regressions": str(len(regressions)),
     }
 

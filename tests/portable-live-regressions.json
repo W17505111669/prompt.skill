@@ -1,5 +1,54 @@
 [
   {
+    "name": "output missing available tools capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "available tools",
+    "expected_error": "output missing capability term 'available tools'"
+  },
+  {
+    "name": "output missing browser access capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "browser access",
+    "expected_error": "output missing capability term 'browser access'"
+  },
+  {
+    "name": "output missing file access capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "file access",
+    "expected_error": "output missing capability term 'file access'"
+  },
+  {
+    "name": "output missing terminal capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "terminal",
+    "expected_error": "output missing capability term 'terminal'"
+  },
+  {
+    "name": "output missing tests capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "tests",
+    "expected_error": "output missing capability term 'tests'"
+  },
+  {
+    "name": "output missing workspace capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "workspace",
+    "expected_error": "output missing capability term 'workspace'"
+  },
+  {
+    "name": "output missing write access capability",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_capability_term_from_output",
+    "target_capability": "write access",
+    "expected_error": "output missing capability term 'write access'"
+  },
+  {
     "name": "missing task capability coverage",
     "fixture": "portable frontend visual QA execution",
     "mutation": "clear_task_capability_terms",
