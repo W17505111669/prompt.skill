@@ -282,6 +282,7 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/chinese-live-output-samples.json` exists.
+- `tests/chinese-live-regressions.json` exists.
 - The sample file declares `sample_type` as `manual-current-agent-output-sample`.
 - The sample file covers high-frequency Simplified Chinese `$po` and `$opt` calls for compact execution, prompt-only optimization, and full execution.
 - Each sample case matches its corresponding invocation fixture input, expected mode, and execution expectation.
@@ -289,7 +290,8 @@ Expected repository artifact:
 - Each sample input and output keeps enough CJK content for the validator to reject accidentally English-only or empty Chinese samples.
 - Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Package validation prints `chinese_live_samples` and `chinese_live_sample_min_output_cjk_chars` in the deterministic coverage summary.
+- Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, and duplicate cases.
+- Package validation prints `chinese_live_samples`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
 
 ## Test 18: Portable Live Output Samples
 

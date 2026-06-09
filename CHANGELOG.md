@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live regression fixtures
+
+- What was wrong: Chinese live-output samples enforced sample type, Chinese-content thresholds, headings, score floors, and fixture alignment, but those failure paths had no negative regression fixtures.
+- Why it mattered: this skill is optimized for Chinese daily use, so a validator refactor could accidentally allow English-only output, forbidden compact-mode headings, stale fixture input, or low-quality samples while the valid samples still passed.
+- What changed: added `tests/chinese-live-regressions.json`, extracted Chinese live-output validation into a pure data checker, added seven mutation-based negative cases, documented `chinese_live_regressions`, and wired the regression suite into package validation.
+- Expected impact: release validation now fails if Chinese live-output quality gates stop rejecting malformed sample type, missing Chinese content, forbidden headings, low scores, duplicate cases, missing cases, or fixture drift.
+- Risks: the new regressions are synthetic validator mutations and still do not replace fresh live Chinese responses from every supported agent runtime.
+- Verification evidence: passed `python -m json.tool tests\chinese-live-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=43` and `chinese_live_regressions=7`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=42` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=46 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: Chinese live samples are representative current-agent artifacts, not automated fresh runs across all target runtimes.
+- Next priorities: add live-output refresh automation only if a stable non-interactive harness becomes available.
+
 ### Invocation regression fixtures
 
 - What was wrong: invocation fixture validation checked many failure paths, but there was no mutation-based negative fixture proving those failures stayed enforced during validator refactors.

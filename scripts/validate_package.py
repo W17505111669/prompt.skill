@@ -35,6 +35,7 @@ REQUIRED_FILES = [
     "tests/changelog-regressions.json",
     "tests/chinese-forward-evaluations.json",
     "tests/chinese-live-output-samples.json",
+    "tests/chinese-live-regressions.json",
     "tests/invocation-fixtures.json",
     "tests/invocation-regressions.json",
     "tests/mojibake-regressions.json",
@@ -298,6 +299,21 @@ CHINESE_LIVE_SAMPLE_CASE_KEYS = {
     "quality_scores",
     "evidence",
     "limitations",
+}
+CHINESE_LIVE_REGRESSION_KEYS = {
+    "name",
+    "fixture",
+    "mutation",
+    "expected_error",
+}
+CHINESE_LIVE_REGRESSION_MUTATIONS = {
+    "append_forbidden_heading",
+    "duplicate_fixture",
+    "lower_quality_score",
+    "mismatch_fixture_input",
+    "remove_required_case",
+    "replace_output_with_english",
+    "wrong_sample_type",
 }
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable cross-agent execution",
@@ -775,6 +791,7 @@ def validate_docs_and_tests() -> None:
             [
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
+                "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
@@ -792,6 +809,7 @@ def validate_docs_and_tests() -> None:
                 "chinese_live_samples",
                 "chinese_live_sample_type",
                 "chinese_live_sample_min_output_cjk_chars",
+                "chinese_live_regressions",
                 "portable_invocation_paths",
                 "portable_invocation_runtimes",
                 "portable_live_samples",
@@ -1142,39 +1160,39 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
     }
 
 
-def validate_chinese_live_output_samples() -> dict[str, str]:
-    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
-    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
-
-    data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
+def check_chinese_live_output_samples_data(
+    data: object,
+    fixture_by_name: dict[str, dict[str, object]],
+    label: str = "tests/chinese-live-output-samples.json",
+) -> dict[str, str]:
     if not isinstance(data, dict):
-        fail("tests/chinese-live-output-samples.json must contain an object")
-    validate_object_keys("tests/chinese-live-output-samples.json", data, CHINESE_LIVE_SAMPLE_ROOT_KEYS)
+        raise ValueError(f"{label} must contain an object")
+    check_object_keys(label, data, CHINESE_LIVE_SAMPLE_ROOT_KEYS)
     if data.get("sample_version") != 1:
-        fail("chinese live output samples sample_version must be 1")
+        raise ValueError("chinese live output samples sample_version must be 1")
     sampled_at = data.get("sampled_at")
     if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
-        fail("chinese live output samples sampled_at must use YYYY-MM-DD")
+        raise ValueError("chinese live output samples sampled_at must use YYYY-MM-DD")
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
-        fail("chinese live output samples sample_type must be a non-empty string")
+        raise ValueError("chinese live output samples sample_type must be a non-empty string")
     if sample_type != CHINESE_LIVE_SAMPLE_TYPE:
-        fail(f"chinese live output samples sample_type must be {CHINESE_LIVE_SAMPLE_TYPE!r}")
+        raise ValueError(f"chinese live output samples sample_type must be {CHINESE_LIVE_SAMPLE_TYPE!r}")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
-        fail("chinese live output samples minimum_score must be an integer from 1 to 5")
+        raise ValueError("chinese live output samples minimum_score must be an integer from 1 to 5")
     if minimum_score < 4:
-        fail("chinese live output samples minimum_score must be at least 4")
+        raise ValueError("chinese live output samples minimum_score must be at least 4")
     raw_dimensions = data.get("required_dimensions")
     if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
-        fail("chinese live output samples required_dimensions must be a string list")
+        raise ValueError("chinese live output samples required_dimensions must be a string list")
     dimensions = set(raw_dimensions)
     if dimensions != CHINESE_LIVE_SAMPLE_DIMENSIONS:
-        fail("chinese live output sample dimensions must match the validation contract")
+        raise ValueError("chinese live output sample dimensions must match the validation contract")
 
     cases = data.get("cases")
     if not isinstance(cases, list) or not cases:
-        fail("tests/chinese-live-output-samples.json must contain non-empty cases")
+        raise ValueError(f"{label} must contain non-empty cases")
 
     seen_cases: set[str] = set()
     seen_modes: set[str] = set()
@@ -1183,68 +1201,68 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
     minimum_output_cjk_chars: int | None = None
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
-            fail(f"chinese live output sample case {index} must be an object")
-        validate_object_keys(f"chinese live output sample case {index}", case, CHINESE_LIVE_SAMPLE_CASE_KEYS)
+            raise ValueError(f"chinese live output sample case {index} must be an object")
+        check_object_keys(f"chinese live output sample case {index}", case, CHINESE_LIVE_SAMPLE_CASE_KEYS)
         fixture_name = case.get("fixture")
         if fixture_name not in CHINESE_LIVE_SAMPLE_FIXTURES:
-            fail(f"unexpected chinese live output sample fixture: {fixture_name!r}")
+            raise ValueError(f"unexpected chinese live output sample fixture: {fixture_name!r}")
         if fixture_name in seen_cases:
-            fail(f"duplicate chinese live output sample fixture: {fixture_name!r}")
+            raise ValueError(f"duplicate chinese live output sample fixture: {fixture_name!r}")
         fixture = fixture_by_name.get(fixture_name)
         if fixture is None:
-            fail(f"chinese live output sample fixture not found in invocation fixtures: {fixture_name}")
+            raise ValueError(f"chinese live output sample fixture not found in invocation fixtures: {fixture_name}")
         for field in ["input", "expected_mode", "expects_execution"]:
             if case.get(field) != fixture.get(field):
-                fail(f"chinese live output sample {fixture_name!r} does not match invocation fixture field {field}")
+                raise ValueError(f"chinese live output sample {fixture_name!r} does not match invocation fixture field {field}")
         sample_input = case.get("input")
         if not isinstance(sample_input, str):
-            fail(f"chinese live output sample {fixture_name!r} input must be a string")
+            raise ValueError(f"chinese live output sample {fixture_name!r} input must be a string")
         input_cjk_chars = count_cjk_chars(sample_input)
         if input_cjk_chars < CHINESE_LIVE_SAMPLE_MIN_INPUT_CJK_CHARS:
-            fail(f"chinese live output sample {fixture_name!r} input has too few CJK characters")
+            raise ValueError(f"chinese live output sample {fixture_name!r} input has too few CJK characters")
 
         observed_headings = case.get("observed_headings")
         required_headings = fixture.get("required_headings")
         forbidden_headings = fixture.get("forbidden_headings")
         if not isinstance(observed_headings, list) or not all(isinstance(item, str) for item in observed_headings):
-            fail(f"chinese live output sample {fixture_name!r} must define observed_headings as a string list")
+            raise ValueError(f"chinese live output sample {fixture_name!r} must define observed_headings as a string list")
         if observed_headings != required_headings:
-            fail(f"chinese live output sample {fixture_name!r} observed_headings must match fixture required_headings")
+            raise ValueError(f"chinese live output sample {fixture_name!r} observed_headings must match fixture required_headings")
         expected_headings = expected_required_headings(case["expected_mode"], case["expects_execution"])
         if observed_headings != expected_headings:
-            fail(f"chinese live output sample {fixture_name!r} observed_headings are inconsistent with mode")
+            raise ValueError(f"chinese live output sample {fixture_name!r} observed_headings are inconsistent with mode")
         if case.get("forbidden_headings_absent") is not True:
-            fail(f"chinese live output sample {fixture_name!r} must confirm forbidden headings are absent")
+            raise ValueError(f"chinese live output sample {fixture_name!r} must confirm forbidden headings are absent")
 
         sample_output = case.get("sample_output")
         if not isinstance(sample_output, str) or not sample_output:
-            fail(f"chinese live output sample {fixture_name!r} must include sample_output")
+            raise ValueError(f"chinese live output sample {fixture_name!r} must include sample_output")
         output_cjk_chars = count_cjk_chars(sample_output)
         if output_cjk_chars < CHINESE_LIVE_SAMPLE_MIN_OUTPUT_CJK_CHARS:
-            fail(f"chinese live output sample {fixture_name!r} output has too few CJK characters")
+            raise ValueError(f"chinese live output sample {fixture_name!r} output has too few CJK characters")
         for heading in observed_headings:
             if heading not in sample_output:
-                fail(f"chinese live output sample {fixture_name!r} output missing heading {heading!r}")
+                raise ValueError(f"chinese live output sample {fixture_name!r} output missing heading {heading!r}")
         if not isinstance(forbidden_headings, list):
-            fail(f"chinese live output sample {fixture_name!r} has invalid fixture forbidden_headings")
+            raise ValueError(f"chinese live output sample {fixture_name!r} has invalid fixture forbidden_headings")
         for heading in forbidden_headings:
             if heading in sample_output:
-                fail(f"chinese live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
+                raise ValueError(f"chinese live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
 
         scores = case.get("quality_scores")
         if not isinstance(scores, dict) or set(scores) != CHINESE_LIVE_SAMPLE_DIMENSIONS:
-            fail(f"chinese live output sample {fixture_name!r} has invalid quality score dimensions")
+            raise ValueError(f"chinese live output sample {fixture_name!r} has invalid quality score dimensions")
         for dimension, score in scores.items():
             if not isinstance(score, int) or not 1 <= score <= 5:
-                fail(f"chinese live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+                raise ValueError(f"chinese live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
             if score < minimum_score:
-                fail(f"chinese live output sample {fixture_name!r} score {dimension} is below minimum_score")
+                raise ValueError(f"chinese live output sample {fixture_name!r} score {dimension} is below minimum_score")
 
         evidence = case.get("evidence")
         if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
-            fail(f"chinese live output sample {fixture_name!r} must include at least two evidence strings")
+            raise ValueError(f"chinese live output sample {fixture_name!r} must include at least two evidence strings")
         if not isinstance(case.get("limitations"), str) or not case["limitations"]:
-            fail(f"chinese live output sample {fixture_name!r} must include limitations")
+            raise ValueError(f"chinese live output sample {fixture_name!r} must include limitations")
 
         seen_cases.add(fixture_name)
         seen_modes.add(case["expected_mode"])
@@ -1258,7 +1276,7 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
 
     missing = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_cases)
     if missing:
-        fail("missing chinese live output sample cases: " + ", ".join(missing))
+        raise ValueError("missing chinese live output sample cases: " + ", ".join(missing))
 
     return {
         "chinese_live_samples": str(len(cases)),
@@ -1270,6 +1288,102 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
         "chinese_live_sample_min_input_cjk_chars": str(minimum_input_cjk_chars),
         "chinese_live_sample_min_output_cjk_chars": str(minimum_output_cjk_chars),
     }
+
+
+def validate_chinese_live_output_samples() -> dict[str, str]:
+    data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
+    try:
+        return check_chinese_live_output_samples_data(data, load_invocation_fixture_map())
+    except ValueError as error:
+        fail(str(error))
+
+
+def find_chinese_live_case(data: dict[str, object], fixture_name: str) -> dict[str, object]:
+    cases = data.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("chinese live regression baseline cases must be a list")
+    for case in cases:
+        if isinstance(case, dict) and case.get("fixture") == fixture_name:
+            return case
+    raise ValueError(f"chinese live regression fixture not found: {fixture_name}")
+
+
+def apply_chinese_live_regression_mutation(data: dict[str, object], fixture_name: str, mutation: str) -> None:
+    if mutation == "wrong_sample_type":
+        data["sample_type"] = "manual-current-agent-output"
+        return
+
+    cases = data.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("chinese live regression baseline cases must be a list")
+    case = find_chinese_live_case(data, fixture_name)
+    if mutation == "append_forbidden_heading":
+        case["sample_output"] = str(case.get("sample_output", "")) + "\n# Intent Analysis\nextra"
+    elif mutation == "duplicate_fixture":
+        cases.append(copy.deepcopy(case))
+    elif mutation == "lower_quality_score":
+        scores = case.get("quality_scores")
+        if not isinstance(scores, dict):
+            raise ValueError("chinese live regression baseline quality_scores must be an object")
+        scores["execution_match"] = 3
+    elif mutation == "mismatch_fixture_input":
+        case["input"] = "$po compact: changed Chinese live sample input"
+    elif mutation == "remove_required_case":
+        cases[:] = [item for item in cases if not (isinstance(item, dict) and item.get("fixture") == fixture_name)]
+    elif mutation == "replace_output_with_english":
+        headings = case.get("observed_headings")
+        if not isinstance(headings, list) or not all(isinstance(item, str) for item in headings):
+            raise ValueError("chinese live regression baseline observed_headings must be a string list")
+        case["sample_output"] = "\n".join(f"{heading}\nEnglish-only placeholder output." for heading in headings)
+    else:
+        raise ValueError(f"unknown chinese live regression mutation: {mutation}")
+
+
+def validate_chinese_live_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
+    fixture_by_name = load_invocation_fixture_map()
+    regressions = json.loads(read_text(ROOT / "tests/chinese-live-regressions.json"))
+    if not isinstance(base_data, dict):
+        fail("chinese live regression baseline must be an object")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/chinese-live-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"chinese live regression {index} must be an object")
+        validate_object_keys(f"chinese live regression {index}", regression, CHINESE_LIVE_REGRESSION_KEYS)
+        name = regression.get("name")
+        fixture = regression.get("fixture")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"chinese live regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate chinese live regression name: {name!r}")
+        if not isinstance(fixture, str) or fixture not in CHINESE_LIVE_SAMPLE_FIXTURES:
+            fail(f"chinese live regression {name!r} must reference a known Chinese live fixture")
+        if not isinstance(mutation, str) or mutation not in CHINESE_LIVE_REGRESSION_MUTATIONS:
+            fail(f"chinese live regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"chinese live regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        try:
+            apply_chinese_live_regression_mutation(mutated_data, fixture, mutation)
+            check_chinese_live_output_samples_data(mutated_data, fixture_by_name)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"chinese live regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"chinese live regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"chinese_live_regressions": str(len(regressions))}
 
 
 def load_invocation_fixture_map() -> dict[str, dict[str, object]]:
@@ -1691,6 +1805,7 @@ def main() -> int:
     summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())
+    summary.update(validate_chinese_live_regressions())
     summary.update(validate_portable_live_output_samples())
     summary.update(validate_portable_live_regressions())
     summary.update(validate_mojibake_regressions())

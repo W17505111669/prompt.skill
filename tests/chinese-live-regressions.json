@@ -1,0 +1,44 @@
+[
+  {
+    "name": "wrong sample type",
+    "fixture": "chinese compact alias execution",
+    "mutation": "wrong_sample_type",
+    "expected_error": "sample_type must be 'manual-current-agent-output-sample'"
+  },
+  {
+    "name": "english-only output",
+    "fixture": "chinese compact alias execution",
+    "mutation": "replace_output_with_english",
+    "expected_error": "output has too few CJK characters"
+  },
+  {
+    "name": "forbidden heading in compact output",
+    "fixture": "chinese compact alias execution",
+    "mutation": "append_forbidden_heading",
+    "expected_error": "output contains forbidden heading '# Intent Analysis'"
+  },
+  {
+    "name": "quality score below threshold",
+    "fixture": "chinese full alias execution",
+    "mutation": "lower_quality_score",
+    "expected_error": "score execution_match is below minimum_score"
+  },
+  {
+    "name": "input drift from invocation fixture",
+    "fixture": "chinese po prompt-only alias",
+    "mutation": "mismatch_fixture_input",
+    "expected_error": "does not match invocation fixture field input"
+  },
+  {
+    "name": "missing required live sample case",
+    "fixture": "chinese full alias execution",
+    "mutation": "remove_required_case",
+    "expected_error": "missing chinese live output sample cases: chinese full alias execution"
+  },
+  {
+    "name": "duplicate live sample fixture",
+    "fixture": "chinese compact alias execution",
+    "mutation": "duplicate_fixture",
+    "expected_error": "duplicate chinese live output sample fixture"
+  }
+]
