@@ -1800,8 +1800,43 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
     return {"external_agent_startup_regressions": str(len(regressions))}
 
 
-def validate_docs_and_tests(summary_keys: set[str]) -> None:
-    missing_coverage_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - summary_keys)
+def extract_public_doc_coverage_keys(rel: str) -> set[str]:
+    text = read_text(ROOT / rel)
+    marker = "validation coverage:"
+    marker_index = text.find(marker)
+    if marker_index == -1:
+        fail(f"{rel} must document {marker!r}")
+    paragraph_start = text.rfind("\n\n", 0, marker_index)
+    paragraph_start = 0 if paragraph_start == -1 else paragraph_start + 2
+    paragraph_end = text.find("\n\n", marker_index)
+    if paragraph_end == -1:
+        paragraph_end = len(text)
+    paragraph = text[paragraph_start:paragraph_end]
+    tokens = re.findall(r"`([^`]+)`", paragraph)
+
+    coverage_keys: list[str] = []
+    after_marker = False
+    for token in tokens:
+        if token == marker:
+            after_marker = True
+            continue
+        if not after_marker:
+            continue
+        if token.startswith("tests/"):
+            break
+        coverage_keys.append(token)
+
+    if not coverage_keys:
+        fail(f"{rel} must list public coverage metrics after {marker!r}")
+    duplicate_keys = sorted({key for key in coverage_keys if coverage_keys.count(key) > 1})
+    if duplicate_keys:
+        fail(f"{rel} has duplicate public coverage metrics: " + ", ".join(duplicate_keys))
+    return set(coverage_keys)
+
+
+def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
+    emitted_summary_keys = summary_keys | {"public_doc_coverage_keys"}
+    missing_coverage_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - emitted_summary_keys)
     if missing_coverage_keys:
         fail("public README coverage metrics missing from validation summary: " + ", ".join(missing_coverage_keys))
 
@@ -1874,6 +1909,13 @@ def validate_docs_and_tests(summary_keys: set[str]) -> None:
         for marker in LOCAL_PATH_MARKERS:
             if marker in text:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
+        documented_coverage_keys = extract_public_doc_coverage_keys(rel)
+        missing_doc_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - documented_coverage_keys)
+        if missing_doc_keys:
+            fail(f"{rel} missing required public coverage metrics: " + ", ".join(missing_doc_keys))
+        unknown_doc_keys = sorted(documented_coverage_keys - emitted_summary_keys)
+        if unknown_doc_keys:
+            fail(f"{rel} documents coverage metrics missing from validation summary: " + ", ".join(unknown_doc_keys))
     assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
@@ -1920,6 +1962,7 @@ def validate_docs_and_tests(summary_keys: set[str]) -> None:
         ROOT / "scripts/sync_installed.py",
         ["--dry-run", "--skills-dir", "--no-aliases", "--check-stale", "EXCLUDED_DIR_NAMES", "find_stale_files", "dist"],
     )
+    return {"public_doc_coverage_keys": str(len(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS))}
 
 
 def check_invocation_fixtures_data(
@@ -3385,7 +3428,7 @@ def main() -> int:
     summary.update(validate_live_sample_refresh_checklist())
     summary.update(validate_live_sample_refresh_regressions())
     summary.update(validate_mojibake_regressions())
-    validate_docs_and_tests(set(summary))
+    summary.update(validate_docs_and_tests(set(summary)))
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))
     print("prompt-optimizer package validation passed")

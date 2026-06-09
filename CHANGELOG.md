@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Public README coverage metric parsing
+
+- What was wrong: public README coverage validation required known metric names to be present, but did not parse the documented `validation coverage:` metric list to reject extra stale, misspelled, or duplicate metric names.
+- Why it mattered: a README could add a bogus public coverage key and still pass because the gate only checked required substrings, not the documented metric set itself.
+- What changed: added README coverage-list parsing for the English and Chinese docs, reject duplicate documented metrics, reject documented metrics that are missing from the emitted validation summary, and report `public_doc_coverage_keys`.
+- Expected impact: package validation now fails if public docs list unknown coverage metrics or duplicate coverage metrics in the validation summary paragraph.
+- Risks: this validates public documentation evidence consistency, not live behavior inside external Agent runtimes.
+- Verification evidence: `python .\scripts\validate_package.py` passed with `changelog_entries=63` and `public_doc_coverage_keys=58`; `PUBLIC_DOC_REQUIRED_COVERAGE_KEYS=58` with `duplicates=0`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 51 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: public docs still intentionally list a curated coverage subset, not every diagnostic summary field.
+- Next priorities: add mutation fixtures if public documentation contracts keep growing.
+
 ### Public README coverage key consistency
 
 - What was wrong: the public README coverage metric gate used a partial inline string list and did not prove that documented coverage metric names corresponded to keys emitted by the package validation summary.
