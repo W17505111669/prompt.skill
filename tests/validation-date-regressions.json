@@ -1,0 +1,47 @@
+[
+  {
+    "name": "default system validation date",
+    "env": {},
+    "expected_date": "2026-06-09",
+    "expected_source": "system-date"
+  },
+  {
+    "name": "valid diagnostic override date",
+    "env": {
+      "PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE": "2026-09-07",
+      "PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE": "1"
+    },
+    "expected_date": "2026-09-07",
+    "expected_source": "diagnostic-env"
+  },
+  {
+    "name": "date override without enable flag",
+    "env": {
+      "PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE": "2026-09-07"
+    },
+    "expected_error": "requires PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE=1"
+  },
+  {
+    "name": "enable flag without date override",
+    "env": {
+      "PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE": "1"
+    },
+    "expected_error": "must not be set without PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE"
+  },
+  {
+    "name": "wrong enable flag value",
+    "env": {
+      "PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE": "2026-09-07",
+      "PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE": "true"
+    },
+    "expected_error": "requires PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE=1"
+  },
+  {
+    "name": "invalid date format",
+    "env": {
+      "PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE": "2026/09/07",
+      "PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE": "1"
+    },
+    "expected_error": "must use YYYY-MM-DD"
+  }
+]

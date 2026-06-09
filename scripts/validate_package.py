@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import sys
+from collections.abc import Mapping
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -53,6 +55,7 @@ REQUIRED_FILES = [
     "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
     "tests/runtime-entry-regressions.json",
+    "tests/validation-date-regressions.json",
     "README.md",
     "README.zh-CN.md",
     "scripts/build_package.py",
@@ -248,6 +251,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "chinese_live_sample_refresh_after_days",
     "chinese_live_sample_next_refresh_due",
     "live_sample_validation_date",
+    "live_sample_validation_date_source",
+    "validation_date_override_regressions",
     "chinese_live_alias_modes",
     "chinese_live_sample_min_output_cjk_chars",
     "chinese_live_regression_fixtures",
@@ -334,6 +339,21 @@ PACKAGE_MANIFEST_REGRESSION_MUTATIONS = {
     "wrong_hash",
     "wrong_name",
 }
+VALIDATION_DATE_ENV = "PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE"
+VALIDATION_DATE_ENABLE_ENV = "PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE"
+VALIDATION_DATE_ENABLE_VALUE = "1"
+VALIDATION_DATE_SOURCE_SYSTEM = "system-date"
+VALIDATION_DATE_SOURCE_DIAGNOSTIC = "diagnostic-env"
+VALIDATION_DATE_OVERRIDE_REGRESSION_TODAY = date(2026, 6, 9)
+VALIDATION_DATE_OVERRIDE_REGRESSION_KEYS = {
+    "name",
+    "env",
+}
+VALIDATION_DATE_OVERRIDE_REGRESSION_OPTIONAL_KEYS = {
+    "expected_date",
+    "expected_source",
+    "expected_error",
+}
 LIVE_SAMPLE_REFRESH_CHECKLIST_VERSION = 1
 LIVE_SAMPLE_REFRESH_CHECKLIST_KEYS = {
     "checklist_version",
@@ -409,6 +429,7 @@ LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE = {
     "refresh_after_days",
     "next_refresh_due",
     "live_sample_validation_date",
+    "live_sample_validation_date_source",
     "chinese_live_sample_next_refresh_due",
     "portable_live_sample_next_refresh_due",
     "portable_live_sample_startup_runtimes",
@@ -945,6 +966,22 @@ def parse_iso_date(value: object, label: str) -> date:
         return date.fromisoformat(value)
     except ValueError as error:
         raise ValueError(f"{label} must use YYYY-MM-DD") from error
+
+
+def resolve_live_sample_validation_date(
+    environ: Mapping[str, str],
+    today: date | None = None,
+) -> tuple[date, str]:
+    default_date = date.today() if today is None else today
+    override = environ.get(VALIDATION_DATE_ENV)
+    enabled = environ.get(VALIDATION_DATE_ENABLE_ENV)
+    if override is None and enabled is None:
+        return default_date, VALIDATION_DATE_SOURCE_SYSTEM
+    if override is None:
+        raise ValueError(f"{VALIDATION_DATE_ENABLE_ENV} must not be set without {VALIDATION_DATE_ENV}")
+    if enabled != VALIDATION_DATE_ENABLE_VALUE:
+        raise ValueError(f"{VALIDATION_DATE_ENV} requires {VALIDATION_DATE_ENABLE_ENV}={VALIDATION_DATE_ENABLE_VALUE}")
+    return parse_iso_date(override, VALIDATION_DATE_ENV), VALIDATION_DATE_SOURCE_DIAGNOSTIC
 
 
 def check_next_refresh_due_is_future(next_refresh_due: date, validation_date: date, label: str) -> None:
@@ -3482,6 +3519,73 @@ def validate_package_manifest_regressions() -> dict[str, str]:
     return {"package_manifest_regressions": str(len(regressions))}
 
 
+def validate_validation_date_override_regressions() -> dict[str, str]:
+    regressions = json.loads(read_text(ROOT / "tests/validation-date-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/validation-date-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"validation date regression {index} must be an object")
+        validate_object_keys(
+            f"validation date regression {index}",
+            regression,
+            VALIDATION_DATE_OVERRIDE_REGRESSION_KEYS,
+            VALIDATION_DATE_OVERRIDE_REGRESSION_OPTIONAL_KEYS,
+        )
+        name = regression.get("name")
+        env = regression.get("env")
+        expected_date = regression.get("expected_date")
+        expected_source = regression.get("expected_source")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"validation date regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate validation date regression name: {name!r}")
+        if not isinstance(env, dict) or not all(isinstance(key, str) and isinstance(value, str) for key, value in env.items()):
+            fail(f"validation date regression {name!r} env must be a string object")
+
+        if expected_error is not None:
+            if not isinstance(expected_error, str) or not expected_error:
+                fail(f"validation date regression {name!r} expected_error must be a non-empty string")
+            if expected_date is not None or expected_source is not None:
+                fail(f"validation date regression {name!r} must not mix expected_error with success fields")
+            try:
+                resolve_live_sample_validation_date(env, today=VALIDATION_DATE_OVERRIDE_REGRESSION_TODAY)
+            except ValueError as error:
+                actual_error = str(error)
+                if expected_error not in actual_error:
+                    fail(
+                        f"validation date regression {name!r} expected error {expected_error!r}, "
+                        f"got {actual_error!r}"
+                    )
+            else:
+                fail(f"validation date regression {name!r} should fail validation")
+        else:
+            if not isinstance(expected_date, str) or not expected_date:
+                fail(f"validation date regression {name!r} expected_date must be a non-empty string")
+            if expected_source not in {VALIDATION_DATE_SOURCE_SYSTEM, VALIDATION_DATE_SOURCE_DIAGNOSTIC}:
+                fail(f"validation date regression {name!r} expected_source must be a known source")
+            actual_date, actual_source = resolve_live_sample_validation_date(
+                env,
+                today=VALIDATION_DATE_OVERRIDE_REGRESSION_TODAY,
+            )
+            if actual_date.isoformat() != expected_date:
+                fail(
+                    f"validation date regression {name!r} expected date {expected_date!r}, "
+                    f"got {actual_date.isoformat()!r}"
+                )
+            if actual_source != expected_source:
+                fail(
+                    f"validation date regression {name!r} expected source {expected_source!r}, "
+                    f"got {actual_source!r}"
+                )
+        seen_names.add(name)
+
+    return {"validation_date_override_regressions": str(len(regressions))}
+
+
 def check_live_sample_refresh_checklist_data(
     data: object,
     label: str = "tests/live-sample-refresh-checklist.json",
@@ -3774,7 +3878,10 @@ def validate_text_health() -> None:
 
 def main() -> int:
     summary: dict[str, str] = {}
-    validation_date = date.today()
+    try:
+        validation_date, validation_date_source = resolve_live_sample_validation_date(os.environ)
+    except ValueError as error:
+        fail(str(error))
     validate_required_files()
     validate_ascii_only_files()
     summary.update(validate_skill_context_budget())
@@ -3792,12 +3899,14 @@ def main() -> int:
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())
     summary.update(validate_package_manifest_regressions())
+    summary.update(validate_validation_date_override_regressions())
     summary.update(validate_invocation_fixtures())
     summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_forward_regressions())
     summary.update(validate_chinese_live_output_samples(validation_date))
     summary["live_sample_validation_date"] = validation_date.isoformat()
+    summary["live_sample_validation_date_source"] = validation_date_source
     summary.update(validate_chinese_live_regressions())
     summary.update(validate_portable_live_output_samples(validation_date))
     summary.update(validate_portable_live_regressions())

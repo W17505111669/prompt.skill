@@ -60,6 +60,7 @@
     "refresh_after_days",
     "next_refresh_due",
     "live_sample_validation_date",
+    "live_sample_validation_date_source",
     "chinese_live_sample_next_refresh_due",
     "portable_live_sample_next_refresh_due",
     "portable_live_sample_startup_runtimes",

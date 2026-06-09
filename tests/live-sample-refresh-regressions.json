@@ -129,6 +129,12 @@
     "expected_error": "required_evidence missing 'live_sample_validation_date'"
   },
   {
+    "name": "missing validation date source evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "live_sample_validation_date_source",
+    "expected_error": "required_evidence missing 'live_sample_validation_date_source'"
+  },
+  {
     "name": "missing Chinese next refresh evidence",
     "mutation": "remove_required_evidence",
     "target_evidence": "chinese_live_sample_next_refresh_due",

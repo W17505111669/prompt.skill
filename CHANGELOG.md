@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Diagnostic validation date override
+
+- What was wrong: live sample freshness failures were date-sensitive, but maintainers could only reproduce them by waiting for the real date or editing code/fixtures locally.
+- Why it mattered: stale-sample CI failures need reproducible evidence, and ad hoc code edits to simulate calendar dates can hide whether the production validation path still enforces freshness correctly.
+- What changed: added guarded diagnostic environment variables for the validation date, required an explicit enable flag, reported `live_sample_validation_date_source`, added `tests/validation-date-regressions.json`, documented the override in English and Chinese README files, and required refresh evidence to capture the validation date source.
+- Expected impact: maintainers can reproduce historical or future freshness failures without weakening the default `system-date` validation path, and override use is visible in coverage evidence.
+- Risks: the diagnostic override is intentionally powerful, so it must remain visibly gated by `PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE=1` and should not be used for normal release validation.
+- Verification evidence: `python -m json.tool tests\validation-date-regressions.json` passed; `python -m json.tool tests\live-sample-refresh-checklist.json` passed; `python -m json.tool tests\live-sample-refresh-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=77`, `validation_date_override_regressions=6`, `live_sample_validation_date_source=system-date`, `live_sample_refresh_required_evidence=12`, `live_sample_refresh_checklist_regressions=29`, and `public_doc_coverage_keys=76`; a diagnostic run with `PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE=2026-06-10` plus `PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE=1` passed and reported `live_sample_validation_date_source=diagnostic-env`; an expected-failure diagnostic run for `2026-09-07` rejected expired live samples; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=57 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: the override helps reproduce date-sensitive validation, but live samples still require periodic current-agent refreshes before the real due date.
+- Next priorities: continue reducing reliance on static external-agent contracts where stable non-interactive runners become available.
+
 ### Live sample refresh validation-date evidence
 
 - What was wrong: the validator reported `live_sample_validation_date`, but the live sample refresh checklist did not require maintainers to record that date as refresh evidence.

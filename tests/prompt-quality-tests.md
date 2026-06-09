@@ -324,7 +324,7 @@ Expected repository artifact:
 - Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
 - Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, duplicate cases, missing alias-mode coverage, wrong structured provenance, false external-agent live-run claims, refresh-due drift, expired refresh due dates, missing fixture coverage, and missing mutation coverage.
-- Package validation prints `chinese_live_samples`, `chinese_live_sample_provenance`, `chinese_live_sample_external_agent_live_run`, `chinese_live_sample_refresh_after_days`, `chinese_live_sample_next_refresh_due`, `live_sample_validation_date`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, `chinese_live_regression_fixtures`, `chinese_live_regression_mutations`, and `chinese_live_regressions` in the structured coverage summary.
+- Package validation prints `chinese_live_samples`, `chinese_live_sample_provenance`, `chinese_live_sample_external_agent_live_run`, `chinese_live_sample_refresh_after_days`, `chinese_live_sample_next_refresh_due`, `live_sample_validation_date`, `live_sample_validation_date_source`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, `chinese_live_regression_fixtures`, `chinese_live_regression_mutations`, and `chinese_live_regressions` in the structured coverage summary.
 
 ## Test 19: Portable Live Output Samples
 
@@ -345,7 +345,7 @@ Expected repository artifact:
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
 - Portable live regression fixtures prove validation rejects missing task capability coverage, unexpected task capability terms, missing task terms in output, missing external-agent provenance limitations, product-specific implementation terms for every portable output sample fixture, wrong structured provenance, false external-agent live-run claims, refresh-due drift, expired refresh due dates, and startup/sample runtime drift.
-- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_provenance`, `portable_live_sample_external_agent_live_run`, `portable_live_sample_refresh_after_days`, `portable_live_sample_next_refresh_due`, `live_sample_validation_date`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_startup_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, `portable_live_regression_fixtures`, and `portable_live_regressions` in the structured coverage summary.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_provenance`, `portable_live_sample_external_agent_live_run`, `portable_live_sample_refresh_after_days`, `portable_live_sample_next_refresh_due`, `live_sample_validation_date`, `live_sample_validation_date_source`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_startup_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, `portable_live_regression_fixtures`, and `portable_live_regressions` in the structured coverage summary.
 
 ## Test 20: Live Sample Refresh Checklist
 
@@ -353,13 +353,15 @@ Expected repository artifact:
 
 - `tests/live-sample-refresh-checklist.json` exists.
 - `tests/live-sample-refresh-regressions.json` exists.
+- `tests/validation-date-regressions.json` exists.
 - The checklist applies to both `tests/chinese-live-output-samples.json` and `tests/portable-live-output-samples.json`.
 - The checklist declares refresh triggers for `next_refresh_due`, prompt contract changes, provenance policy changes, and target runtime or alias coverage changes.
 - The checklist includes required steps for baseline inspection, sample output refresh, freshness metadata updates, source validation, installed-copy sync, installed validation, and final diff checks.
 - Required commands cover JSON validation for live samples and checklist files, package validation, skill quick validation, unified checks, archive verification, installed sync, include-installed validation, stale installed-file checks, and `git diff --check`.
-- Required evidence covers structured provenance, external-agent live-run false claims, refresh cadence metadata, validation-date evidence, Chinese and portable next refresh coverage fields, portable startup runtime coverage, live regression counts, and checklist regression counts.
+- Required evidence covers structured provenance, external-agent live-run false claims, refresh cadence metadata, validation-date and validation-date-source evidence, Chinese and portable next refresh coverage fields, portable startup runtime coverage, live regression counts, and checklist regression counts.
 - Live sample refresh regression fixtures prove validation rejects wrong checklist versions, missing Chinese or portable applicability, missing every required refresh command, missing every required refresh evidence item, duplicate steps, and missing freshness metadata steps.
-- Package validation prints `live_sample_refresh_checklist_version`, `live_sample_refresh_required_commands`, `live_sample_refresh_required_evidence`, `live_sample_refresh_regression_commands`, `live_sample_refresh_regression_evidence`, and `live_sample_refresh_checklist_regressions` in the structured coverage summary.
+- Validation-date regression fixtures prove the diagnostic override requires both `PROMPT_OPTIMIZER_DIAGNOSTIC_VALIDATION_DATE=YYYY-MM-DD` and `PROMPT_OPTIMIZER_ENABLE_DIAGNOSTIC_VALIDATION_DATE=1`, rejects malformed dates, reports `diagnostic-env` for explicit overrides, and keeps the default source as `system-date`.
+- Package validation prints `validation_date_override_regressions`, `live_sample_refresh_checklist_version`, `live_sample_refresh_required_commands`, `live_sample_refresh_required_evidence`, `live_sample_refresh_regression_commands`, `live_sample_refresh_regression_evidence`, and `live_sample_refresh_checklist_regressions` in the structured coverage summary.
 
 ## Test 21: Changelog Entries
 
