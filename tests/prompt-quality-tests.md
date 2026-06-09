@@ -215,6 +215,7 @@ Expected repository artifacts:
 - `CLAUDE.md` exists and points to `SKILL.md`.
 - `.cursor/rules/prompt-optimizer.mdc` exists and points to `SKILL.md`.
 - `opencode.json` exists and includes `AGENTS.md`, `SKILL.md`, and `references/agent-compatibility.md`.
+- `opencode.json` keeps the expected schema URL, has no unexpected top-level keys, and preserves the exact instruction file order.
 - `references/agent-compatibility.md` documents portable invocation and runtime fallback behavior.
 - Entry files stay lightweight and do not duplicate the full protocol.
 - Package validation checks runtime entry files for canonical protocol links, same-session execution, capability fallback, mode handling, self-handoff behavior, and line budgets.
@@ -229,7 +230,7 @@ Expected repository artifact:
 - `scripts/sync_installed.py` exists and syncs the main skill plus standalone `$po` / `$opt` aliases without deleting unrelated target files.
 - `scripts/sync_installed.py --check-stale` reports target files that are not present in the source and exits non-zero without deleting them.
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
-- The script validates required entry files, runtime entry contracts, `agents/openai.yaml`, alias metadata, frontmatter, opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
+- The script validates required entry files, runtime entry contracts, `agents/openai.yaml`, alias metadata, frontmatter, strict opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
 - Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.

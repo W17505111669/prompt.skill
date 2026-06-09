@@ -64,6 +64,11 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
     "SKILL.md",
     "references/agent-compatibility.md",
 ]
+OPENCODE_SCHEMA = "https://opencode.ai/config.json"
+OPENCODE_CONFIG_KEYS = {
+    "$schema",
+    "instructions",
+}
 RUNTIME_ENTRY_CONTRACTS = {
     "AGENTS.md": {
         "max_lines": 80,
@@ -648,16 +653,23 @@ def validate_agent_entries() -> dict[str, str]:
         fail(".cursor/rules/prompt-optimizer.mdc must include description and alwaysApply frontmatter")
 
     data = json.loads(read_text(ROOT / "opencode.json"))
+    if not isinstance(data, dict):
+        fail("opencode.json must contain an object")
+    validate_object_keys("opencode.json", data, OPENCODE_CONFIG_KEYS)
+    if data.get("$schema") != OPENCODE_SCHEMA:
+        fail(f"opencode.json $schema must be {OPENCODE_SCHEMA!r}")
     instructions = data.get("instructions")
     if not isinstance(instructions, list):
         fail("opencode.json instructions must be a list")
-    missing = [item for item in REQUIRED_OPENCODE_INSTRUCTIONS if item not in instructions]
-    if missing:
-        fail("opencode.json missing instructions: " + ", ".join(missing))
+    if not all(isinstance(item, str) for item in instructions):
+        fail("opencode.json instructions must be a string list")
+    if instructions != REQUIRED_OPENCODE_INSTRUCTIONS:
+        fail("opencode.json instructions must exactly match: " + ", ".join(REQUIRED_OPENCODE_INSTRUCTIONS))
 
     return {
         "runtime_entry_files": str(len(RUNTIME_ENTRY_CONTRACTS)),
         "runtime_entry_max_lines": str(max_lines),
+        "opencode_instruction_files": str(len(instructions)),
     }
 
 
@@ -717,6 +729,7 @@ def validate_docs_and_tests() -> None:
                 "alias_contracts",
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
+                "opencode_instruction_files",
                 "changelog_entries",
                 "changelog_regressions",
                 "mojibake_regressions",

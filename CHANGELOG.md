@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Strict opencode config gate
+
+- What was wrong: `opencode.json` validation only required the instruction list to contain the expected files, allowing schema drift, unexpected keys, duplicate entries, extra instructions, or reordered loading to pass.
+- Why it mattered: opencode support depends on loading the lightweight entry file, canonical skill, and compatibility reference in a predictable order.
+- What changed: added strict opencode config validation for object shape, schema URL, exact top-level keys, string-list instructions, exact instruction order, and documented `opencode_instruction_files`.
+- Expected impact: release checks now fail if opencode instruction loading drifts away from the intended cross-agent protocol entry path.
+- Risks: intentional opencode configuration expansion now requires updating the validation contract in the same commit.
+- Verification evidence: passed `python -m json.tool opencode.json`; passed `python .\scripts\validate_package.py` with `opencode_instruction_files=3`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: the gate verifies configuration shape and load order, not live opencode execution.
+- Next priorities: add an opencode live-run trace only if a stable non-interactive harness becomes available.
+
 ### Runtime entry contract gate
 
 - What was wrong: runtime entry files for AGENTS, Claude Code, and Cursor were required to exist, but only a few references and Cursor frontmatter were validated.
