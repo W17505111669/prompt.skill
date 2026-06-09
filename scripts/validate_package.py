@@ -343,6 +343,15 @@ PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS = {
 PORTABLE_LIVE_SAMPLE_REQUIRED_LIMITATION_TERMS = {
     "not a live run inside each external agent",
 }
+REQUIRED_PORTABLE_CAPABILITY_TERMS = [
+    "available tools",
+    "browser access",
+    "file access",
+    "terminal",
+    "tests",
+    "workspace",
+    "write access",
+]
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
     "po": {
@@ -1213,6 +1222,11 @@ def validate_portable_live_output_samples() -> dict[str, str]:
         capability_terms = case.get("required_capability_terms")
         if not isinstance(capability_terms, list) or not all(isinstance(item, str) and item for item in capability_terms):
             fail(f"portable live output sample {fixture_name!r} required_capability_terms must be a string list")
+        if capability_terms != REQUIRED_PORTABLE_CAPABILITY_TERMS:
+            fail(
+                f"portable live output sample {fixture_name!r} required_capability_terms must exactly match "
+                "the portable capability contract"
+            )
         for term in capability_terms:
             if term not in sample_output:
                 fail(f"portable live output sample {fixture_name!r} output missing capability term {term!r}")

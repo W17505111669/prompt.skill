@@ -303,7 +303,7 @@ Expected repository artifact:
 - The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, and `portable_live_sample_runtimes` in the deterministic coverage summary.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, and `portable_live_sample_capability_terms` in the deterministic coverage summary.
 
 ## Test 19: Changelog Entries
 

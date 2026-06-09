@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable capability fallback contract
+
+- What was wrong: portable live-output samples required capability fallback wording, but the exact capability set was still local to each fixture and did not include browser access or workspace access from the broader compatibility model.
+- Why it mattered: cross-agent prompts could silently lose restricted-runtime fallback language for browser or workspace access while still passing validation.
+- What changed: added a single required portable capability contract in `scripts/validate_package.py`, expanded all portable live-output samples to require `available tools`, `browser access`, `file access`, `terminal`, `tests`, `workspace`, and `write access`, and documented `portable_live_sample_capability_terms` in validation coverage.
+- Expected impact: release checks now fail if any portable live-output sample drifts from the shared capability fallback contract.
+- Risks: this still validates representative current-agent output samples rather than live execution inside every external agent.
+- Verification evidence: passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=38` and `portable_live_sample_capability_terms=available tools,browser access,file access,terminal,tests,workspace,write access`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: artifact creation and screenshot/visual QA are documented compatibility dimensions but are not required in these samples because the current portable outputs do not exercise those workflows.
+- Next priorities: add task-specific capability terms only when new portable fixtures cover artifact generation or visual QA.
+
 ### Strict opencode config gate
 
 - What was wrong: `opencode.json` validation only required the instruction list to contain the expected files, allowing schema drift, unexpected keys, duplicate entries, extra instructions, or reordered loading to pass.

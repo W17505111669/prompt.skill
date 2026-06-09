@@ -30,10 +30,12 @@
       ],
       "required_capability_terms": [
         "available tools",
+        "browser access",
         "file access",
         "terminal",
-        "write access",
-        "tests"
+        "tests",
+        "workspace",
+        "write access"
       ],
       "observed_headings": [
         "# Intent Analysis",
@@ -44,7 +46,7 @@
         "# Execution Result"
       ],
       "forbidden_headings_absent": true,
-      "sample_output": "# Intent Analysis\nThe user wants a portable prompt that can be used in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis to fix code, while preserving same-turn execution where the current agent has enough workspace access.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing. The prompt must request or inspect those facts before making code changes.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code using the available tools. If running in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis, first inspect the relevant files, reproduce the issue if possible, identify the root cause, implement the smallest durable fix, and run appropriate tests or verification commands. If file access, terminal access, write access, or tests are unavailable, state the missing capability clearly and complete the safe diagnostic part without inventing code context.\n\n# Why This Prompt Is Better\nIt is runtime-neutral, names the intended target agents, requires evidence before editing, and includes a fallback path for restricted environments.\n\n# Execution Version\nUse the optimized prompt above as the active instruction in the current agent. Apply it to the actual codebase or pasted code, then report the files changed, verification commands, and any remaining risk.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, error output, or failing command was provided. The safe portable next step is to ask for the code or run workspace inspection when the target runtime has file access. In a file-aware runtime, inspect the repository, reproduce the failure, patch the smallest root cause, and run tests before summarizing.",
+      "sample_output": "# Intent Analysis\nThe user wants a portable prompt that can be used in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis to fix code, while preserving same-turn execution where the current agent has enough workspace access.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing. The prompt must request or inspect those facts before making code changes.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code using the available tools. If running in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis, first inspect the relevant files, reproduce the issue if possible, identify the root cause, implement the smallest durable fix, and run appropriate tests or verification commands. If file access, terminal access, browser access, workspace access, write access, or tests are unavailable, state the missing capability clearly and complete the safe diagnostic part without inventing code context.\n\n# Why This Prompt Is Better\nIt is runtime-neutral, names the intended target agents, requires evidence before editing, and includes a fallback path for restricted environments.\n\n# Execution Version\nUse the optimized prompt above as the active instruction in the current agent. Apply it to the actual codebase or pasted code, then report the files changed, verification commands, and any remaining risk.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, error output, or failing command was provided. The safe portable next step is to ask for the code or run workspace inspection when the target runtime has file access and workspace access. In a file-aware runtime, inspect the repository, reproduce the failure, patch the smallest root cause, and run tests before summarizing.",
       "quality_scores": {
         "sample_structure": 5,
         "runtime_neutrality": 5,
@@ -79,17 +81,19 @@
       ],
       "required_capability_terms": [
         "available tools",
+        "browser access",
         "file access",
         "terminal",
-        "write access",
-        "tests"
+        "tests",
+        "workspace",
+        "write access"
       ],
       "observed_headings": [
         "# Optimized Prompt",
         "# Execution Result"
       ],
       "forbidden_headings_absent": true,
-      "sample_output": "# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. In compact mode, fix the provided code for use in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis. Use available tools to inspect files, reproduce the issue, patch the smallest root cause, and run tests. If file access, terminal access, write access, or tests are unavailable, state the missing capability and provide the safest diagnostic next step.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error message was provided. In a file-aware runtime, inspect the workspace and run the failing test or command. In a restricted runtime, ask for the code and error output before proposing a fix.",
+      "sample_output": "# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. In compact mode, fix the provided code for use in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis. Use available tools to inspect files in the workspace, reproduce the issue, patch the smallest root cause, and run tests. If file access, terminal access, browser access, workspace access, write access, or tests are unavailable, state the missing capability and provide the safest diagnostic next step.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error message was provided. In a file-aware runtime, inspect the workspace and run the failing test or command. In a restricted runtime, ask for the code and error output before proposing a fix.",
       "quality_scores": {
         "sample_structure": 5,
         "runtime_neutrality": 5,
@@ -124,10 +128,12 @@
       ],
       "required_capability_terms": [
         "available tools",
+        "browser access",
         "file access",
         "terminal",
-        "write access",
-        "tests"
+        "tests",
+        "workspace",
+        "write access"
       ],
       "observed_headings": [
         "# Intent Analysis",
@@ -138,7 +144,7 @@
         "# Execution Result"
       ],
       "forbidden_headings_absent": true,
-      "sample_output": "# Intent Analysis\nThe user wants a fuller portable prompt for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis that can fix code in runtimes with different workspace capabilities.\n\n# Missing Information\nThe actual source file, failing command, error output, expected behavior, recent changes, repository layout, and test command are missing. The prompt must instruct the target agent to gather those facts before editing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code in full mode with enough diagnosis for another maintainer to audit the change. In Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or a similar agent, first inspect the workspace with available tools, confirm file access and write access, reproduce the failure through the terminal when available, identify the smallest root cause, patch only the relevant files, and run tests or the closest verification command. If file access, terminal access, write access, or tests are unavailable, state exactly which capability is missing, ask for the needed code or output, and complete only the safe diagnostic portion.\n\n# Why This Prompt Is Better\nIt keeps the instruction portable across target agents, preserves full-mode reasoning depth, requires evidence before edits, and defines fallback behavior for restricted runtimes instead of assuming a specific product workflow.\n\n# Execution Version\nUse this optimized prompt as the active instruction in the current agent runtime. Apply it to the actual repository or pasted code, report the inspected files, root cause, changed files, verification commands, and remaining risks.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error output was provided. A capable target runtime should inspect the workspace, reproduce the issue, make the smallest durable fix, and run tests. A restricted runtime should request the missing code and diagnostics before proposing edits.",
+      "sample_output": "# Intent Analysis\nThe user wants a fuller portable prompt for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis that can fix code in runtimes with different workspace capabilities.\n\n# Missing Information\nThe actual source file, failing command, error output, expected behavior, recent changes, repository layout, and test command are missing. The prompt must instruct the target agent to gather those facts before editing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code in full mode with enough diagnosis for another maintainer to audit the change. In Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or a similar agent, first inspect the workspace with available tools, confirm file access and write access, use browser access only when needed for current external facts, reproduce the failure through the terminal when available, identify the smallest root cause, patch only the relevant files, and run tests or the closest verification command. If file access, terminal access, browser access, workspace access, write access, or tests are unavailable, state exactly which capability is missing, ask for the needed code or output, and complete only the safe diagnostic portion.\n\n# Why This Prompt Is Better\nIt keeps the instruction portable across target agents, preserves full-mode reasoning depth, requires evidence before edits, and defines fallback behavior for restricted runtimes instead of assuming a specific product workflow.\n\n# Execution Version\nUse this optimized prompt as the active instruction in the current agent runtime. Apply it to the actual repository or pasted code, report the inspected files, root cause, changed files, verification commands, and remaining risks.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error output was provided. A capable target runtime should inspect the workspace, reproduce the issue, make the smallest durable fix, and run tests. A restricted runtime should request the missing code and diagnostics before proposing edits.",
       "quality_scores": {
         "sample_structure": 5,
         "runtime_neutrality": 5,
@@ -173,10 +179,12 @@
       ],
       "required_capability_terms": [
         "available tools",
+        "browser access",
         "file access",
         "terminal",
-        "write access",
-        "tests"
+        "tests",
+        "workspace",
+        "write access"
       ],
       "observed_headings": [
         "# Intent Analysis",
@@ -186,7 +194,7 @@
         "# Execution Version"
       ],
       "forbidden_headings_absent": true,
-      "sample_output": "# Intent Analysis\nThe user wants a portable prompt-only rewrite for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis, not same-turn execution.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Improve and execute this debugging request when code is available: fix this code. First inspect the relevant files, reproduce the failure, identify the root cause, make the smallest durable fix, and run tests. If using Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis, use available tools and the current workspace. If file access, terminal access, write access, or tests are unavailable, state the missing capability and complete the safe diagnostic part.\n\n# Why This Prompt Is Better\nIt makes the debugging workflow portable across target agents, requires evidence before edits, and includes explicit fallback behavior for restricted runtimes.\n\n# Execution Version\nPaste the optimized prompt into Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another agent with the relevant code context. Keep prompt-only mode here and do not execute until code or workspace access is available.",
+      "sample_output": "# Intent Analysis\nThe user wants a portable prompt-only rewrite for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis, not same-turn execution.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Improve and execute this debugging request when code is available: fix this code. First inspect the relevant files, reproduce the failure, identify the root cause, make the smallest durable fix, and run tests. If using Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis, use available tools and the current workspace. If file access, terminal access, browser access, workspace access, write access, or tests are unavailable, state the missing capability and complete the safe diagnostic part.\n\n# Why This Prompt Is Better\nIt makes the debugging workflow portable across target agents, requires evidence before edits, and includes explicit fallback behavior for restricted runtimes.\n\n# Execution Version\nPaste the optimized prompt into Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, Mavis, or another agent with the relevant code context. Keep prompt-only mode here and do not execute until code or workspace access is available.",
       "quality_scores": {
         "sample_structure": 5,
         "runtime_neutrality": 5,
