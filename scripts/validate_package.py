@@ -598,6 +598,7 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "delay_next_refresh_due",
     "remove_artifact_creation_from_output",
     "remove_external_agent_limitation",
+    "remove_startup_runtime_contract",
     "wrong_sample_provenance",
 }
 REQUIRED_PORTABLE_CAPABILITY_TERMS = [
@@ -1305,6 +1306,24 @@ def collect_startup_contract_entry_files(data: object) -> set[str]:
     return entry_files
 
 
+def collect_startup_contract_runtimes(data: object) -> set[str]:
+    if not isinstance(data, dict):
+        raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} must contain an object")
+    contracts = data.get("contracts")
+    if not isinstance(contracts, list) or not contracts:
+        raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} must contain a non-empty contracts list")
+
+    runtimes: set[str] = set()
+    for index, contract in enumerate(contracts, start=1):
+        if not isinstance(contract, dict):
+            raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} contract {index} must be an object")
+        runtime = contract.get("runtime")
+        if not isinstance(runtime, str) or not runtime:
+            raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} contract {index} runtime must be a non-empty string")
+        runtimes.add(runtime)
+    return runtimes
+
+
 def check_agent_compatibility_reference_data(text: str, startup_contracts_data: object) -> dict[str, str]:
     check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_SECTIONS)
     check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_TERMS)
@@ -1825,6 +1844,7 @@ def validate_docs_and_tests() -> None:
                 "portable_live_sample_next_refresh_due",
                 "portable_live_sample_paths",
                 "portable_live_sample_runtimes",
+                "portable_live_sample_startup_runtimes",
                 "portable_live_sample_capability_terms",
                 "portable_live_sample_task_capability_terms",
                 "portable_live_regressions",
@@ -2603,6 +2623,7 @@ def load_invocation_fixture_map() -> dict[str, dict[str, object]]:
 def check_portable_live_output_samples_data(
     data: object,
     fixture_by_name: dict[str, dict[str, object]],
+    startup_contracts_data: object,
     label: str = "tests/portable-live-output-samples.json",
 ) -> dict[str, str]:
     if not isinstance(data, dict):
@@ -2779,6 +2800,19 @@ def check_portable_live_output_samples_data(
     missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
     if missing_runtimes:
         raise ValueError("missing portable live output sample runtimes: " + ", ".join(missing_runtimes))
+    startup_runtimes = collect_startup_contract_runtimes(startup_contracts_data)
+    missing_startup_runtimes = sorted(startup_runtimes - seen_runtimes)
+    if missing_startup_runtimes:
+        raise ValueError(
+            "portable live output samples missing startup contract runtimes: "
+            + ", ".join(missing_startup_runtimes)
+        )
+    undeclared_sample_runtimes = sorted(seen_runtimes - startup_runtimes)
+    if undeclared_sample_runtimes:
+        raise ValueError(
+            "portable live output sample runtimes not declared by startup contracts: "
+            + ", ".join(undeclared_sample_runtimes)
+        )
     missing_task_terms = sorted(set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS) - seen_task_capability_terms)
     if missing_task_terms:
         raise ValueError("missing portable live output sample task capability terms: " + ", ".join(missing_task_terms))
@@ -2793,6 +2827,7 @@ def check_portable_live_output_samples_data(
         "portable_live_sample_fixtures": format_set(seen_cases),
         "portable_live_sample_paths": format_set(seen_paths),
         "portable_live_sample_runtimes": format_set(seen_runtimes),
+        "portable_live_sample_startup_runtimes": format_set(startup_runtimes),
         "portable_live_sample_capability_terms": format_set(seen_capability_terms),
         "portable_live_sample_task_capability_terms": format_set(seen_task_capability_terms),
         "portable_live_sample_minimum_score": str(minimum_score),
@@ -2802,7 +2837,11 @@ def check_portable_live_output_samples_data(
 def validate_portable_live_output_samples() -> dict[str, str]:
     data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
     try:
-        return check_portable_live_output_samples_data(data, load_invocation_fixture_map())
+        return check_portable_live_output_samples_data(
+            data,
+            load_invocation_fixture_map(),
+            json.loads(read_text(ROOT / AGENT_COMPATIBILITY_STARTUP_CONTRACTS)),
+        )
     except ValueError as error:
         fail(str(error))
 
@@ -2817,12 +2856,25 @@ def find_portable_live_case(data: dict[str, object], fixture_name: str) -> dict[
     raise ValueError(f"portable live regression fixture not found: {fixture_name}")
 
 
-def apply_portable_live_regression_mutation(data: dict[str, object], fixture_name: str, mutation: str) -> None:
+def apply_portable_live_regression_mutation(
+    data: dict[str, object],
+    startup_contracts_data: dict[str, object],
+    fixture_name: str,
+    mutation: str,
+) -> None:
     if mutation == "claim_external_agent_live_run":
         data["external_agent_live_run"] = True
         return
     if mutation == "delay_next_refresh_due":
         data["next_refresh_due"] = "2026-12-31"
+        return
+    if mutation == "remove_startup_runtime_contract":
+        contracts = startup_contracts_data.get("contracts")
+        if not isinstance(contracts, list):
+            raise ValueError("portable live regression startup baseline contracts must be a list")
+        startup_contracts_data["contracts"] = [
+            item for item in contracts if not (isinstance(item, dict) and item.get("runtime") == "Mavis")
+        ]
         return
     if mutation == "wrong_sample_provenance":
         data["sample_provenance"] = "external-agent-live-run"
@@ -2848,14 +2900,18 @@ def apply_portable_live_regression_mutation(data: dict[str, object], fixture_nam
 
 def validate_portable_live_regressions() -> dict[str, str]:
     base_data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+    base_startup_contracts_data = json.loads(read_text(ROOT / AGENT_COMPATIBILITY_STARTUP_CONTRACTS))
     fixture_by_name = load_invocation_fixture_map()
     regressions = json.loads(read_text(ROOT / "tests/portable-live-regressions.json"))
     if not isinstance(base_data, dict):
         fail("portable live regression baseline must be an object")
+    if not isinstance(base_startup_contracts_data, dict):
+        fail("portable live regression startup baseline must be an object")
     if not isinstance(regressions, list) or not regressions:
         fail("tests/portable-live-regressions.json must contain a non-empty list")
 
     seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"portable live regression {index} must be an object")
@@ -2876,9 +2932,15 @@ def validate_portable_live_regressions() -> dict[str, str]:
             fail(f"portable live regression {name!r} must include a non-empty expected_error")
 
         mutated_data = copy.deepcopy(base_data)
+        mutated_startup_contracts_data = copy.deepcopy(base_startup_contracts_data)
         try:
-            apply_portable_live_regression_mutation(mutated_data, fixture, mutation)
-            check_portable_live_output_samples_data(mutated_data, fixture_by_name)
+            apply_portable_live_regression_mutation(
+                mutated_data,
+                mutated_startup_contracts_data,
+                fixture,
+                mutation,
+            )
+            check_portable_live_output_samples_data(mutated_data, fixture_by_name, mutated_startup_contracts_data)
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:
@@ -2889,6 +2951,11 @@ def validate_portable_live_regressions() -> dict[str, str]:
         else:
             fail(f"portable live regression {name!r} should fail validation")
         seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(PORTABLE_LIVE_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("portable live regressions missing mutations: " + ", ".join(missing_mutations))
 
     return {"portable_live_regressions": str(len(regressions))}
 

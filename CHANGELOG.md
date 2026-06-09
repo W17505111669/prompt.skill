@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live sample startup runtime alignment
+
+- What was wrong: portable live-output samples proved coverage against the portable runtime constant and invocation fixtures, but did not directly compare their runtime coverage with `tests/external-agent-startup-contracts.json`.
+- Why it mattered: startup contracts and portable samples are separate cross-agent evidence surfaces; if one drifted, release validation could still pass through indirect shared constants instead of proving the files agree.
+- What changed: added startup-contract runtime collection to the portable live-output validator, required sample runtimes to match startup-contract runtimes, reported `portable_live_sample_startup_runtimes`, added a `remove_startup_runtime_contract` negative regression, and required portable live regression mutations to have fixture coverage.
+- Expected impact: package validation now fails if portable live samples and startup contracts disagree on supported external Agent runtimes.
+- Risks: this remains static cross-file validation and still does not replace live execution inside each external Agent runtime.
+- Verification evidence: passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python -m json.tool tests\portable-live-regressions.json`; passed `python .\scripts\validate_package.py` with `portable_live_sample_startup_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`, `portable_live_regressions=9`, and `changelog_entries=59`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=51` and `verified=True`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=55 stale=0`); passed `python .\scripts\run_checks.py --include-installed`; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: portable evidence is still current-agent recorded output, not true external-agent traces.
+- Next priorities: keep adding cross-file guards where representative samples, startup contracts, and runtime entry files can drift independently.
+
 ### Agent compatibility startup entry alignment
 
 - What was wrong: `references/agent-compatibility.md` validated a fixed entry-file list, but that list was not cross-checked against the entry files declared by `tests/external-agent-startup-contracts.json`.

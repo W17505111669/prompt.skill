@@ -46,5 +46,11 @@
     "fixture": "portable cross-agent execution",
     "mutation": "delay_next_refresh_due",
     "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
+  },
+  {
+    "name": "startup runtime contract drift",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_startup_runtime_contract",
+    "expected_error": "portable live output sample runtimes not declared by startup contracts: Mavis"
   }
 ]
