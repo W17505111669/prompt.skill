@@ -311,7 +311,7 @@ Expected repository artifact:
 - `tests/changelog-regressions.json` exists.
 - Every `###` entry includes fields for what was wrong, why it mattered, what changed, expected impact, risks, verification evidence, remaining weaknesses, and next priorities.
 - No entry leaves placeholder evidence such as `pending this run`.
-- Changelog Regression Fixtures cover missing fields, placeholder evidence markers, and too-short verification evidence.
+- Changelog Regression Fixtures cover missing fields, placeholder evidence markers, too-short verification evidence, missing entries, and empty entry titles.
 - Package validation prints `changelog_entries` and `changelog_regressions` in the deterministic coverage summary.
 
 ## Regression Checklist
@@ -332,7 +332,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Leaves package-level validation broken.
 - Leaves unified release checks broken.
 - Adds a changelog entry without complete evidence, risk, remaining weakness, and next-priority fields.
-- Removes changelog regression fixtures for missing fields, placeholder markers, or too-short evidence.
+- Removes changelog regression fixtures for missing fields, placeholder markers, too-short evidence, missing entries, or empty titles.
 - Allows known mojibake sequences to remain in text files.
 - Removes installed-copy validation from unified release checks.
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.

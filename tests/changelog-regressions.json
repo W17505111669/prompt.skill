@@ -13,5 +13,15 @@
     "name": "short verification evidence",
     "text": "# Changelog\n\n## 2026-06-09\n\n### Short Evidence\n\n- What was wrong: the verification evidence is too short to be useful.\n- Why it mattered: very short evidence does not prove a release gate ran.\n- What changed: this fixture provides a tiny evidence value.\n- Expected impact: changelog validation should reject the entry.\n- Risks: fixture-only text should not affect the real changelog.\n- Verification evidence: ok\n- Remaining weaknesses: fixture text is synthetic and only covers evidence length.\n- Next priorities: keep minimum evidence length coverage explicit.\n",
     "expected_error": "verification evidence is too short"
+  },
+  {
+    "name": "no change entries",
+    "text": "# Changelog\n\n## 2026-06-09\n\n",
+    "expected_error": "must contain at least one dated change entry"
+  },
+  {
+    "name": "empty change entry title",
+    "text": "# Changelog\n\n## 2026-06-09\n\n###   \n\n- What was wrong: the entry title is blank after trimming whitespace.\n- Why it mattered: untitled entries make release history difficult to audit.\n- What changed: this fixture uses a whitespace-only changelog title.\n- Expected impact: changelog validation should reject the entry.\n- Risks: fixture-only text should not affect the real changelog.\n- Verification evidence: python validate_package.py rejects this fixture through the shared changelog parser.\n- Remaining weaknesses: fixture text is synthetic and only covers title validation.\n- Next priorities: keep title validation explicit.\n",
+    "expected_error": "empty change entry title"
   }
 ]

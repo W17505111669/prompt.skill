@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Changelog edge-case regression fixtures
+
+- What was wrong: changelog regression fixtures covered common incomplete entries, but not parser edge cases for a file with no change entries or a whitespace-only entry title.
+- Why it mattered: those branches could silently break while current valid changelog entries and the existing negative fixtures still passed.
+- What changed: added negative fixtures for missing changelog entries and empty entry titles, and updated the prompt-quality checklist to require those edge cases.
+- Expected impact: package validation now proves the changelog parser still rejects absent entries and untitled entries.
+- Risks: the fixtures remain structural and synthetic, so they do not measure whether real changelog evidence is semantically sufficient.
+- Verification evidence: passed `python -m json.tool tests\changelog-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=35` and `changelog_regressions=5`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: changelog evidence truthfulness still depends on reviewer judgment beyond these structural gates.
+- Next priorities: consider duplicate-title or date-heading validation only if changelog navigation becomes difficult.
+
 ### Changelog negative regression fixtures
 
 - What was wrong: changelog structure validation covered the real changelog, but did not prove that its failure paths still rejected missing fields, placeholder evidence, or weak verification evidence.
