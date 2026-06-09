@@ -143,6 +143,9 @@ RUNTIME_ENTRY_REGRESSION_KEYS = {
     "mutation",
     "expected_error",
 }
+RUNTIME_ENTRY_REGRESSION_OPTIONAL_KEYS = {
+    "target_required_text",
+}
 RUNTIME_ENTRY_REGRESSION_MUTATIONS = {
     "change_agent_display_name",
     "exceed_line_budget",
@@ -220,6 +223,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "runtime_entry_max_lines",
     "runtime_entry_regressions",
     "runtime_entry_regression_targets",
+    "runtime_entry_regression_required_text_targets",
     "external_agent_startup_contracts",
     "external_agent_startup_contract_type",
     "external_agent_startup_external_agent_live_run",
@@ -954,6 +958,13 @@ def format_set(values: set[object]) -> str:
     return ",".join(str(value) for value in sorted(values, key=lambda item: str(item)))
 
 
+def format_runtime_required_text_coverage(values: set[tuple[str, str]]) -> str:
+    counts: dict[str, int] = {}
+    for target, _term in values:
+        counts[target] = counts.get(target, 0) + 1
+    return ",".join(f"{target}={counts[target]}" for target in sorted(counts))
+
+
 def format_execution_values(values: set[bool]) -> str:
     labels = ["prompt-only" if value is False else "execute" for value in sorted(values)]
     return ",".join(labels)
@@ -1355,6 +1366,7 @@ def apply_runtime_entry_regression_mutation(
     opencode_data: object,
     target: str,
     mutation: str,
+    target_required_text: str | None = None,
 ) -> object:
     if mutation == "change_agent_display_name":
         text = file_texts.get(target)
@@ -1375,10 +1387,15 @@ def apply_runtime_entry_regression_mutation(
         file_texts[target] = text.replace("description:", "desc:").replace("alwaysApply:", "apply:")
         return opencode_data
     if mutation == "remove_required_text":
+        if target_required_text is None:
+            raise ValueError("runtime entry regression target_required_text is required")
         text = file_texts.get(target)
         if not isinstance(text, str):
             raise ValueError(f"runtime entry regression target {target!r} must be a text file")
-        file_texts[target] = text.replace("available tools", "available capabilities")
+        file_texts[target] = text.replace(
+            target_required_text,
+            f"[removed required runtime text for {target}]",
+        )
         return opencode_data
     if mutation == "reorder_opencode_instructions":
         if not isinstance(opencode_data, dict):
@@ -1403,13 +1420,20 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
     known_targets = set(RUNTIME_ENTRY_TEXT_FILES) | {"opencode.json"}
     seen_names: set[str] = set()
     seen_targets: set[str] = set()
+    seen_required_text_targets: set[tuple[str, str]] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"runtime entry regression {index} must be an object")
-        validate_object_keys(f"runtime entry regression {index}", regression, RUNTIME_ENTRY_REGRESSION_KEYS)
+        validate_object_keys(
+            f"runtime entry regression {index}",
+            regression,
+            RUNTIME_ENTRY_REGRESSION_KEYS,
+            RUNTIME_ENTRY_REGRESSION_OPTIONAL_KEYS,
+        )
         name = regression.get("name")
         target = regression.get("target")
         mutation = regression.get("mutation")
+        target_required_text = regression.get("target_required_text")
         expected_error = regression.get("expected_error")
         if not isinstance(name, str) or not name:
             fail(f"runtime entry regression {index} must include a non-empty name")
@@ -1419,6 +1443,17 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
             fail(f"runtime entry regression {name!r} must reference a known target")
         if not isinstance(mutation, str) or mutation not in RUNTIME_ENTRY_REGRESSION_MUTATIONS:
             fail(f"runtime entry regression {name!r} must reference a known mutation")
+        if target_required_text is not None and mutation != "remove_required_text":
+            fail(f"runtime entry regression {name!r} target_required_text is only valid for remove_required_text")
+        if mutation == "remove_required_text":
+            if target not in RUNTIME_ENTRY_CONTRACTS:
+                fail(f"runtime entry regression {name!r} remove_required_text must target a runtime entry contract")
+            contract = RUNTIME_ENTRY_CONTRACTS[target]
+            required_text = contract.get("required_text")
+            if not isinstance(required_text, list):
+                fail(f"runtime entry regression {name!r} target contract required_text must be a list")
+            if not isinstance(target_required_text, str) or target_required_text not in required_text:
+                fail(f"runtime entry regression {name!r} must target required runtime entry text")
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"runtime entry regression {name!r} must include a non-empty expected_error")
 
@@ -1435,6 +1470,7 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
                 mutated_opencode_data,
                 target,
                 mutation,
+                target_required_text if isinstance(target_required_text, str) else None,
             )
             after_mutation = (
                 json.dumps(mutated_opencode_data, sort_keys=True)
@@ -1455,14 +1491,31 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
             fail(f"runtime entry regression {name!r} should fail validation")
         seen_names.add(name)
         seen_targets.add(target)
+        if mutation == "remove_required_text" and isinstance(target_required_text, str):
+            seen_required_text_targets.add((target, target_required_text))
 
     missing_targets = sorted(known_targets - seen_targets)
     if missing_targets:
         fail("runtime entry regressions missing targets: " + ", ".join(missing_targets))
+    required_text_targets = {
+        (rel, term)
+        for rel, contract in RUNTIME_ENTRY_CONTRACTS.items()
+        for term in contract["required_text"]
+        if isinstance(term, str)
+    }
+    missing_required_text_targets = sorted(required_text_targets - seen_required_text_targets)
+    if missing_required_text_targets:
+        fail(
+            "runtime entry regressions missing required text targets: "
+            + ", ".join(f"{target}::{term}" for target, term in missing_required_text_targets)
+        )
 
     return {
         "runtime_entry_regressions": str(len(regressions)),
         "runtime_entry_regression_targets": format_set(seen_targets),
+        "runtime_entry_regression_required_text_targets": format_runtime_required_text_coverage(
+            seen_required_text_targets
+        ),
     }
 
 

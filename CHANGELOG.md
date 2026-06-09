@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Runtime entry required-text regression targeting
+
+- What was wrong: runtime entry contracts required many important terms across `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules/prompt-optimizer.mdc`, but the negative regression suite only removed one hard-coded `AGENTS.md` term.
+- Why it mattered: validator refactors could stop protecting Claude/Cursor entry links, same-session wording, prompt-only behavior, no-paste guidance, or capability fallback text while the existing runtime-entry regressions still passed.
+- What changed: added optional `target_required_text` support for `remove_required_text`, required runtime-entry regressions to target every required text term in the three runtime entry contracts, expanded `tests/runtime-entry-regressions.json` from 8 to 33 cases, emitted `runtime_entry_regression_required_text_targets`, and documented the new coverage key in English and Chinese READMEs plus the prompt-quality checklist.
+- Expected impact: release validation now fails if any runtime entry required term loses explicit negative regression coverage.
+- Risks: future runtime-entry required terms now need matching regression fixtures, increasing fixture maintenance cost.
+- Verification evidence: `python -m json.tool tests\runtime-entry-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=80`, `runtime_entry_regressions=33`, `runtime_entry_regression_required_text_targets=.cursor/rules/prompt-optimizer.mdc=9,AGENTS.md=11,CLAUDE.md=6`, and `public_doc_coverage_keys=78`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=57 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: these checks validate static entry files, not live startup behavior inside each external agent runtime.
+- Next priorities: keep tightening drift checks between runtime entries, startup contracts, and portable live samples.
+
 ### External startup capability regression targeting
 
 - What was wrong: external-agent startup regression coverage had one generic `remove_required_capability` case hard-coded to remove `write access`, so the other required capability terms had no target-level negative evidence.

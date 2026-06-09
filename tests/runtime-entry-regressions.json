@@ -1,9 +1,185 @@
 [
   {
-    "name": "missing agent available-tools wording",
+    "name": "missing agents protocol wording",
     "target": "AGENTS.md",
     "mutation": "remove_required_text",
+    "target_required_text": "prompt optimization and execution protocol",
+    "expected_error": "AGENTS.md must contain 'prompt optimization and execution protocol'"
+  },
+  {
+    "name": "missing agents same-session wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "same session",
+    "expected_error": "AGENTS.md must contain 'same session'"
+  },
+  {
+    "name": "missing agents available-tools wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "available tools",
     "expected_error": "AGENTS.md must contain 'available tools'"
+  },
+  {
+    "name": "missing agents capability wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "file, terminal, browser, or write access",
+    "expected_error": "AGENTS.md must contain 'file, terminal, browser, or write access'"
+  },
+  {
+    "name": "missing agents neutral wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "platform-neutral wording",
+    "expected_error": "AGENTS.md must contain 'platform-neutral wording'"
+  },
+  {
+    "name": "missing agents current-agent wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "current agent",
+    "expected_error": "AGENTS.md must contain 'current agent'"
+  },
+  {
+    "name": "missing agents prompt-only heading",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "Prompt-only",
+    "expected_error": "AGENTS.md must contain 'Prompt-only'"
+  },
+  {
+    "name": "missing agents execution-result omission",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "Omit `# Execution Result`",
+    "expected_error": "AGENTS.md must contain 'Omit `# Execution Result`'"
+  },
+  {
+    "name": "missing agents skill link",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "SKILL.md",
+    "expected_error": "AGENTS.md must contain 'SKILL.md'"
+  },
+  {
+    "name": "missing agents compatibility link",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "references/agent-compatibility.md",
+    "expected_error": "AGENTS.md must contain 'references/agent-compatibility.md'"
+  },
+  {
+    "name": "missing agents quality-tests link",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "tests/prompt-quality-tests.md",
+    "expected_error": "AGENTS.md must contain 'tests/prompt-quality-tests.md'"
+  },
+  {
+    "name": "missing claude skill link",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "@SKILL.md",
+    "expected_error": "CLAUDE.md must contain '@SKILL.md'"
+  },
+  {
+    "name": "missing claude compatibility link",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "@references/agent-compatibility.md",
+    "expected_error": "CLAUDE.md must contain '@references/agent-compatibility.md'"
+  },
+  {
+    "name": "missing claude quality-tests link",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "@tests/prompt-quality-tests.md",
+    "expected_error": "CLAUDE.md must contain '@tests/prompt-quality-tests.md'"
+  },
+  {
+    "name": "missing claude same-session wording",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "same Claude Code session",
+    "expected_error": "CLAUDE.md must contain 'same Claude Code session'"
+  },
+  {
+    "name": "missing claude capability wording",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "file, terminal, browser, and edit tools",
+    "expected_error": "CLAUDE.md must contain 'file, terminal, browser, and edit tools'"
+  },
+  {
+    "name": "missing claude prompt-only wording",
+    "target": "CLAUDE.md",
+    "mutation": "remove_required_text",
+    "target_required_text": "prompt-only mode",
+    "expected_error": "CLAUDE.md must contain 'prompt-only mode'"
+  },
+  {
+    "name": "missing cursor description frontmatter",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "description:",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'description:'"
+  },
+  {
+    "name": "missing cursor alwaysApply frontmatter",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "alwaysApply:",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'alwaysApply:'"
+  },
+  {
+    "name": "missing cursor skill read instruction",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "Read `SKILL.md`",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'Read `SKILL.md`'"
+  },
+  {
+    "name": "missing cursor active instruction wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "active Cursor Agent instruction",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'active Cursor Agent instruction'"
+  },
+  {
+    "name": "missing cursor workspace wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "current workspace",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'current workspace'"
+  },
+  {
+    "name": "missing cursor capability wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "file, terminal, browser, or write access",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'file, terminal, browser, or write access'"
+  },
+  {
+    "name": "missing cursor compact mode wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "Compact",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'Compact'"
+  },
+  {
+    "name": "missing cursor prompt-only wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "Prompt-only",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'Prompt-only'"
+  },
+  {
+    "name": "missing cursor no-paste wording",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_required_text",
+    "target_required_text": "Do not ask the user to paste",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'Do not ask the user to paste'"
   },
   {
     "name": "claude entry exceeds line budget",
