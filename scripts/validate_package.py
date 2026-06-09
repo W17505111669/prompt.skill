@@ -64,6 +64,49 @@ REQUIRED_OPENCODE_INSTRUCTIONS = [
     "SKILL.md",
     "references/agent-compatibility.md",
 ]
+RUNTIME_ENTRY_CONTRACTS = {
+    "AGENTS.md": {
+        "max_lines": 80,
+        "required_text": [
+            "prompt optimization and execution protocol",
+            "same session",
+            "available tools",
+            "file, terminal, browser, or write access",
+            "platform-neutral wording",
+            "current agent",
+            "Prompt-only",
+            "Omit `# Execution Result`",
+            "SKILL.md",
+            "references/agent-compatibility.md",
+            "tests/prompt-quality-tests.md",
+        ],
+    },
+    "CLAUDE.md": {
+        "max_lines": 80,
+        "required_text": [
+            "@SKILL.md",
+            "@references/agent-compatibility.md",
+            "@tests/prompt-quality-tests.md",
+            "same Claude Code session",
+            "file, terminal, browser, and edit tools",
+            "prompt-only mode",
+        ],
+    },
+    ".cursor/rules/prompt-optimizer.mdc": {
+        "max_lines": 80,
+        "required_text": [
+            "description:",
+            "alwaysApply:",
+            "Read `SKILL.md`",
+            "active Cursor Agent instruction",
+            "current workspace",
+            "file, terminal, browser, or write access",
+            "Compact",
+            "Prompt-only",
+            "Do not ask the user to paste",
+        ],
+    },
+}
 
 ASCII_ONLY_FILES = [
     "SKILL.md",
@@ -552,9 +595,22 @@ def validate_alias_contracts() -> dict[str, str]:
     return {"alias_contracts": str(len(ALIAS_CONTRACTS))}
 
 
-def validate_agent_entries() -> None:
-    assert_contains(ROOT / "AGENTS.md", ["SKILL.md", "references/agent-compatibility.md"])
-    assert_contains(ROOT / "CLAUDE.md", ["@SKILL.md", "@references/agent-compatibility.md"])
+def validate_agent_entries() -> dict[str, str]:
+    max_lines = 0
+    for rel, contract in RUNTIME_ENTRY_CONTRACTS.items():
+        path = ROOT / rel
+        text = read_text(path)
+        line_count = len(text.splitlines())
+        max_lines = max(max_lines, line_count)
+        limit = contract["max_lines"]
+        if not isinstance(limit, int):
+            fail(f"{rel} max_lines contract must be an integer")
+        if line_count > limit:
+            fail(f"{rel} exceeds runtime entry line budget: {line_count} > {limit}")
+        required_text = contract["required_text"]
+        if not isinstance(required_text, list):
+            fail(f"{rel} required_text contract must be a list")
+        assert_contains(path, required_text)
 
     assert_contains(
         ROOT / "agents/openai.yaml",
@@ -598,6 +654,11 @@ def validate_agent_entries() -> None:
     missing = [item for item in REQUIRED_OPENCODE_INSTRUCTIONS if item not in instructions]
     if missing:
         fail("opencode.json missing instructions: " + ", ".join(missing))
+
+    return {
+        "runtime_entry_files": str(len(RUNTIME_ENTRY_CONTRACTS)),
+        "runtime_entry_max_lines": str(max_lines),
+    }
 
 
 def validate_docs_and_tests() -> None:
@@ -654,6 +715,8 @@ def validate_docs_and_tests() -> None:
                 "skill_lines",
                 "reference_files",
                 "alias_contracts",
+                "runtime_entry_files",
+                "runtime_entry_max_lines",
                 "changelog_entries",
                 "changelog_regressions",
                 "mojibake_regressions",
@@ -1328,7 +1391,7 @@ def main() -> int:
     summary.update(validate_reference_navigation())
     validate_skill_frontmatter()
     summary.update(validate_alias_contracts())
-    validate_agent_entries()
+    summary.update(validate_agent_entries())
     validate_docs_and_tests()
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())

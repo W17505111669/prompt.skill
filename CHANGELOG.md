@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Runtime entry contract gate
+
+- What was wrong: runtime entry files for AGENTS, Claude Code, and Cursor were required to exist, but only a few references and Cursor frontmatter were validated.
+- Why it mattered: an entry file could lose same-session execution, capability fallback, prompt-only handling, or self-handoff wording while package validation still passed.
+- What changed: added runtime entry contracts for `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules/prompt-optimizer.mdc`, enforced lightweight line budgets, and documented `runtime_entry_files` plus `runtime_entry_max_lines`.
+- Expected impact: release checks now fail if lightweight cross-agent entry files drift away from the canonical prompt-optimizer protocol.
+- Risks: intentional entry-file wording changes may require updating the contract strings in the same commit.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `runtime_entry_files=3` and `runtime_entry_max_lines=30`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: the gate checks required protocol markers, not full live execution inside every external agent.
+- Next priorities: consider adding a small fixture for opencode instruction-list drift if opencode support changes.
+
 ### Changelog edge-case regression fixtures
 
 - What was wrong: changelog regression fixtures covered common incomplete entries, but not parser edge cases for a file with no change entries or a whitespace-only entry title.
