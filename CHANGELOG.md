@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Validation-date refresh command coverage
+
+- What was wrong: `tests/validation-date-regressions.json` was required by package validation, but the live sample refresh checklist did not require maintainers to run a direct JSON formatting check for that new regression fixture.
+- Why it mattered: the refresh workflow could fully validate live sample files while skipping a newly added fixture file that protects diagnostic date override behavior.
+- What changed: added the validation-date regression JSON formatting command to the live sample refresh checklist, required it in `validate_package.py`, added a target-level missing-command regression, and updated the prompt-quality checklist.
+- Expected impact: refresh evidence now covers every JSON fixture involved in live sample freshness and diagnostic date override validation.
+- Risks: maintainers have one additional command to run during live sample refresh.
+- Verification evidence: `python -m json.tool tests\validation-date-regressions.json` passed; `python -m json.tool tests\live-sample-refresh-checklist.json` passed; `python -m json.tool tests\live-sample-refresh-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=78`, `live_sample_refresh_required_commands=13`, `live_sample_refresh_regression_commands` including `python -m json.tool tests\validation-date-regressions.json`, and `live_sample_refresh_checklist_regressions=30`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=57 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: refresh validation still depends on recorded current-agent samples until stable external-agent live runners are available.
+- Next priorities: continue reducing static external-agent contract blind spots.
+
 ### Diagnostic validation date override
 
 - What was wrong: live sample freshness failures were date-sensitive, but maintainers could only reproduce them by waiting for the real date or editing code/fixtures locally.

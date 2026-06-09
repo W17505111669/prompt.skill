@@ -45,6 +45,7 @@
     "python -m json.tool tests\\portable-live-output-samples.json",
     "python -m json.tool tests\\live-sample-refresh-checklist.json",
     "python -m json.tool tests\\live-sample-refresh-regressions.json",
+    "python -m json.tool tests\\validation-date-regressions.json",
     "python .\\scripts\\validate_package.py",
     "python \"$env:USERPROFILE\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py\" .",
     "python .\\scripts\\run_checks.py",

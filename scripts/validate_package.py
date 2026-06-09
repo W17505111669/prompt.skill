@@ -414,6 +414,7 @@ LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS = {
     r"python -m json.tool tests\portable-live-output-samples.json",
     r"python -m json.tool tests\live-sample-refresh-checklist.json",
     r"python -m json.tool tests\live-sample-refresh-regressions.json",
+    r"python -m json.tool tests\validation-date-regressions.json",
     r"python .\scripts\validate_package.py",
     r'python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .',
     r"python .\scripts\run_checks.py",

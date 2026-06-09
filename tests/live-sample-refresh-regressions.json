@@ -69,6 +69,12 @@
     "expected_error": "required_commands missing 'python -m json.tool tests\\\\live-sample-refresh-regressions.json'"
   },
   {
+    "name": "missing validation date regression JSON command",
+    "mutation": "remove_required_command",
+    "target_command": "python -m json.tool tests\\validation-date-regressions.json",
+    "expected_error": "required_commands missing 'python -m json.tool tests\\\\validation-date-regressions.json'"
+  },
+  {
     "name": "missing skill quick validate command",
     "mutation": "remove_required_command",
     "target_command": "python \"$env:USERPROFILE\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py\" .",
