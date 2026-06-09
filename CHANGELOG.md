@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Public README coverage key consistency
+
+- What was wrong: the public README coverage metric gate used a partial inline string list and did not prove that documented coverage metric names corresponded to keys emitted by the package validation summary.
+- Why it mattered: README files could document stale or misspelled coverage evidence while `validate_package.py` still passed, weakening release evidence for Chinese and cross-agent users.
+- What changed: centralized the required public coverage metric names, expanded the README gate to the full documented metric set, checked that every required public metric exists in the emitted validation summary, and updated the manual prompt-quality checklist.
+- Expected impact: package validation now fails if public docs list a required coverage metric that the validator no longer emits, or if README files omit any required public coverage metric.
+- Risks: this validates documented release evidence consistency, not live behavior inside external Agent runtimes.
+- Verification evidence: `python .\scripts\validate_package.py` passed with `changelog_entries=62`; `PUBLIC_DOC_REQUIRED_COVERAGE_KEYS=58` with `duplicates=0`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 51 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: the public README still intentionally lists a curated subset of summary fields rather than every low-level diagnostic key.
+- Next priorities: continue removing duplicated validation contracts where machine summaries, README text, and manual quality checks can drift.
+
 ### Public startup coverage metric documentation
 
 - What was wrong: public README validation required some external-agent startup coverage metric names, but did not require the startup contract type, false external-agent live-run flag, or capability-term count that distinguish static startup contracts from live runtime traces.

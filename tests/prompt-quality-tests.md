@@ -263,7 +263,7 @@ Expected repository artifact:
 - Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, alias regressions, package manifest regressions, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
-- README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, and do not contain machine-specific absolute paths.
+- README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, only list coverage metrics that exist in the emitted summary, and do not contain machine-specific absolute paths.
 - Mojibake detection covers replacement characters, prior broad CJK mojibake symptoms, and known UTF-8-as-GBK Chinese trigger corruptions through `tests/mojibake-regressions.json`.
 - Mojibake regression fixtures are checked through the same scanner helper used by full-package text health validation.
 - `SKILL.md` and `scripts/validate_package.py` stay ASCII-only for Windows validator portability.

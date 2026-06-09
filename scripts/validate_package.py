@@ -197,6 +197,66 @@ PUBLIC_DOC_FILES = [
     "README.md",
     "README.zh-CN.md",
 ]
+PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
+    "skill_lines",
+    "reference_files",
+    "alias_contracts",
+    "alias_regressions",
+    "agent_compatibility_runtimes",
+    "agent_compatibility_entry_files",
+    "agent_compatibility_startup_entry_files",
+    "agent_compatibility_regressions",
+    "runtime_entry_files",
+    "runtime_entry_max_lines",
+    "runtime_entry_regressions",
+    "external_agent_startup_contracts",
+    "external_agent_startup_contract_type",
+    "external_agent_startup_external_agent_live_run",
+    "external_agent_startup_runtimes",
+    "external_agent_startup_entry_kinds",
+    "external_agent_startup_entry_files",
+    "external_agent_startup_invocation_entry_files",
+    "external_agent_startup_capability_terms",
+    "external_agent_startup_regressions",
+    "opencode_instruction_files",
+    "changelog_entries",
+    "changelog_regressions",
+    "package_manifest_regressions",
+    "invocation_fixtures",
+    "invocation_regressions",
+    "zh_modes",
+    "chinese_forward_cases",
+    "chinese_forward_alias_modes",
+    "chinese_forward_regressions",
+    "chinese_live_samples",
+    "chinese_live_sample_type",
+    "chinese_live_sample_provenance",
+    "chinese_live_sample_external_agent_live_run",
+    "chinese_live_sample_refresh_after_days",
+    "chinese_live_sample_next_refresh_due",
+    "chinese_live_alias_modes",
+    "chinese_live_sample_min_output_cjk_chars",
+    "chinese_live_regressions",
+    "portable_invocation_paths",
+    "portable_invocation_runtimes",
+    "portable_live_samples",
+    "portable_live_sample_type",
+    "portable_live_sample_provenance",
+    "portable_live_sample_external_agent_live_run",
+    "portable_live_sample_refresh_after_days",
+    "portable_live_sample_next_refresh_due",
+    "portable_live_sample_paths",
+    "portable_live_sample_runtimes",
+    "portable_live_sample_startup_runtimes",
+    "portable_live_sample_capability_terms",
+    "portable_live_sample_task_capability_terms",
+    "portable_live_regressions",
+    "live_sample_refresh_checklist_version",
+    "live_sample_refresh_required_commands",
+    "live_sample_refresh_required_evidence",
+    "live_sample_refresh_checklist_regressions",
+    "mojibake_regressions",
+]
 LOCAL_PATH_MARKERS = [
     "C:\\Users\\",
 ]
@@ -1740,7 +1800,11 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
     return {"external_agent_startup_regressions": str(len(regressions))}
 
 
-def validate_docs_and_tests() -> None:
+def validate_docs_and_tests(summary_keys: set[str]) -> None:
+    missing_coverage_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - summary_keys)
+    if missing_coverage_keys:
+        fail("public README coverage metrics missing from validation summary: " + ", ".join(missing_coverage_keys))
+
     required_terms = [
         "Claude Code",
         "Cursor",
@@ -1803,60 +1867,7 @@ def validate_docs_and_tests() -> None:
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
                 "validation coverage:",
-                "skill_lines",
-                "reference_files",
-                "alias_contracts",
-                "alias_regressions",
-                "agent_compatibility_runtimes",
-                "agent_compatibility_entry_files",
-                "agent_compatibility_startup_entry_files",
-                "agent_compatibility_regressions",
-                "runtime_entry_files",
-                "runtime_entry_max_lines",
-                "runtime_entry_regressions",
-                "external_agent_startup_contracts",
-                "external_agent_startup_contract_type",
-                "external_agent_startup_external_agent_live_run",
-                "external_agent_startup_runtimes",
-                "external_agent_startup_entry_kinds",
-                "external_agent_startup_entry_files",
-                "external_agent_startup_invocation_entry_files",
-                "external_agent_startup_capability_terms",
-                "external_agent_startup_regressions",
-                "opencode_instruction_files",
-                "changelog_entries",
-                "changelog_regressions",
-                "package_manifest_regressions",
-                "invocation_regressions",
-                "mojibake_regressions",
-                "chinese_live_samples",
-                "chinese_live_sample_type",
-                "chinese_live_sample_provenance",
-                "chinese_live_sample_external_agent_live_run",
-                "chinese_live_sample_refresh_after_days",
-                "chinese_live_sample_next_refresh_due",
-                "chinese_live_alias_modes",
-                "chinese_live_sample_min_output_cjk_chars",
-                "chinese_forward_regressions",
-                "chinese_live_regressions",
-                "portable_invocation_paths",
-                "portable_invocation_runtimes",
-                "portable_live_samples",
-                "portable_live_sample_type",
-                "portable_live_sample_provenance",
-                "portable_live_sample_external_agent_live_run",
-                "portable_live_sample_refresh_after_days",
-                "portable_live_sample_next_refresh_due",
-                "portable_live_sample_paths",
-                "portable_live_sample_runtimes",
-                "portable_live_sample_startup_runtimes",
-                "portable_live_sample_capability_terms",
-                "portable_live_sample_task_capability_terms",
-                "portable_live_regressions",
-                "live_sample_refresh_checklist_version",
-                "live_sample_refresh_required_commands",
-                "live_sample_refresh_required_evidence",
-                "live_sample_refresh_checklist_regressions",
+                *PUBLIC_DOC_REQUIRED_COVERAGE_KEYS,
             ],
         )
         text = read_text(ROOT / rel)
@@ -3360,7 +3371,6 @@ def main() -> int:
     summary.update(validate_agent_compatibility_regressions())
     summary.update(validate_external_agent_startup_contracts())
     summary.update(validate_external_agent_startup_regressions())
-    validate_docs_and_tests()
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())
     summary.update(validate_package_manifest_regressions())
@@ -3375,6 +3385,7 @@ def main() -> int:
     summary.update(validate_live_sample_refresh_checklist())
     summary.update(validate_live_sample_refresh_regressions())
     summary.update(validate_mojibake_regressions())
+    validate_docs_and_tests(set(summary))
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))
     print("prompt-optimizer package validation passed")
