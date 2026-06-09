@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live provenance freshness metadata
+
+- What was wrong: portable live-output samples only documented current-agent provenance in free-form limitations, with no structured root fields or regression coverage for false external-agent live-run claims or stale refresh metadata.
+- Why it mattered: portable support targets many external agents, so release evidence must make it machine-checkable that recorded samples are current-agent artifacts and not live traces from Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis.
+- What changed: added root-level `sample_provenance`, `external_agent_live_run`, `refresh_after_days`, and `next_refresh_due` fields to `tests/portable-live-output-samples.json`; validated the deterministic refresh due date; added three portable live regressions for wrong provenance, false external-agent live claims, and refresh-due drift; documented the new coverage fields.
+- Expected impact: package validation now fails if portable live samples lose structured provenance, claim external-agent live execution, or drift from the declared refresh cadence.
+- Risks: the refresh check is deterministic metadata validation and still does not execute samples inside every target runtime.
+- Verification evidence: passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python -m json.tool tests\portable-live-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=50`, `portable_live_sample_provenance=manual-current-agent-recorded-output`, `portable_live_sample_external_agent_live_run=false`, `portable_live_sample_refresh_after_days=90`, `portable_live_sample_next_refresh_due=2026-09-07`, and `portable_live_regressions=8`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=46` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=50 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed ASCII checks for `SKILL.md` and validation scripts; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: there is still no stable non-interactive harness for true external-agent live traces.
+- Next priorities: continue reducing positive-only validation paths, especially around live sample refresh workflows and external-agent startup traces.
+
 ### Chinese live alias regression fixture
 
 - What was wrong: the new Chinese live alias-mode coverage gate required all `$po` and `$opt` mode combinations, but its negative regression suite did not prove that alias-prefix drift would fail on the alias-mode gate itself.

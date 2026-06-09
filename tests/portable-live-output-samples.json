@@ -2,6 +2,10 @@
   "sample_version": 1,
   "sampled_at": "2026-06-09",
   "sample_type": "manual-current-agent-portable-output-sample",
+  "sample_provenance": "manual-current-agent-recorded-output",
+  "external_agent_live_run": false,
+  "refresh_after_days": 90,
+  "next_refresh_due": "2026-09-07",
   "minimum_score": 4,
   "required_dimensions": [
     "sample_structure",

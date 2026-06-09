@@ -7,6 +7,7 @@ import copy
 import json
 import re
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -390,6 +391,8 @@ PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable prompt-only cross-agent",
 }
 PORTABLE_LIVE_SAMPLE_TYPE = "manual-current-agent-portable-output-sample"
+PORTABLE_LIVE_SAMPLE_PROVENANCE = "manual-current-agent-recorded-output"
+PORTABLE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS = 120
 REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS = {
     "balanced:execute",
     "balanced:prompt-only",
@@ -419,6 +422,10 @@ PORTABLE_LIVE_SAMPLE_ROOT_KEYS = {
     "sample_version",
     "sampled_at",
     "sample_type",
+    "sample_provenance",
+    "external_agent_live_run",
+    "refresh_after_days",
+    "next_refresh_due",
     "minimum_score",
     "required_dimensions",
     "cases",
@@ -456,8 +463,11 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "append_forbidden_output_term",
     "clear_task_capability_terms",
     "add_unknown_task_capability_term",
+    "claim_external_agent_live_run",
+    "delay_next_refresh_due",
     "remove_artifact_creation_from_output",
     "remove_external_agent_limitation",
+    "wrong_sample_provenance",
 }
 REQUIRED_PORTABLE_CAPABILITY_TERMS = [
     "available tools",
@@ -614,6 +624,15 @@ def format_execution_values(values: set[bool]) -> str:
 def format_mode_path(mode: str, expects_execution: bool) -> str:
     execution_label = "execute" if expects_execution else "prompt-only"
     return f"{mode}:{execution_label}"
+
+
+def parse_iso_date(value: object, label: str) -> date:
+    if not isinstance(value, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is None:
+        raise ValueError(f"{label} must use YYYY-MM-DD")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as error:
+        raise ValueError(f"{label} must use YYYY-MM-DD") from error
 
 
 def infer_mode(invocation: str) -> str:
@@ -1148,6 +1167,10 @@ def validate_docs_and_tests() -> None:
                 "portable_invocation_runtimes",
                 "portable_live_samples",
                 "portable_live_sample_type",
+                "portable_live_sample_provenance",
+                "portable_live_sample_external_agent_live_run",
+                "portable_live_sample_refresh_after_days",
+                "portable_live_sample_next_refresh_due",
                 "portable_live_sample_paths",
                 "portable_live_sample_runtimes",
                 "portable_live_sample_capability_terms",
@@ -1899,14 +1922,31 @@ def check_portable_live_output_samples_data(
     check_object_keys(label, data, PORTABLE_LIVE_SAMPLE_ROOT_KEYS)
     if data.get("sample_version") != 1:
         raise ValueError("portable live output samples sample_version must be 1")
-    sampled_at = data.get("sampled_at")
-    if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
-        raise ValueError("portable live output samples sampled_at must use YYYY-MM-DD")
+    sampled_on = parse_iso_date(data.get("sampled_at"), "portable live output samples sampled_at")
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
         raise ValueError("portable live output samples sample_type must be a non-empty string")
     if sample_type != PORTABLE_LIVE_SAMPLE_TYPE:
         raise ValueError(f"portable live output samples sample_type must be {PORTABLE_LIVE_SAMPLE_TYPE!r}")
+    sample_provenance = data.get("sample_provenance")
+    if sample_provenance != PORTABLE_LIVE_SAMPLE_PROVENANCE:
+        raise ValueError(f"portable live output samples sample_provenance must be {PORTABLE_LIVE_SAMPLE_PROVENANCE!r}")
+    external_agent_live_run = data.get("external_agent_live_run")
+    if external_agent_live_run is not False:
+        raise ValueError("portable live output samples external_agent_live_run must be false")
+    refresh_after_days = data.get("refresh_after_days")
+    if (
+        not isinstance(refresh_after_days, int)
+        or not 1 <= refresh_after_days <= PORTABLE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS
+    ):
+        raise ValueError(
+            "portable live output samples refresh_after_days must be an integer from 1 to "
+            f"{PORTABLE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS}"
+        )
+    next_refresh_due = parse_iso_date(data.get("next_refresh_due"), "portable live output samples next_refresh_due")
+    expected_next_refresh_due = sampled_on + timedelta(days=refresh_after_days)
+    if next_refresh_due != expected_next_refresh_due:
+        raise ValueError("portable live output samples next_refresh_due must equal sampled_at plus refresh_after_days")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         raise ValueError("portable live output samples minimum_score must be an integer from 1 to 5")
@@ -2058,6 +2098,10 @@ def check_portable_live_output_samples_data(
     return {
         "portable_live_samples": str(len(cases)),
         "portable_live_sample_type": str(sample_type),
+        "portable_live_sample_provenance": str(sample_provenance),
+        "portable_live_sample_external_agent_live_run": str(external_agent_live_run).lower(),
+        "portable_live_sample_refresh_after_days": str(refresh_after_days),
+        "portable_live_sample_next_refresh_due": next_refresh_due.isoformat(),
         "portable_live_sample_fixtures": format_set(seen_cases),
         "portable_live_sample_paths": format_set(seen_paths),
         "portable_live_sample_runtimes": format_set(seen_runtimes),
@@ -2086,6 +2130,16 @@ def find_portable_live_case(data: dict[str, object], fixture_name: str) -> dict[
 
 
 def apply_portable_live_regression_mutation(data: dict[str, object], fixture_name: str, mutation: str) -> None:
+    if mutation == "claim_external_agent_live_run":
+        data["external_agent_live_run"] = True
+        return
+    if mutation == "delay_next_refresh_due":
+        data["next_refresh_due"] = "2026-12-31"
+        return
+    if mutation == "wrong_sample_provenance":
+        data["sample_provenance"] = "external-agent-live-run"
+        return
+
     case = find_portable_live_case(data, fixture_name)
     if mutation == "append_forbidden_output_term":
         case["sample_output"] = str(case.get("sample_output", "")) + "\napply_patch"

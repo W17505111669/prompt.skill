@@ -313,6 +313,7 @@ Expected repository artifact:
 - `tests/portable-live-output-samples.json` exists.
 - `tests/portable-live-regressions.json` exists.
 - The sample file declares `sample_type` as `manual-current-agent-portable-output-sample`.
+- The sample file declares `sample_provenance` as `manual-current-agent-recorded-output`, `external_agent_live_run` as false, and a deterministic `next_refresh_due` derived from `sampled_at` plus `refresh_after_days`.
 - The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - The sample file covers balanced execution, compact execution, full execution, and prompt-only portable paths.
 - At least one portable sample covers artifact creation and screenshot or visual QA capability fallback.
@@ -323,8 +324,8 @@ Expected repository artifact:
 - The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Portable live regression fixtures prove validation rejects missing task capability coverage, unexpected task capability terms, missing task terms in output, missing external-agent provenance limitations, and product-specific implementation terms.
-- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, and `portable_live_regressions` in the deterministic coverage summary.
+- Portable live regression fixtures prove validation rejects missing task capability coverage, unexpected task capability terms, missing task terms in output, missing external-agent provenance limitations, product-specific implementation terms, wrong structured provenance, false external-agent live-run claims, and refresh-due drift.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_provenance`, `portable_live_sample_external_agent_live_run`, `portable_live_sample_refresh_after_days`, `portable_live_sample_next_refresh_due`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, and `portable_live_regressions` in the deterministic coverage summary.
 
 ## Test 19: Changelog Entries
 
@@ -367,8 +368,8 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
 - Drops `$po` or `$opt` Chinese live alias-mode coverage.
-- Mislabels current-agent sample provenance as external-agent live execution.
+- Mislabels current-agent sample provenance as external-agent live execution or removes structured freshness metadata.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.
-- Drops portable live regression fixtures for task capability coverage, provenance limitations, or product-specific implementation terms.
+- Drops portable live regression fixtures for task capability coverage, provenance limitations, structured provenance, refresh metadata, or product-specific implementation terms.
 - Drops portable balanced, compact, full, or prompt-only path coverage.

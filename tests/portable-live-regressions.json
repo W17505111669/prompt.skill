@@ -28,5 +28,23 @@
     "fixture": "portable frontend visual QA execution",
     "mutation": "append_forbidden_output_term",
     "expected_error": "output contains forbidden term 'apply_patch'"
+  },
+  {
+    "name": "wrong sample provenance",
+    "fixture": "portable cross-agent execution",
+    "mutation": "wrong_sample_provenance",
+    "expected_error": "sample_provenance must be 'manual-current-agent-recorded-output'"
+  },
+  {
+    "name": "external-agent live claim",
+    "fixture": "portable cross-agent execution",
+    "mutation": "claim_external_agent_live_run",
+    "expected_error": "external_agent_live_run must be false"
+  },
+  {
+    "name": "refresh due drift",
+    "fixture": "portable cross-agent execution",
+    "mutation": "delay_next_refresh_due",
+    "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
   }
 ]
