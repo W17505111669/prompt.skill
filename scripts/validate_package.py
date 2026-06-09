@@ -178,6 +178,10 @@ AGENT_COMPATIBILITY_REGRESSION_KEYS = {
     "mutation",
     "expected_error",
 }
+AGENT_COMPATIBILITY_REGRESSION_OPTIONAL_KEYS = {
+    "target_entry_file",
+    "target_runtime",
+}
 AGENT_COMPATIBILITY_REGRESSION_MUTATIONS = {
     "add_startup_entry_file",
     "remove_entry_file",
@@ -206,6 +210,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "agent_compatibility_runtimes",
     "agent_compatibility_entry_files",
     "agent_compatibility_startup_entry_files",
+    "agent_compatibility_regression_runtimes",
+    "agent_compatibility_regression_entry_files",
     "agent_compatibility_regressions",
     "runtime_entry_files",
     "runtime_entry_max_lines",
@@ -1470,8 +1476,9 @@ def validate_agent_compatibility_reference() -> dict[str, str]:
 def apply_agent_compatibility_regression_mutation(
     text: str,
     startup_contracts_data: dict[str, object],
-    mutation: str,
+    regression: dict[str, object],
 ) -> tuple[str, dict[str, object]]:
+    mutation = regression.get("mutation")
     if mutation == "add_startup_entry_file":
         contract = find_external_agent_startup_contract(startup_contracts_data, "opencode")
         entry_files = contract.get("entry_files")
@@ -1484,13 +1491,23 @@ def apply_agent_compatibility_regression_mutation(
         contract["startup_invocation"] = startup_invocation + " Also load tests/prompt-quality-tests.md."
         return text, startup_contracts_data
     if mutation == "remove_entry_file":
-        return text.replace("CLAUDE.md", "CLAUDE-entry.md"), startup_contracts_data
+        target_entry_file = regression.get("target_entry_file")
+        if not isinstance(target_entry_file, str) or target_entry_file not in AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES:
+            raise ValueError("remove_entry_file regression must include a known target_entry_file")
+        if target_entry_file not in text:
+            raise ValueError(f"remove_entry_file target {target_entry_file!r} is absent from baseline")
+        return text.replace(target_entry_file, "REMOVED_ENTRY_FILE"), startup_contracts_data
     if mutation == "remove_portable_fallback":
         return text.replace("If a capability is unavailable", "If something cannot be done"), startup_contracts_data
     if mutation == "remove_prompt_only_rule":
         return text.replace("prompt-only mode", "prompt transfer mode"), startup_contracts_data
     if mutation == "remove_runtime":
-        return text.replace("Mavis", "MVS"), startup_contracts_data
+        target_runtime = regression.get("target_runtime")
+        if not isinstance(target_runtime, str) or target_runtime not in PORTABLE_TARGET_RUNTIMES:
+            raise ValueError("remove_runtime regression must include a known target_runtime")
+        if target_runtime not in text:
+            raise ValueError(f"remove_runtime target {target_runtime!r} is absent from baseline")
+        return text.replace(target_runtime, "REMOVED_RUNTIME"), startup_contracts_data
     if mutation == "remove_same_session":
         return text.replace("same session", "current chat"), startup_contracts_data
     raise ValueError(f"unknown agent compatibility regression mutation: {mutation}")
@@ -1507,6 +1524,8 @@ def validate_agent_compatibility_regressions() -> dict[str, str]:
 
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_runtime_targets: set[str] = set()
+    seen_entry_file_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"agent compatibility regression {index} must be an object")
@@ -1514,6 +1533,7 @@ def validate_agent_compatibility_regressions() -> dict[str, str]:
             f"agent compatibility regression {index}",
             regression,
             AGENT_COMPATIBILITY_REGRESSION_KEYS,
+            AGENT_COMPATIBILITY_REGRESSION_OPTIONAL_KEYS,
         )
         name = regression.get("name")
         mutation = regression.get("mutation")
@@ -1526,13 +1546,27 @@ def validate_agent_compatibility_regressions() -> dict[str, str]:
             fail(f"agent compatibility regression {name!r} must reference a known mutation")
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"agent compatibility regression {name!r} must include a non-empty expected_error")
+        target_runtime = regression.get("target_runtime")
+        target_entry_file = regression.get("target_entry_file")
+        if mutation == "remove_runtime":
+            if not isinstance(target_runtime, str) or target_runtime not in PORTABLE_TARGET_RUNTIMES:
+                fail(f"agent compatibility regression {name!r} must include a known target_runtime")
+            if target_entry_file is not None:
+                fail(f"agent compatibility regression {name!r} must not include target_entry_file")
+        elif mutation == "remove_entry_file":
+            if not isinstance(target_entry_file, str) or target_entry_file not in AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES:
+                fail(f"agent compatibility regression {name!r} must include a known target_entry_file")
+            if target_runtime is not None:
+                fail(f"agent compatibility regression {name!r} must not include target_runtime")
+        elif target_runtime is not None or target_entry_file is not None:
+            fail(f"agent compatibility regression {name!r} includes target fields for non-targeted mutation")
 
         mutated_startup_contracts_data = copy.deepcopy(base_startup_contracts_data)
         try:
             mutated_text, mutated_startup_contracts_data = apply_agent_compatibility_regression_mutation(
                 base_text,
                 mutated_startup_contracts_data,
-                mutation,
+                regression,
             )
             check_agent_compatibility_reference_data(mutated_text, mutated_startup_contracts_data)
         except ValueError as error:
@@ -1544,14 +1578,28 @@ def validate_agent_compatibility_regressions() -> dict[str, str]:
                 )
         else:
             fail(f"agent compatibility regression {name!r} should fail validation")
+        if mutation == "remove_runtime" and isinstance(target_runtime, str):
+            seen_runtime_targets.add(target_runtime)
+        if mutation == "remove_entry_file" and isinstance(target_entry_file, str):
+            seen_entry_file_targets.add(target_entry_file)
         seen_names.add(name)
         seen_mutations.add(mutation)
 
     missing_mutations = sorted(AGENT_COMPATIBILITY_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("agent compatibility regressions missing mutations: " + ", ".join(missing_mutations))
+    missing_runtime_targets = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtime_targets)
+    if missing_runtime_targets:
+        fail("agent compatibility regressions missing runtime targets: " + ", ".join(missing_runtime_targets))
+    missing_entry_file_targets = sorted(AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES - seen_entry_file_targets)
+    if missing_entry_file_targets:
+        fail("agent compatibility regressions missing entry file targets: " + ", ".join(missing_entry_file_targets))
 
-    return {"agent_compatibility_regressions": str(len(regressions))}
+    return {
+        "agent_compatibility_regression_runtimes": format_set(seen_runtime_targets),
+        "agent_compatibility_regression_entry_files": format_set(seen_entry_file_targets),
+        "agent_compatibility_regressions": str(len(regressions)),
+    }
 
 
 def required_startup_entry_files(runtime: str) -> set[str]:

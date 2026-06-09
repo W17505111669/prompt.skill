@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Agent compatibility regression target coverage
+
+- What was wrong: agent compatibility regression fixtures covered mutation types, but only had one runtime removal sample and one entry-file removal sample; most target runtimes and entry files could lose compatibility-reference coverage while the regression suite still passed.
+- Why it mattered: the skill is explicitly portable across Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis, so every documented runtime and entry target needs direct negative evidence against drift.
+- What changed: made agent compatibility regressions target-aware with `target_runtime` and `target_entry_file`, added runtime-removal fixtures for all 10 supported runtimes, added entry-file-removal fixtures for all 6 compatibility entry files, required both target sets to be fully covered, emitted `agent_compatibility_regression_runtimes` and `agent_compatibility_regression_entry_files`, and documented the new coverage fields in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if any supported runtime or compatibility entry file lacks a dedicated negative regression sample.
+- Risks: this strengthens static cross-agent documentation and fixture coverage; it still does not prove live startup or execution inside each external Agent runtime.
+- Verification evidence: `python -m json.tool tests\agent-compatibility-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=68`, `agent_compatibility_regressions=20`, `agent_compatibility_regression_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`, `agent_compatibility_regression_entry_files=.cursor/rules/prompt-optimizer.mdc,AGENTS.md,CLAUDE.md,SKILL.md,opencode.json,references/agent-compatibility.md`, and `public_doc_coverage_keys=64`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: portable cross-agent behavior remains validated through static contracts and current-agent recorded samples, not live traces from every external runtime.
+- Next priorities: continue applying target-level coverage gates to remaining regression surfaces, especially portable live sample fixture coverage.
+
 ### Runtime entry regression target coverage
 
 - What was wrong: runtime entry regression fixtures covered mutation types, but did not require every runtime entry target to have a negative sample; standalone `$po` and `$opt` OpenAI metadata could drift while runtime-entry regression coverage still passed.

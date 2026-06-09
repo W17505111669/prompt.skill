@@ -1,13 +1,99 @@
 [
   {
-    "name": "missing target runtime",
+    "name": "missing Claude Code target runtime",
     "mutation": "remove_runtime",
+    "target_runtime": "Claude Code",
+    "expected_error": "agent compatibility reference missing target runtimes: Claude Code"
+  },
+  {
+    "name": "missing Cursor target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "Cursor",
+    "expected_error": "agent compatibility reference missing target runtimes: Cursor"
+  },
+  {
+    "name": "missing Antigravity target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "Antigravity",
+    "expected_error": "agent compatibility reference missing target runtimes: Antigravity"
+  },
+  {
+    "name": "missing TraeCN target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "TraeCN",
+    "expected_error": "agent compatibility reference missing target runtimes: TraeCN"
+  },
+  {
+    "name": "missing opencode target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "opencode",
+    "expected_error": "agent compatibility reference missing target runtimes: opencode"
+  },
+  {
+    "name": "missing openclaw target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "openclaw",
+    "expected_error": "agent compatibility reference missing target runtimes: openclaw"
+  },
+  {
+    "name": "missing qclaw target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "qclaw",
+    "expected_error": "agent compatibility reference missing target runtimes: qclaw"
+  },
+  {
+    "name": "missing workbuddy target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "workbuddy",
+    "expected_error": "agent compatibility reference missing target runtimes: workbuddy"
+  },
+  {
+    "name": "missing codebuddy target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "codebuddy",
+    "expected_error": "agent compatibility reference missing target runtimes: codebuddy"
+  },
+  {
+    "name": "missing Mavis target runtime",
+    "mutation": "remove_runtime",
+    "target_runtime": "Mavis",
     "expected_error": "agent compatibility reference missing target runtimes: Mavis"
   },
   {
-    "name": "missing entry file",
+    "name": "missing Cursor rule entry file",
     "mutation": "remove_entry_file",
+    "target_entry_file": ".cursor/rules/prompt-optimizer.mdc",
+    "expected_error": "agent compatibility reference missing entry files: .cursor/rules/prompt-optimizer.mdc"
+  },
+  {
+    "name": "missing AGENTS entry file",
+    "mutation": "remove_entry_file",
+    "target_entry_file": "AGENTS.md",
+    "expected_error": "agent compatibility reference missing entry files: AGENTS.md"
+  },
+  {
+    "name": "missing CLAUDE entry file",
+    "mutation": "remove_entry_file",
+    "target_entry_file": "CLAUDE.md",
     "expected_error": "agent compatibility reference missing entry files: CLAUDE.md"
+  },
+  {
+    "name": "missing SKILL entry file",
+    "mutation": "remove_entry_file",
+    "target_entry_file": "SKILL.md",
+    "expected_error": "agent compatibility reference missing entry files: SKILL.md"
+  },
+  {
+    "name": "missing opencode config entry file",
+    "mutation": "remove_entry_file",
+    "target_entry_file": "opencode.json",
+    "expected_error": "agent compatibility reference missing entry files: opencode.json"
+  },
+  {
+    "name": "missing compatibility reference entry file",
+    "mutation": "remove_entry_file",
+    "target_entry_file": "references/agent-compatibility.md",
+    "expected_error": "agent compatibility reference missing entry files: references/agent-compatibility.md"
   },
   {
     "name": "missing same-session language",
