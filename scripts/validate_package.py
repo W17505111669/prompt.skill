@@ -232,6 +232,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "changelog_regressions",
     "package_manifest_regressions",
     "invocation_fixtures",
+    "invocation_regression_fixtures",
+    "invocation_regression_mutations",
     "invocation_regressions",
     "zh_modes",
     "chinese_forward_cases",
@@ -2350,7 +2352,10 @@ def validate_invocation_regressions() -> dict[str, str]:
         fail("tests/invocation-regressions.json must contain a non-empty list")
 
     base_names = {fixture.get("name") for fixture in base_data if isinstance(fixture, dict)}
+    base_fixture_names = {name for name in base_names if isinstance(name, str)}
     seen_names: set[str] = set()
+    seen_fixtures: set[str] = set()
+    seen_mutations: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"invocation regression {index} must be an object")
@@ -2363,7 +2368,7 @@ def validate_invocation_regressions() -> dict[str, str]:
             fail(f"invocation regression {index} must include a non-empty name")
         if name in seen_names:
             fail(f"duplicate invocation regression name: {name!r}")
-        if not isinstance(fixture, str) or fixture not in base_names:
+        if not isinstance(fixture, str) or fixture not in base_fixture_names:
             fail(f"invocation regression {name!r} must reference a known invocation fixture")
         if not isinstance(mutation, str) or mutation not in INVOCATION_REGRESSION_MUTATIONS:
             fail(f"invocation regression {name!r} must reference a known mutation")
@@ -2384,8 +2389,21 @@ def validate_invocation_regressions() -> dict[str, str]:
         else:
             fail(f"invocation regression {name!r} should fail validation")
         seen_names.add(name)
+        seen_fixtures.add(fixture)
+        seen_mutations.add(mutation)
 
-    return {"invocation_regressions": str(len(regressions))}
+    missing_fixtures = sorted(base_fixture_names - seen_fixtures)
+    if missing_fixtures:
+        fail("invocation regressions missing fixtures: " + ", ".join(missing_fixtures))
+    missing_mutations = sorted(INVOCATION_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("invocation regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {
+        "invocation_regression_fixtures": format_set(seen_fixtures),
+        "invocation_regression_mutations": format_set(seen_mutations),
+        "invocation_regressions": str(len(regressions)),
+    }
 
 
 def check_chinese_forward_evaluations_data(

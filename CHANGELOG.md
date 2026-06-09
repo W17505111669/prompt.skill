@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Invocation regression fixture coverage
+
+- What was wrong: invocation regression fixtures covered the known mutation types, but only a few invocation fixtures had direct negative samples; many `$prompt-optimizer`, `$po`, `$opt`, Chinese, and portable invocation paths could drift while regression coverage still passed.
+- Why it mattered: invocation fixtures define the user's real call surfaces, so every documented call pattern needs direct negative evidence that schema and inference validation still catches drift.
+- What changed: required invocation regressions to cover every invocation fixture and every invocation mutation type, emitted `invocation_regression_fixtures` and `invocation_regression_mutations`, added unexpected-key regressions for missing invocation fixtures, and documented the new coverage fields in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if a new invocation fixture is added without a regression sample or if any invocation mutation type loses regression coverage.
+- Risks: this strengthens fixture-level static validation, not live execution in every external Agent runtime.
+- Verification evidence: `python -m json.tool tests\invocation-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=70`, `invocation_regressions=20`, `invocation_regression_mutations=add_unexpected_key,duplicate_name,malformed_required_terms,mismatch_expected_mode,mismatch_expects_execution,remove_portable_runtime,remove_required_key`, `invocation_regression_fixtures=chinese compact alias execution,chinese full alias execution,chinese native prompt only,chinese opt compact alias execution,chinese opt prompt-only alias,chinese po full alias execution,chinese po prompt-only alias,default balanced execution,full mode execution,opt alias prompt only,portable compact cross-agent execution,portable cross-agent execution,portable frontend visual QA execution,portable full cross-agent execution,portable prompt-only cross-agent,short alias compact execution`, and `public_doc_coverage_keys=67`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: invocation fixtures still validate declared prompt patterns and inference rules, not live invocation behavior across every external Agent product.
+- Next priorities: inspect Chinese forward and live regression coverage for remaining target-level gaps.
+
 ### Portable live regression fixture coverage
 
 - What was wrong: portable live regression fixtures covered every mutation type, but case-level negative samples only exercised a subset of portable output fixtures; compact, full, prompt-only, or balanced samples could lose sample-specific regression protection while aggregate mutation coverage still passed.

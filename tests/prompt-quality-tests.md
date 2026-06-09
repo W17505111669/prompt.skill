@@ -292,8 +292,8 @@ Expected repository artifact:
 - The portable fixtures cover balanced execution, compact execution, full execution, and prompt-only cross-agent paths.
 - Each portable fixture covers Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
-- Invocation regression fixtures prove validation rejects duplicate fixture names, expected-mode inference drift, execution inference drift, malformed `required_terms`, missing portable runtimes, missing required keys, and unexpected keys.
-- Package validation prints `invocation_regressions` in the deterministic coverage summary.
+- Invocation regression fixtures prove validation rejects duplicate fixture names, expected-mode inference drift, execution inference drift, malformed `required_terms`, missing portable runtimes, missing required keys, unexpected keys, missing mutation coverage, and missing fixture coverage for every invocation sample.
+- Package validation prints `invocation_regression_fixtures`, `invocation_regression_mutations`, and `invocation_regressions` in the deterministic coverage summary.
 
 ## Test 17: Chinese Forward Evaluation Records
 

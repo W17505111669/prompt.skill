@@ -40,5 +40,83 @@
     "fixture": "default balanced execution",
     "mutation": "add_unexpected_key",
     "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "short alias compact unexpected fixture key",
+    "fixture": "short alias compact execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese compact alias unexpected fixture key",
+    "fixture": "chinese compact alias execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese po prompt-only unexpected fixture key",
+    "fixture": "chinese po prompt-only alias",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese po full unexpected fixture key",
+    "fixture": "chinese po full alias execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese native prompt-only unexpected fixture key",
+    "fixture": "chinese native prompt only",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese opt compact unexpected fixture key",
+    "fixture": "chinese opt compact alias execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese opt prompt-only unexpected fixture key",
+    "fixture": "chinese opt prompt-only alias",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "chinese full unexpected fixture key",
+    "fixture": "chinese full alias execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "full mode unexpected fixture key",
+    "fixture": "full mode execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "portable compact unexpected fixture key",
+    "fixture": "portable compact cross-agent execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "portable full unexpected fixture key",
+    "fixture": "portable full cross-agent execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "portable prompt-only unexpected fixture key",
+    "fixture": "portable prompt-only cross-agent",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  },
+  {
+    "name": "portable frontend visual QA unexpected fixture key",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
   }
 ]
