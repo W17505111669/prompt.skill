@@ -46,5 +46,23 @@
     "fixture": "chinese compact alias execution",
     "mutation": "strip_alias_prefix",
     "expected_error": "missing chinese live output sample alias mode coverage: $po:compact"
+  },
+  {
+    "name": "wrong sample provenance",
+    "fixture": "chinese compact alias execution",
+    "mutation": "wrong_sample_provenance",
+    "expected_error": "sample_provenance must be 'manual-current-agent-recorded-output'"
+  },
+  {
+    "name": "external-agent live claim",
+    "fixture": "chinese compact alias execution",
+    "mutation": "claim_external_agent_live_run",
+    "expected_error": "external_agent_live_run must be false"
+  },
+  {
+    "name": "refresh due drift",
+    "fixture": "chinese compact alias execution",
+    "mutation": "delay_next_refresh_due",
+    "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
   }
 ]

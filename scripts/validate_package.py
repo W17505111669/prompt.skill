@@ -338,6 +338,8 @@ REQUIRED_CHINESE_LIVE_ALIAS_MODES = {
     "$opt:full",
 }
 CHINESE_LIVE_SAMPLE_TYPE = "manual-current-agent-output-sample"
+CHINESE_LIVE_SAMPLE_PROVENANCE = "manual-current-agent-recorded-output"
+CHINESE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS = 120
 CHINESE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",
     "chinese_naturalness",
@@ -351,6 +353,10 @@ CHINESE_LIVE_SAMPLE_ROOT_KEYS = {
     "sample_version",
     "sampled_at",
     "sample_type",
+    "sample_provenance",
+    "external_agent_live_run",
+    "refresh_after_days",
+    "next_refresh_due",
     "minimum_score",
     "required_dimensions",
     "cases",
@@ -375,12 +381,15 @@ CHINESE_LIVE_REGRESSION_KEYS = {
 }
 CHINESE_LIVE_REGRESSION_MUTATIONS = {
     "append_forbidden_heading",
+    "claim_external_agent_live_run",
+    "delay_next_refresh_due",
     "duplicate_fixture",
     "lower_quality_score",
     "mismatch_fixture_input",
     "remove_required_case",
     "replace_output_with_english",
     "strip_alias_prefix",
+    "wrong_sample_provenance",
     "wrong_sample_type",
 }
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
@@ -1159,6 +1168,10 @@ def validate_docs_and_tests() -> None:
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_type",
+                "chinese_live_sample_provenance",
+                "chinese_live_sample_external_agent_live_run",
+                "chinese_live_sample_refresh_after_days",
+                "chinese_live_sample_next_refresh_due",
                 "chinese_live_alias_modes",
                 "chinese_live_sample_min_output_cjk_chars",
                 "chinese_forward_regressions",
@@ -1659,14 +1672,31 @@ def check_chinese_live_output_samples_data(
     check_object_keys(label, data, CHINESE_LIVE_SAMPLE_ROOT_KEYS)
     if data.get("sample_version") != 1:
         raise ValueError("chinese live output samples sample_version must be 1")
-    sampled_at = data.get("sampled_at")
-    if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
-        raise ValueError("chinese live output samples sampled_at must use YYYY-MM-DD")
+    sampled_on = parse_iso_date(data.get("sampled_at"), "chinese live output samples sampled_at")
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
         raise ValueError("chinese live output samples sample_type must be a non-empty string")
     if sample_type != CHINESE_LIVE_SAMPLE_TYPE:
         raise ValueError(f"chinese live output samples sample_type must be {CHINESE_LIVE_SAMPLE_TYPE!r}")
+    sample_provenance = data.get("sample_provenance")
+    if sample_provenance != CHINESE_LIVE_SAMPLE_PROVENANCE:
+        raise ValueError(f"chinese live output samples sample_provenance must be {CHINESE_LIVE_SAMPLE_PROVENANCE!r}")
+    external_agent_live_run = data.get("external_agent_live_run")
+    if external_agent_live_run is not False:
+        raise ValueError("chinese live output samples external_agent_live_run must be false")
+    refresh_after_days = data.get("refresh_after_days")
+    if (
+        not isinstance(refresh_after_days, int)
+        or not 1 <= refresh_after_days <= CHINESE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS
+    ):
+        raise ValueError(
+            "chinese live output samples refresh_after_days must be an integer from 1 to "
+            f"{CHINESE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS}"
+        )
+    next_refresh_due = parse_iso_date(data.get("next_refresh_due"), "chinese live output samples next_refresh_due")
+    expected_next_refresh_due = sampled_on + timedelta(days=refresh_after_days)
+    if next_refresh_due != expected_next_refresh_due:
+        raise ValueError("chinese live output samples next_refresh_due must equal sampled_at plus refresh_after_days")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         raise ValueError("chinese live output samples minimum_score must be an integer from 1 to 5")
@@ -1780,6 +1810,10 @@ def check_chinese_live_output_samples_data(
     return {
         "chinese_live_samples": str(len(cases)),
         "chinese_live_sample_type": str(sample_type),
+        "chinese_live_sample_provenance": str(sample_provenance),
+        "chinese_live_sample_external_agent_live_run": str(external_agent_live_run).lower(),
+        "chinese_live_sample_refresh_after_days": str(refresh_after_days),
+        "chinese_live_sample_next_refresh_due": next_refresh_due.isoformat(),
         "chinese_live_sample_fixtures": format_set(seen_cases),
         "chinese_live_alias_modes": format_set(seen_alias_modes),
         "chinese_live_sample_modes": format_set(seen_modes),
@@ -1814,6 +1848,15 @@ def apply_chinese_live_regression_mutation(
     fixture_name: str,
     mutation: str,
 ) -> None:
+    if mutation == "claim_external_agent_live_run":
+        data["external_agent_live_run"] = True
+        return
+    if mutation == "delay_next_refresh_due":
+        data["next_refresh_due"] = "2026-12-31"
+        return
+    if mutation == "wrong_sample_provenance":
+        data["sample_provenance"] = "external-agent-live-run"
+        return
     if mutation == "wrong_sample_type":
         data["sample_type"] = "manual-current-agent-output"
         return

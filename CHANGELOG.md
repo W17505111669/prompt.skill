@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live provenance freshness metadata
+
+- What was wrong: Chinese live-output samples had representative current-agent outputs and alias-mode coverage, but no structured provenance or refresh metadata proving they were recorded current-agent artifacts rather than external-agent live traces.
+- Why it mattered: the skill is aimed at Chinese users and `$po` / `$opt` are the fastest Chinese invocation paths, so this evidence needs the same machine-checkable provenance and freshness contract as portable live samples.
+- What changed: added root-level `sample_provenance`, `external_agent_live_run`, `refresh_after_days`, and `next_refresh_due` fields to `tests/chinese-live-output-samples.json`; validated the deterministic refresh due date; added three Chinese live regressions for wrong provenance, false external-agent live claims, and refresh-due drift; documented the new coverage fields.
+- Expected impact: package validation now fails if Chinese live samples lose structured provenance, claim external-agent live execution, or drift from the declared refresh cadence.
+- Risks: the refresh check is deterministic metadata validation and still does not execute fresh Chinese prompts inside every target runtime.
+- Verification evidence: passed `python -m json.tool tests\chinese-live-output-samples.json`; passed `python -m json.tool tests\chinese-live-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=51`, `chinese_live_sample_provenance=manual-current-agent-recorded-output`, `chinese_live_sample_external_agent_live_run=false`, `chinese_live_sample_refresh_after_days=90`, `chinese_live_sample_next_refresh_due=2026-09-07`, and `chinese_live_regressions=11`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=46` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=50 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed ASCII checks for `SKILL.md` and validation scripts; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: Chinese live samples are still recorded artifacts, not automated live runs across Codex, Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis.
+- Next priorities: add a reusable live-sample refresh checklist or external-agent startup trace fixtures if a stable non-interactive harness becomes available.
+
 ### Portable live provenance freshness metadata
 
 - What was wrong: portable live-output samples only documented current-agent provenance in free-form limitations, with no structured root fields or regression coverage for false external-agent live-run claims or stale refresh metadata.
