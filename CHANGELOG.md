@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External agent startup invocation entry coverage
+
+- What was wrong: startup contracts listed required entry files, but validation did not prove that the startup invocation text actually told the target runtime to load every declared entry file.
+- Why it mattered: a contract could keep `opencode.json`, `AGENTS.md`, `CLAUDE.md`, Cursor rules, or `references/agent-compatibility.md` in `entry_files` while the human-facing startup text stopped mentioning them.
+- What changed: required every declared `entry_files` item to appear in `startup_invocation`, updated all runtime startup invocations to name their declared entry files, added `external_agent_startup_invocation_entry_files` to validation coverage, added a `remove_entry_file_from_invocation` regression fixture, and documented the expanded gate in English and Chinese README files plus the manual prompt-quality suite.
+- Expected impact: package validation now fails if a startup contract declares an entry file that the runtime startup instruction no longer references.
+- Risks: this is still static contract validation and does not prove the external runtime successfully loads the file.
+- Verification evidence: passed `python -m json.tool tests\external-agent-startup-contracts.json`; passed `python -m json.tool tests\external-agent-startup-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=56`, `external_agent_startup_invocation_entry_files=.cursor/rules/prompt-optimizer.mdc,AGENTS.md,CLAUDE.md,SKILL.md,opencode.json,references/agent-compatibility.md`, and `external_agent_startup_regressions=14`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check`; synced installed skills with `python .\scripts\sync_installed.py`; passed `python .\scripts\run_checks.py --include-installed` from source and installed directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: external-agent startup behavior is still not proven by live Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis traces.
+- Next priorities: continue reducing static startup-contract blind spots where live runners are unavailable, especially cross-checks between startup contracts, runtime entry files, and portable output samples.
+
 ### External agent startup entry kind contract
 
 - What was wrong: external-agent startup contracts required a non-empty `entry_kind`, but did not prove that Claude Code, Cursor, opencode, and generic portable runtimes used their expected startup entry types.

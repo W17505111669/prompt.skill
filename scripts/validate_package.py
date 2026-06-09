@@ -605,6 +605,7 @@ EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS = {
     "missing_entry_file",
     "missing_fallback_wording",
     "missing_opencode_config",
+    "remove_entry_file_from_invocation",
     "remove_required_startup_term",
     "remove_required_capability",
     "remove_required_runtime",
@@ -1288,6 +1289,7 @@ def check_external_agent_startup_contracts_data(
     seen_runtimes: set[str] = set()
     seen_entry_kinds: set[str] = set()
     seen_entry_files: set[str] = set()
+    seen_invocation_entry_files: set[str] = set()
     for index, contract in enumerate(contracts, start=1):
         if not isinstance(contract, dict):
             raise ValueError(f"external agent startup contract {index} must be an object")
@@ -1337,7 +1339,12 @@ def check_external_agent_startup_contracts_data(
         for entry_file in entry_files:
             if not (ROOT / entry_file).exists():
                 raise ValueError(f"external agent startup contract {runtime!r} entry file does not exist: {entry_file}")
+            if entry_file not in startup_invocation:
+                raise ValueError(
+                    f"external agent startup contract {runtime!r} startup_invocation missing entry file {entry_file}"
+                )
             seen_entry_files.add(entry_file)
+            seen_invocation_entry_files.add(entry_file)
 
         required_terms = require_string_list(
             f"external agent startup contract {runtime!r} required_terms",
@@ -1370,6 +1377,7 @@ def check_external_agent_startup_contracts_data(
         "external_agent_startup_runtimes": format_set(seen_runtimes),
         "external_agent_startup_entry_kinds": format_set(seen_entry_kinds),
         "external_agent_startup_entry_files": format_set(seen_entry_files),
+        "external_agent_startup_invocation_entry_files": format_set(seen_invocation_entry_files),
         "external_agent_startup_capability_terms": str(len(required_capability_terms)),
     }
 
@@ -1432,6 +1440,17 @@ def apply_external_agent_startup_regression_mutation(
         if not isinstance(entry_files, list):
             raise ValueError("external agent startup regression baseline entry_files must be a list")
         contract["entry_files"] = [item for item in entry_files if item != "opencode.json"]
+    elif mutation == "remove_entry_file_from_invocation":
+        entry_files = contract.get("entry_files")
+        startup_invocation = contract.get("startup_invocation")
+        if not isinstance(entry_files, list) or not entry_files:
+            raise ValueError("external agent startup regression baseline entry_files must be a non-empty list")
+        if not isinstance(startup_invocation, str):
+            raise ValueError("external agent startup regression baseline startup_invocation must be a string")
+        entry_file = entry_files[0]
+        if not isinstance(entry_file, str) or not entry_file:
+            raise ValueError("external agent startup regression baseline entry file must be a non-empty string")
+        contract["startup_invocation"] = startup_invocation.replace(entry_file, "the configured runtime entry")
     elif mutation == "missing_fallback_wording":
         contract["fallback_when_unavailable"] = "If a capability is unavailable, explain the limitation."
     elif mutation == "disable_canonical_protocol":
@@ -1581,6 +1600,10 @@ def validate_docs_and_tests() -> None:
                 "runtime_entry_max_lines",
                 "runtime_entry_regressions",
                 "external_agent_startup_contracts",
+                "external_agent_startup_runtimes",
+                "external_agent_startup_entry_kinds",
+                "external_agent_startup_entry_files",
+                "external_agent_startup_invocation_entry_files",
                 "external_agent_startup_regressions",
                 "opencode_instruction_files",
                 "changelog_entries",

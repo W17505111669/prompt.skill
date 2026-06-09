@@ -48,6 +48,12 @@
     "expected_error": "entry_files missing opencode.json"
   },
   {
+    "name": "startup invocation missing declared entry file",
+    "runtime": "opencode",
+    "mutation": "remove_entry_file_from_invocation",
+    "expected_error": "startup_invocation missing entry file opencode.json"
+  },
+  {
     "name": "missing fallback wording",
     "runtime": "Antigravity",
     "mutation": "missing_fallback_wording",

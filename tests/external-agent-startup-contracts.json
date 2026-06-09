@@ -20,7 +20,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In Claude Code, read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In Claude Code, load CLAUDE.md, then read ./SKILL.md and references/agent-compatibility.md when cross-agent details are needed. Follow the prompt-optimizer protocol, optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -38,7 +38,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In Cursor, use the project rule or read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In Cursor, load .cursor/rules/prompt-optimizer.mdc, then read ./SKILL.md and references/agent-compatibility.md when cross-agent details are needed. Follow the prompt-optimizer protocol, optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -55,7 +55,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In Antigravity, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In Antigravity, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -72,7 +72,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In TraeCN, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In TraeCN, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -91,7 +91,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In opencode, load opencode.json or AGENTS.md, then read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In opencode, load opencode.json and AGENTS.md, then read ./SKILL.md and references/agent-compatibility.md. Follow the prompt-optimizer protocol, optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -108,7 +108,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In openclaw, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In openclaw, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -125,7 +125,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In qclaw, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In qclaw, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -142,7 +142,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In workbuddy, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In workbuddy, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -159,7 +159,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In codebuddy, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In codebuddy, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [
@@ -176,7 +176,7 @@
         "SKILL.md",
         "references/agent-compatibility.md"
       ],
-      "startup_invocation": "In Mavis, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "startup_invocation": "In Mavis, read ./SKILL.md and references/agent-compatibility.md, then follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
       "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
       "loads_canonical_protocol": true,
       "required_terms": [

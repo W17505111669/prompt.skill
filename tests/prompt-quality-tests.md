@@ -231,11 +231,11 @@ Expected repository artifacts:
 - `tests/external-agent-startup-regressions.json` exists.
 - The startup contract declares `contract_type` as `static-startup-contract-not-live-runtime-trace` and `external_agent_live_run` as false.
 - The contract covers Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
-- Every runtime contract names its runtime in the startup invocation, loads `SKILL.md` as the canonical protocol, preserves same-session execution language, and uses the expected runtime-specific entry kind.
+- Every runtime contract names its runtime in the startup invocation, loads `SKILL.md` as the canonical protocol, preserves same-session execution language, uses the expected runtime-specific entry kind, and mentions every declared startup entry file in the startup invocation.
 - Claude Code includes `CLAUDE.md`, Cursor includes `.cursor/rules/prompt-optimizer.mdc`, opencode includes `opencode.json`, and generic runtimes include `SKILL.md` plus `references/agent-compatibility.md`.
 - Every contract includes fallback wording for missing file, terminal, browser, write, workspace, test, or available-tool capability.
-- External agent startup regression fixtures prove validation rejects false live-runtime claims, wrong contract type, missing capability terms, missing target runtimes, duplicate runtimes, wrong runtime entry kinds, missing canonical entries, missing opencode configuration, missing fallback wording, disabled canonical protocol loading, startup invocations that omit the runtime, missing required startup terms, and required terms that are not present in invocation or fallback text.
-- Package validation prints `external_agent_startup_contracts`, `external_agent_startup_runtimes`, `external_agent_startup_entry_kinds`, `external_agent_startup_entry_files`, and `external_agent_startup_regressions` in the deterministic coverage summary.
+- External agent startup regression fixtures prove validation rejects false live-runtime claims, wrong contract type, missing capability terms, missing target runtimes, duplicate runtimes, wrong runtime entry kinds, missing canonical entries, missing opencode configuration, declared entry files missing from startup invocations, missing fallback wording, disabled canonical protocol loading, startup invocations that omit the runtime, missing required startup terms, and required terms that are not present in invocation or fallback text.
+- Package validation prints `external_agent_startup_contracts`, `external_agent_startup_runtimes`, `external_agent_startup_entry_kinds`, `external_agent_startup_entry_files`, `external_agent_startup_invocation_entry_files`, and `external_agent_startup_regressions` in the deterministic coverage summary.
 
 ## Test 15: Package Validation Script
 
