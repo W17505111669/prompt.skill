@@ -562,6 +562,7 @@ REQUIRED_CHINESE_LIVE_ALIAS_MODES = {
 CHINESE_LIVE_SAMPLE_TYPE = "manual-current-agent-output-sample"
 CHINESE_LIVE_SAMPLE_PROVENANCE = "manual-current-agent-recorded-output"
 CHINESE_LIVE_SAMPLE_MAX_REFRESH_AFTER_DAYS = 120
+LIVE_SAMPLE_EXPIRY_REGRESSION_TODAY = date(2026, 9, 8)
 CHINESE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",
     "chinese_naturalness",
@@ -606,6 +607,7 @@ CHINESE_LIVE_REGRESSION_MUTATIONS = {
     "claim_external_agent_live_run",
     "delay_next_refresh_due",
     "duplicate_fixture",
+    "expire_next_refresh_due",
     "lower_quality_score",
     "mismatch_fixture_input",
     "remove_required_case",
@@ -696,6 +698,7 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "add_unknown_task_capability_term",
     "claim_external_agent_live_run",
     "delay_next_refresh_due",
+    "expire_next_refresh_due",
     "remove_artifact_creation_from_output",
     "remove_external_agent_limitation",
     "remove_startup_runtime_contract",
@@ -940,6 +943,11 @@ def parse_iso_date(value: object, label: str) -> date:
         return date.fromisoformat(value)
     except ValueError as error:
         raise ValueError(f"{label} must use YYYY-MM-DD") from error
+
+
+def check_next_refresh_due_is_future(next_refresh_due: date, validation_date: date, label: str) -> None:
+    if next_refresh_due <= validation_date:
+        raise ValueError(f"{label} next_refresh_due must be after current validation date")
 
 
 def infer_mode(invocation: str) -> str:
@@ -2642,6 +2650,7 @@ def check_chinese_live_output_samples_data(
     data: object,
     fixture_by_name: dict[str, dict[str, object]],
     label: str = "tests/chinese-live-output-samples.json",
+    today: date | None = None,
 ) -> dict[str, str]:
     if not isinstance(data, dict):
         raise ValueError(f"{label} must contain an object")
@@ -2673,6 +2682,11 @@ def check_chinese_live_output_samples_data(
     expected_next_refresh_due = sampled_on + timedelta(days=refresh_after_days)
     if next_refresh_due != expected_next_refresh_due:
         raise ValueError("chinese live output samples next_refresh_due must equal sampled_at plus refresh_after_days")
+    check_next_refresh_due_is_future(
+        next_refresh_due,
+        date.today() if today is None else today,
+        "chinese live output samples",
+    )
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         raise ValueError("chinese live output samples minimum_score must be an integer from 1 to 5")
@@ -2830,6 +2844,8 @@ def apply_chinese_live_regression_mutation(
     if mutation == "delay_next_refresh_due":
         data["next_refresh_due"] = "2026-12-31"
         return
+    if mutation == "expire_next_refresh_due":
+        return
     if mutation == "wrong_sample_provenance":
         data["sample_provenance"] = "external-agent-live-run"
         return
@@ -2911,9 +2927,10 @@ def validate_chinese_live_regressions() -> dict[str, str]:
 
         mutated_data = copy.deepcopy(base_data)
         mutated_fixture_by_name = copy.deepcopy(base_fixture_by_name)
+        validation_date = LIVE_SAMPLE_EXPIRY_REGRESSION_TODAY if mutation == "expire_next_refresh_due" else None
         try:
             apply_chinese_live_regression_mutation(mutated_data, mutated_fixture_by_name, fixture, mutation)
-            check_chinese_live_output_samples_data(mutated_data, mutated_fixture_by_name)
+            check_chinese_live_output_samples_data(mutated_data, mutated_fixture_by_name, today=validation_date)
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:
@@ -2951,6 +2968,7 @@ def check_portable_live_output_samples_data(
     fixture_by_name: dict[str, dict[str, object]],
     startup_contracts_data: object,
     label: str = "tests/portable-live-output-samples.json",
+    today: date | None = None,
 ) -> dict[str, str]:
     if not isinstance(data, dict):
         raise ValueError(f"{label} must contain an object")
@@ -2982,6 +3000,11 @@ def check_portable_live_output_samples_data(
     expected_next_refresh_due = sampled_on + timedelta(days=refresh_after_days)
     if next_refresh_due != expected_next_refresh_due:
         raise ValueError("portable live output samples next_refresh_due must equal sampled_at plus refresh_after_days")
+    check_next_refresh_due_is_future(
+        next_refresh_due,
+        date.today() if today is None else today,
+        "portable live output samples",
+    )
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
         raise ValueError("portable live output samples minimum_score must be an integer from 1 to 5")
@@ -3194,6 +3217,8 @@ def apply_portable_live_regression_mutation(
     if mutation == "delay_next_refresh_due":
         data["next_refresh_due"] = "2026-12-31"
         return
+    if mutation == "expire_next_refresh_due":
+        return
     if mutation == "remove_startup_runtime_contract":
         contracts = startup_contracts_data.get("contracts")
         if not isinstance(contracts, list):
@@ -3260,6 +3285,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
 
         mutated_data = copy.deepcopy(base_data)
         mutated_startup_contracts_data = copy.deepcopy(base_startup_contracts_data)
+        validation_date = LIVE_SAMPLE_EXPIRY_REGRESSION_TODAY if mutation == "expire_next_refresh_due" else None
         try:
             apply_portable_live_regression_mutation(
                 mutated_data,
@@ -3267,7 +3293,12 @@ def validate_portable_live_regressions() -> dict[str, str]:
                 fixture,
                 mutation,
             )
-            check_portable_live_output_samples_data(mutated_data, fixture_by_name, mutated_startup_contracts_data)
+            check_portable_live_output_samples_data(
+                mutated_data,
+                fixture_by_name,
+                mutated_startup_contracts_data,
+                today=validation_date,
+            )
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:

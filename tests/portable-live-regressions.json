@@ -72,6 +72,12 @@
     "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
   },
   {
+    "name": "expired refresh due date",
+    "fixture": "portable cross-agent execution",
+    "mutation": "expire_next_refresh_due",
+    "expected_error": "next_refresh_due must be after current validation date"
+  },
+  {
     "name": "startup runtime contract drift",
     "fixture": "portable cross-agent execution",
     "mutation": "remove_startup_runtime_contract",

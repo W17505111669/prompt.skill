@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample expiry gate
+
+- What was wrong: live-output sample validation verified that `next_refresh_due` was calculated from `sampled_at + refresh_after_days`, but it did not reject samples whose due date had already arrived at validation time.
+- Why it mattered: stale manual current-agent samples could keep passing after their freshness window closed, leaving the refresh checklist as advisory instead of enforced.
+- What changed: added a shared current-date freshness gate for Chinese and portable live-output samples, kept deterministic regression testing by injecting a fixed validation date for `expire_next_refresh_due`, added Chinese and portable expiry regressions, and documented the freshness failure rule in English and Chinese README plus the prompt-quality suite.
+- Expected impact: package validation now fails when live sample `next_refresh_due` is on or before the current validation date, forcing sample refresh before stale evidence is accepted.
+- Risks: this intentionally makes validation date-sensitive; the current samples are due on `2026-09-07`, so validation will fail on and after that date until samples are refreshed.
+- Verification evidence: `python -m json.tool tests\chinese-live-regressions.json` passed; `python -m json.tool tests\portable-live-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=74`, `chinese_live_regression_mutations=append_forbidden_heading,claim_external_agent_live_run,delay_next_refresh_due,duplicate_fixture,expire_next_refresh_due,lower_quality_score,mismatch_fixture_input,remove_required_case,replace_output_with_english,strip_alias_prefix,wrong_sample_provenance,wrong_sample_type`, `chinese_live_regressions=15`, `portable_live_regressions=14`, `chinese_live_sample_next_refresh_due=2026-09-07`, and `portable_live_sample_next_refresh_due=2026-09-07`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: the validator now enforces freshness, but it still depends on maintainers recording fresh current-agent samples before the due date and does not collect external-agent live runtime traces.
+- Next priorities: inspect whether the validation date should be optionally reported or overridden for CI diagnostics without weakening the default freshness gate.
+
 ### Live sample refresh target coverage
 
 - What was wrong: the live sample refresh checklist required 12 commands and 10 evidence fields, but regression fixtures only sampled a few missing-command and missing-evidence cases; most refresh commands or evidence fields could be removed while target-level regression coverage still looked adequate.

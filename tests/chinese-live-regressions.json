@@ -66,6 +66,12 @@
     "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
   },
   {
+    "name": "expired refresh due date",
+    "fixture": "chinese compact alias execution",
+    "mutation": "expire_next_refresh_due",
+    "expected_error": "next_refresh_due must be after current validation date"
+  },
+  {
     "name": "po full english-only output",
     "fixture": "chinese po full alias execution",
     "mutation": "replace_output_with_english",
