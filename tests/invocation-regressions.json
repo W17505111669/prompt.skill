@@ -1,0 +1,44 @@
+[
+  {
+    "name": "duplicate invocation fixture name",
+    "fixture": "default balanced execution",
+    "mutation": "duplicate_name",
+    "expected_error": "duplicate invocation fixture name"
+  },
+  {
+    "name": "expected mode inference mismatch",
+    "fixture": "default balanced execution",
+    "mutation": "mismatch_expected_mode",
+    "expected_error": "mode inference does not match expected_mode"
+  },
+  {
+    "name": "execution inference mismatch",
+    "fixture": "opt alias prompt only",
+    "mutation": "mismatch_expects_execution",
+    "expected_error": "execution inference does not match expects_execution"
+  },
+  {
+    "name": "malformed required terms",
+    "fixture": "portable cross-agent execution",
+    "mutation": "malformed_required_terms",
+    "expected_error": "must define required_terms as a string list"
+  },
+  {
+    "name": "missing portable runtime",
+    "fixture": "portable cross-agent execution",
+    "mutation": "remove_portable_runtime",
+    "expected_error": "missing target runtimes: Mavis"
+  },
+  {
+    "name": "missing required key",
+    "fixture": "default balanced execution",
+    "mutation": "remove_required_key",
+    "expected_error": "missing required keys: input"
+  },
+  {
+    "name": "unexpected fixture key",
+    "fixture": "default balanced execution",
+    "mutation": "add_unexpected_key",
+    "expected_error": "has unexpected keys: unexpected"
+  }
+]

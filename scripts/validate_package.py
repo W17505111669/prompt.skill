@@ -36,6 +36,7 @@ REQUIRED_FILES = [
     "tests/chinese-forward-evaluations.json",
     "tests/chinese-live-output-samples.json",
     "tests/invocation-fixtures.json",
+    "tests/invocation-regressions.json",
     "tests/mojibake-regressions.json",
     "tests/portable-live-regressions.json",
     "tests/portable-live-output-samples.json",
@@ -232,6 +233,21 @@ INVOCATION_FIXTURE_REQUIRED_KEYS = {
     "forbidden_headings",
 }
 INVOCATION_FIXTURE_OPTIONAL_KEYS = {"required_terms"}
+INVOCATION_REGRESSION_KEYS = {
+    "name",
+    "fixture",
+    "mutation",
+    "expected_error",
+}
+INVOCATION_REGRESSION_MUTATIONS = {
+    "add_unexpected_key",
+    "duplicate_name",
+    "malformed_required_terms",
+    "mismatch_expected_mode",
+    "mismatch_expects_execution",
+    "remove_portable_runtime",
+    "remove_required_key",
+}
 CHINESE_EVALUATION_ROOT_KEYS = {
     "rubric_version",
     "minimum_score",
@@ -758,6 +774,7 @@ def validate_docs_and_tests() -> None:
             ROOT / rel,
             [
                 "tests/mojibake-regressions.json",
+                "tests/invocation-regressions.json",
                 "tests/portable-live-regressions.json",
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
@@ -770,6 +787,7 @@ def validate_docs_and_tests() -> None:
                 "opencode_instruction_files",
                 "changelog_entries",
                 "changelog_regressions",
+                "invocation_regressions",
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_type",
@@ -818,11 +836,12 @@ def validate_docs_and_tests() -> None:
     )
 
 
-def validate_invocation_fixtures() -> dict[str, str]:
-    fixtures_path = ROOT / "tests/invocation-fixtures.json"
-    fixtures = json.loads(read_text(fixtures_path))
+def check_invocation_fixtures_data(
+    fixtures: object,
+    label: str = "tests/invocation-fixtures.json",
+) -> dict[str, str]:
     if not isinstance(fixtures, list) or not fixtures:
-        fail("tests/invocation-fixtures.json must contain a non-empty list")
+        raise ValueError(f"{label} must contain a non-empty list")
 
     seen_modes: set[str] = set()
     seen_execution_values: set[bool] = set()
@@ -833,8 +852,8 @@ def validate_invocation_fixtures() -> dict[str, str]:
     seen_names: set[str] = set()
     for index, fixture in enumerate(fixtures, start=1):
         if not isinstance(fixture, dict):
-            fail(f"invocation fixture {index} must be an object")
-        validate_object_keys(
+            raise ValueError(f"invocation fixture {index} must be an object")
+        check_object_keys(
             f"invocation fixture {index}",
             fixture,
             INVOCATION_FIXTURE_REQUIRED_KEYS,
@@ -849,32 +868,34 @@ def validate_invocation_fixtures() -> dict[str, str]:
         required_terms = fixture.get("required_terms", [])
 
         if not all(isinstance(value, str) and value for value in [name, invocation, expected_mode]):
-            fail(f"invocation fixture {index} has invalid name, input, or expected_mode")
+            raise ValueError(f"invocation fixture {index} has invalid name, input, or expected_mode")
         if name in seen_names:
-            fail(f"duplicate invocation fixture name: {name!r}")
+            raise ValueError(f"duplicate invocation fixture name: {name!r}")
+        if expected_mode not in REQUIRED_INVOCATION_MODES:
+            raise ValueError(f"invocation fixture {name!r} has unknown expected_mode {expected_mode!r}")
         if not isinstance(expects_execution, bool):
-            fail(f"invocation fixture {name!r} must set expects_execution to a boolean")
+            raise ValueError(f"invocation fixture {name!r} must set expects_execution to a boolean")
         if not isinstance(required_headings, list) or not all(isinstance(item, str) for item in required_headings):
-            fail(f"invocation fixture {name!r} must define required_headings as a string list")
+            raise ValueError(f"invocation fixture {name!r} must define required_headings as a string list")
         if required_headings != expected_required_headings(expected_mode, expects_execution):
-            fail(f"invocation fixture {name!r} has inconsistent required headings")
+            raise ValueError(f"invocation fixture {name!r} has inconsistent required headings")
         if not isinstance(forbidden_headings, list) or not all(isinstance(item, str) for item in forbidden_headings):
-            fail(f"invocation fixture {name!r} must define forbidden_headings as a string list")
+            raise ValueError(f"invocation fixture {name!r} must define forbidden_headings as a string list")
         if not isinstance(required_terms, list) or not all(isinstance(item, str) for item in required_terms):
-            fail(f"invocation fixture {name!r} must define required_terms as a string list")
+            raise ValueError(f"invocation fixture {name!r} must define required_terms as a string list")
         inferred_mode = infer_mode(invocation)
         inferred_execution = infer_expects_execution(invocation)
         if inferred_mode != expected_mode:
-            fail(f"invocation fixture {name!r} mode inference does not match expected_mode")
+            raise ValueError(f"invocation fixture {name!r} mode inference does not match expected_mode")
         if inferred_execution != expects_execution:
-            fail(f"invocation fixture {name!r} execution inference does not match expects_execution")
+            raise ValueError(f"invocation fixture {name!r} execution inference does not match expects_execution")
 
         for heading in required_headings + forbidden_headings:
             if heading not in BALANCED_HEADINGS + COMPACT_HEADINGS + [EXECUTION_HEADING]:
-                fail(f"invocation fixture {name!r} uses unknown heading {heading!r}")
+                raise ValueError(f"invocation fixture {name!r} uses unknown heading {heading!r}")
         for term in required_terms:
             if term not in invocation:
-                fail(f"invocation fixture {name!r} missing required term {term!r} in input")
+                raise ValueError(f"invocation fixture {name!r} missing required term {term!r} in input")
 
         if "$prompt-optimizer" in invocation:
             seen_invocation_families.add("$prompt-optimizer")
@@ -885,7 +906,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
         if required_terms:
             missing_case_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - set(required_terms))
             if missing_case_runtimes:
-                fail(f"portable invocation fixture {name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
+                raise ValueError(f"portable invocation fixture {name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
             seen_invocation_families.add("portable")
             seen_portable_paths.add(format_mode_path(expected_mode, expects_execution))
             seen_portable_runtimes.update(required_terms)
@@ -902,21 +923,21 @@ def validate_invocation_fixtures() -> dict[str, str]:
 
     for required_mode in sorted(REQUIRED_INVOCATION_MODES):
         if required_mode not in seen_modes:
-            fail(f"tests/invocation-fixtures.json must include a {required_mode} fixture")
+            raise ValueError(f"{label} must include a {required_mode} fixture")
     if seen_execution_values != REQUIRED_EXECUTION_VALUES:
-        fail("tests/invocation-fixtures.json must include both execution and prompt-only fixtures")
+        raise ValueError(f"{label} must include both execution and prompt-only fixtures")
     for family in sorted(REQUIRED_INVOCATION_FAMILIES):
         if family not in seen_invocation_families:
-            fail(f"tests/invocation-fixtures.json must include a {family} fixture")
+            raise ValueError(f"{label} must include a {family} fixture")
     missing_portable_paths = sorted(REQUIRED_PORTABLE_INVOCATION_PATHS - seen_portable_paths)
     if missing_portable_paths:
-        fail("tests/invocation-fixtures.json missing portable paths: " + ", ".join(missing_portable_paths))
+        raise ValueError(f"{label} missing portable paths: " + ", ".join(missing_portable_paths))
     missing_portable_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_portable_runtimes)
     if missing_portable_runtimes:
-        fail("tests/invocation-fixtures.json missing portable runtimes: " + ", ".join(missing_portable_runtimes))
+        raise ValueError(f"{label} missing portable runtimes: " + ", ".join(missing_portable_runtimes))
     for zh_mode in sorted(REQUIRED_ZH_MODES):
         if zh_mode not in seen_zh_modes:
-            fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
+            raise ValueError(f"{label} must include a Chinese {zh_mode} fixture")
 
     return {
         "invocation_fixtures": str(len(fixtures)),
@@ -927,6 +948,108 @@ def validate_invocation_fixtures() -> dict[str, str]:
         "portable_invocation_runtimes": format_set(seen_portable_runtimes),
         "zh_modes": format_set(seen_zh_modes),
     }
+
+
+def validate_invocation_fixtures() -> dict[str, str]:
+    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
+    try:
+        return check_invocation_fixtures_data(fixtures)
+    except ValueError as error:
+        fail(str(error))
+
+
+def find_invocation_fixture(data: list[object], fixture_name: str) -> dict[str, object]:
+    for fixture in data:
+        if isinstance(fixture, dict) and fixture.get("name") == fixture_name:
+            return fixture
+    raise ValueError(f"invocation regression fixture not found: {fixture_name}")
+
+
+def apply_invocation_regression_mutation(data: list[object], fixture_name: str, mutation: str) -> None:
+    fixture = find_invocation_fixture(data, fixture_name)
+    if mutation == "add_unexpected_key":
+        fixture["unexpected"] = True
+    elif mutation == "duplicate_name":
+        data.append(copy.deepcopy(fixture))
+    elif mutation == "malformed_required_terms":
+        fixture["required_terms"] = ["Claude Code", 42]
+    elif mutation == "mismatch_expected_mode":
+        current_mode = fixture.get("expected_mode")
+        replacement_mode = "compact" if current_mode != "compact" else "balanced"
+        expects_execution = fixture.get("expects_execution")
+        if not isinstance(expects_execution, bool):
+            raise ValueError("invocation regression baseline expects_execution must be a boolean")
+        fixture["expected_mode"] = replacement_mode
+        fixture["required_headings"] = expected_required_headings(replacement_mode, expects_execution)
+    elif mutation == "mismatch_expects_execution":
+        current_mode = fixture.get("expected_mode")
+        expects_execution = fixture.get("expects_execution")
+        if not isinstance(current_mode, str) or current_mode not in REQUIRED_INVOCATION_MODES:
+            raise ValueError("invocation regression baseline expected_mode must be valid")
+        if not isinstance(expects_execution, bool):
+            raise ValueError("invocation regression baseline expects_execution must be a boolean")
+        replacement_execution = not expects_execution
+        fixture["expects_execution"] = replacement_execution
+        fixture["required_headings"] = expected_required_headings(current_mode, replacement_execution)
+    elif mutation == "remove_portable_runtime":
+        required_terms = fixture.get("required_terms")
+        if not isinstance(required_terms, list):
+            raise ValueError("invocation regression baseline required_terms must be a list")
+        if "Mavis" in required_terms:
+            required_terms.remove("Mavis")
+        else:
+            raise ValueError("invocation regression baseline required_terms must include Mavis")
+    elif mutation == "remove_required_key":
+        fixture.pop("input", None)
+    else:
+        raise ValueError(f"unknown invocation regression mutation: {mutation}")
+
+
+def validate_invocation_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
+    regressions = json.loads(read_text(ROOT / "tests/invocation-regressions.json"))
+    if not isinstance(base_data, list):
+        fail("invocation regression baseline must be a list")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/invocation-regressions.json must contain a non-empty list")
+
+    base_names = {fixture.get("name") for fixture in base_data if isinstance(fixture, dict)}
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"invocation regression {index} must be an object")
+        validate_object_keys(f"invocation regression {index}", regression, INVOCATION_REGRESSION_KEYS)
+        name = regression.get("name")
+        fixture = regression.get("fixture")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"invocation regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate invocation regression name: {name!r}")
+        if not isinstance(fixture, str) or fixture not in base_names:
+            fail(f"invocation regression {name!r} must reference a known invocation fixture")
+        if not isinstance(mutation, str) or mutation not in INVOCATION_REGRESSION_MUTATIONS:
+            fail(f"invocation regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"invocation regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        try:
+            apply_invocation_regression_mutation(mutated_data, fixture, mutation)
+            check_invocation_fixtures_data(mutated_data)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"invocation regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"invocation regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"invocation_regressions": str(len(regressions))}
 
 
 def validate_chinese_forward_evaluations() -> dict[str, str]:
@@ -1565,6 +1688,7 @@ def main() -> int:
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())
     summary.update(validate_invocation_fixtures())
+    summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())
     summary.update(validate_portable_live_output_samples())

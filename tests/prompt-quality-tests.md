@@ -233,7 +233,7 @@ Expected repository artifact:
 - The script validates required entry files, runtime entry contracts, `agents/openai.yaml`, alias metadata, frontmatter, strict opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
-- Package validation prints a deterministic fixture coverage summary for invocation modes, execution paths, aliases, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
+- Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
 - README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, and do not contain machine-specific absolute paths.
@@ -256,12 +256,15 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/invocation-fixtures.json` exists.
+- `tests/invocation-regressions.json` exists.
 - The fixtures cover balanced, compact, full, and prompt-only invocation paths.
 - The fixtures cover Simplified Chinese mode triggers for compact, full, and prompt-only paths.
 - The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
 - The portable fixtures cover balanced execution, compact execution, full execution, and prompt-only cross-agent paths.
 - Each portable fixture covers Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
+- Invocation regression fixtures prove validation rejects duplicate fixture names, expected-mode inference drift, execution inference drift, malformed `required_terms`, missing portable runtimes, missing required keys, and unexpected keys.
+- Package validation prints `invocation_regressions` in the deterministic coverage summary.
 
 ## Test 16: Chinese Forward Evaluation Records
 

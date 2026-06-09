@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Invocation regression fixtures
+
+- What was wrong: invocation fixture validation checked many failure paths, but there was no mutation-based negative fixture proving those failures stayed enforced during validator refactors.
+- Why it mattered: alias mode detection, prompt-only execution detection, portable runtime coverage, and fixture schema checks are core daily invocation guarantees; a refactor could weaken them while the valid fixture set still passed.
+- What changed: added `tests/invocation-regressions.json`, extracted invocation fixture validation into a pure data checker, added seven negative mutations for schema, duplicate-name, mode inference, execution inference, required-term, and portable-runtime failures, and documented the new `invocation_regressions` coverage summary.
+- Expected impact: release validation now fails if invocation fixture checks stop rejecting malformed or drifting invocation contracts.
+- Risks: the new regressions are synthetic validator mutations; they still do not replace live invocation traces from every supported agent runtime.
+- Verification evidence: passed `python -m json.tool tests\invocation-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=42` and `invocation_regressions=7`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=41` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=45 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: invocation behavior is still validated through static fixtures and representative samples rather than live runs inside Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
+- Next priorities: add live external-agent traces only when a stable non-interactive harness is available.
+
 ### Pure portable live validator
 
 - What was wrong: portable live regression fixtures reused production validation by temporarily replacing global `fail` and `read_text`, which worked but made the validator harder to reason about and risked hidden coupling during future refactors.
