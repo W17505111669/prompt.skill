@@ -41,6 +41,8 @@ REQUIRED_FILES = [
     "tests/chinese-live-regressions.json",
     "tests/invocation-fixtures.json",
     "tests/invocation-regressions.json",
+    "tests/live-sample-refresh-checklist.json",
+    "tests/live-sample-refresh-regressions.json",
     "tests/mojibake-regressions.json",
     "tests/package-manifest-regressions.json",
     "tests/portable-live-regressions.json",
@@ -197,6 +199,85 @@ PACKAGE_MANIFEST_REGRESSION_MUTATIONS = {
     "wrong_format",
     "wrong_hash",
     "wrong_name",
+}
+LIVE_SAMPLE_REFRESH_CHECKLIST_VERSION = 1
+LIVE_SAMPLE_REFRESH_CHECKLIST_KEYS = {
+    "checklist_version",
+    "applies_to",
+    "refresh_triggers",
+    "steps",
+    "required_commands",
+    "required_evidence",
+    "post_refresh_sync",
+}
+LIVE_SAMPLE_REFRESH_STEP_KEYS = {
+    "id",
+    "description",
+}
+LIVE_SAMPLE_REFRESH_REGRESSION_KEYS = {
+    "name",
+    "mutation",
+    "expected_error",
+}
+LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS = {
+    "duplicate_step_id",
+    "remove_chinese_sample",
+    "remove_freshness_metadata_step",
+    "remove_portable_sample",
+    "remove_provenance_evidence",
+    "remove_sync_installed_command",
+    "remove_validate_package_command",
+    "wrong_checklist_version",
+}
+LIVE_SAMPLE_REFRESH_APPLIES_TO = {
+    "tests/chinese-live-output-samples.json",
+    "tests/portable-live-output-samples.json",
+}
+LIVE_SAMPLE_REFRESH_REQUIRED_TRIGGERS = {
+    "next_refresh_due is reached",
+    "prompt-optimizer mode or heading contract changes",
+    "sample provenance or freshness policy changes",
+    "target runtime or alias coverage changes",
+}
+LIVE_SAMPLE_REFRESH_REQUIRED_STEP_IDS = {
+    "inspect-current-baseline",
+    "refresh-sample-outputs",
+    "update-freshness-metadata",
+    "run-source-validation",
+    "sync-installed-copies",
+    "run-installed-validation",
+    "check-final-diff",
+}
+LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS = {
+    r"python -m json.tool tests\chinese-live-output-samples.json",
+    r"python -m json.tool tests\portable-live-output-samples.json",
+    r"python -m json.tool tests\live-sample-refresh-checklist.json",
+    r"python -m json.tool tests\live-sample-refresh-regressions.json",
+    r"python .\scripts\validate_package.py",
+    r'python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .',
+    r"python .\scripts\run_checks.py",
+    r"python .\scripts\build_package.py --check",
+    r"python .\scripts\sync_installed.py",
+    r"python .\scripts\run_checks.py --include-installed",
+    r"python .\scripts\sync_installed.py --dry-run --check-stale",
+    r"git diff --check",
+}
+LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE = {
+    "sample_provenance=manual-current-agent-recorded-output",
+    "external_agent_live_run=false",
+    "refresh_after_days",
+    "next_refresh_due",
+    "chinese_live_sample_next_refresh_due",
+    "portable_live_sample_next_refresh_due",
+    "chinese_live_regressions",
+    "portable_live_regressions",
+    "live_sample_refresh_checklist_regressions",
+}
+LIVE_SAMPLE_REFRESH_REQUIRED_SYNC_TERMS = {
+    r"python .\scripts\sync_installed.py",
+    r"python .\scripts\run_checks.py --include-installed",
+    r"python .\scripts\sync_installed.py --dry-run --check-stale",
+    "installed prompt-optimizer skill",
 }
 
 MOJIBAKE_PATTERNS = [
@@ -612,6 +693,14 @@ def check_object_keys(label: str, data: dict[str, object], required: set[str], o
         raise ValueError(f"{label} missing required keys: " + ", ".join(missing))
     if unexpected:
         raise ValueError(f"{label} has unexpected keys: " + ", ".join(unexpected))
+
+
+def require_string_list(label: str, value: object, *, non_empty: bool = True) -> list[str]:
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        raise ValueError(f"{label} must be a string list")
+    if non_empty and not value:
+        raise ValueError(f"{label} must be non-empty")
+    return value
 
 
 def validate_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
@@ -1149,6 +1238,8 @@ def validate_docs_and_tests() -> None:
                 "tests/chinese-forward-regressions.json",
                 "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
+                "tests/live-sample-refresh-checklist.json",
+                "tests/live-sample-refresh-regressions.json",
                 "tests/runtime-entry-regressions.json",
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
@@ -1189,6 +1280,10 @@ def validate_docs_and_tests() -> None:
                 "portable_live_sample_capability_terms",
                 "portable_live_sample_task_capability_terms",
                 "portable_live_regressions",
+                "live_sample_refresh_checklist_version",
+                "live_sample_refresh_required_commands",
+                "live_sample_refresh_required_evidence",
+                "live_sample_refresh_checklist_regressions",
             ],
         )
         text = read_text(ROOT / rel)
@@ -1199,6 +1294,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Live Sample Refresh Checklist", "tests/live-sample-refresh-checklist.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Alias Regression Fixtures", "tests/alias-regressions.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Regression Fixtures", "tests/changelog-regressions.json"])
@@ -2401,6 +2497,212 @@ def validate_package_manifest_regressions() -> dict[str, str]:
     return {"package_manifest_regressions": str(len(regressions))}
 
 
+def check_live_sample_refresh_checklist_data(
+    data: object,
+    label: str = "tests/live-sample-refresh-checklist.json",
+) -> dict[str, str]:
+    if not isinstance(data, dict):
+        raise ValueError(f"{label} must contain an object")
+    check_object_keys(label, data, LIVE_SAMPLE_REFRESH_CHECKLIST_KEYS)
+    if data.get("checklist_version") != LIVE_SAMPLE_REFRESH_CHECKLIST_VERSION:
+        raise ValueError(
+            f"live sample refresh checklist checklist_version must be {LIVE_SAMPLE_REFRESH_CHECKLIST_VERSION}"
+        )
+
+    applies_to = require_string_list("live sample refresh checklist applies_to", data.get("applies_to"))
+    duplicate_applies_to = sorted({item for item in applies_to if applies_to.count(item) > 1})
+    if duplicate_applies_to:
+        raise ValueError("live sample refresh checklist applies_to has duplicates: " + ", ".join(duplicate_applies_to))
+    applies_to_set = set(applies_to)
+    missing_applies_to = sorted(LIVE_SAMPLE_REFRESH_APPLIES_TO - applies_to_set)
+    if missing_applies_to:
+        raise ValueError("live sample refresh checklist applies_to missing " + ", ".join(missing_applies_to))
+    unexpected_applies_to = sorted(applies_to_set - LIVE_SAMPLE_REFRESH_APPLIES_TO)
+    if unexpected_applies_to:
+        raise ValueError("live sample refresh checklist applies_to has unexpected files: " + ", ".join(unexpected_applies_to))
+
+    refresh_triggers = set(
+        require_string_list("live sample refresh checklist refresh_triggers", data.get("refresh_triggers"))
+    )
+    missing_triggers = sorted(LIVE_SAMPLE_REFRESH_REQUIRED_TRIGGERS - refresh_triggers)
+    if missing_triggers:
+        raise ValueError("live sample refresh checklist refresh_triggers missing " + ", ".join(missing_triggers))
+
+    steps = data.get("steps")
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("live sample refresh checklist steps must be a non-empty list")
+    seen_step_ids: set[str] = set()
+    duplicate_step_ids: set[str] = set()
+    for index, step in enumerate(steps, start=1):
+        if not isinstance(step, dict):
+            raise ValueError(f"live sample refresh checklist step {index} must be an object")
+        check_object_keys(f"live sample refresh checklist step {index}", step, LIVE_SAMPLE_REFRESH_STEP_KEYS)
+        step_id = step.get("id")
+        description = step.get("description")
+        if not isinstance(step_id, str) or not step_id:
+            raise ValueError(f"live sample refresh checklist step {index} id must be a non-empty string")
+        if not isinstance(description, str) or not description:
+            raise ValueError(f"live sample refresh checklist step {step_id!r} description must be a non-empty string")
+        if step_id in seen_step_ids:
+            duplicate_step_ids.add(step_id)
+        seen_step_ids.add(step_id)
+    if duplicate_step_ids:
+        raise ValueError("live sample refresh checklist steps duplicate ids: " + ", ".join(sorted(duplicate_step_ids)))
+    missing_step_ids = sorted(LIVE_SAMPLE_REFRESH_REQUIRED_STEP_IDS - seen_step_ids)
+    if missing_step_ids:
+        raise ValueError("live sample refresh checklist steps missing " + ", ".join(missing_step_ids))
+    unexpected_step_ids = sorted(seen_step_ids - LIVE_SAMPLE_REFRESH_REQUIRED_STEP_IDS)
+    if unexpected_step_ids:
+        raise ValueError("live sample refresh checklist steps have unexpected ids: " + ", ".join(unexpected_step_ids))
+
+    required_commands = set(
+        require_string_list("live sample refresh checklist required_commands", data.get("required_commands"))
+    )
+    for command in sorted(LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS):
+        if command not in required_commands:
+            raise ValueError(f"live sample refresh checklist required_commands missing {command!r}")
+
+    required_evidence = set(
+        require_string_list("live sample refresh checklist required_evidence", data.get("required_evidence"))
+    )
+    for evidence in sorted(LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE):
+        if evidence not in required_evidence:
+            raise ValueError(f"live sample refresh checklist required_evidence missing {evidence!r}")
+
+    post_refresh_sync = require_string_list(
+        "live sample refresh checklist post_refresh_sync",
+        data.get("post_refresh_sync"),
+    )
+    post_refresh_sync_text = "\n".join(post_refresh_sync)
+    for term in sorted(LIVE_SAMPLE_REFRESH_REQUIRED_SYNC_TERMS):
+        if term not in post_refresh_sync_text:
+            raise ValueError(f"live sample refresh checklist post_refresh_sync missing {term!r}")
+
+    return {
+        "live_sample_refresh_checklist_version": str(data["checklist_version"]),
+        "live_sample_refresh_applies_to": format_set(applies_to_set),
+        "live_sample_refresh_steps": str(len(steps)),
+        "live_sample_refresh_required_commands": str(len(required_commands)),
+        "live_sample_refresh_required_evidence": str(len(required_evidence)),
+    }
+
+
+def validate_live_sample_refresh_checklist() -> dict[str, str]:
+    data = json.loads(read_text(ROOT / "tests/live-sample-refresh-checklist.json"))
+    try:
+        return check_live_sample_refresh_checklist_data(data)
+    except ValueError as error:
+        fail(str(error))
+
+
+def apply_live_sample_refresh_checklist_regression_mutation(data: dict[str, object], mutation: str) -> None:
+    if mutation == "wrong_checklist_version":
+        data["checklist_version"] = 2
+        return
+    if mutation == "remove_chinese_sample":
+        applies_to = data.get("applies_to")
+        if not isinstance(applies_to, list):
+            raise ValueError("live sample refresh regression baseline applies_to must be a list")
+        data["applies_to"] = [item for item in applies_to if item != "tests/chinese-live-output-samples.json"]
+        return
+    if mutation == "remove_portable_sample":
+        applies_to = data.get("applies_to")
+        if not isinstance(applies_to, list):
+            raise ValueError("live sample refresh regression baseline applies_to must be a list")
+        data["applies_to"] = [item for item in applies_to if item != "tests/portable-live-output-samples.json"]
+        return
+    if mutation == "remove_validate_package_command":
+        commands = data.get("required_commands")
+        if not isinstance(commands, list):
+            raise ValueError("live sample refresh regression baseline required_commands must be a list")
+        data["required_commands"] = [item for item in commands if item != r"python .\scripts\validate_package.py"]
+        return
+    if mutation == "remove_sync_installed_command":
+        commands = data.get("required_commands")
+        if not isinstance(commands, list):
+            raise ValueError("live sample refresh regression baseline required_commands must be a list")
+        data["required_commands"] = [item for item in commands if item != r"python .\scripts\sync_installed.py"]
+        return
+    if mutation == "remove_provenance_evidence":
+        evidence = data.get("required_evidence")
+        if not isinstance(evidence, list):
+            raise ValueError("live sample refresh regression baseline required_evidence must be a list")
+        data["required_evidence"] = [
+            item for item in evidence if item != "sample_provenance=manual-current-agent-recorded-output"
+        ]
+        return
+    if mutation == "duplicate_step_id":
+        steps = data.get("steps")
+        if not isinstance(steps, list) or not steps:
+            raise ValueError("live sample refresh regression baseline steps must be a non-empty list")
+        steps.append(copy.deepcopy(steps[0]))
+        return
+    if mutation == "remove_freshness_metadata_step":
+        steps = data.get("steps")
+        if not isinstance(steps, list):
+            raise ValueError("live sample refresh regression baseline steps must be a list")
+        data["steps"] = [
+            item
+            for item in steps
+            if not (isinstance(item, dict) and item.get("id") == "update-freshness-metadata")
+        ]
+        return
+    raise ValueError(f"unknown live sample refresh regression mutation: {mutation}")
+
+
+def validate_live_sample_refresh_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/live-sample-refresh-checklist.json"))
+    regressions = json.loads(read_text(ROOT / "tests/live-sample-refresh-regressions.json"))
+    if not isinstance(base_data, dict):
+        fail("live sample refresh regression baseline must be an object")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/live-sample-refresh-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"live sample refresh regression {index} must be an object")
+        validate_object_keys(
+            f"live sample refresh regression {index}",
+            regression,
+            LIVE_SAMPLE_REFRESH_REGRESSION_KEYS,
+        )
+        name = regression.get("name")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"live sample refresh regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate live sample refresh regression name: {name!r}")
+        if not isinstance(mutation, str) or mutation not in LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS:
+            fail(f"live sample refresh regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"live sample refresh regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        try:
+            apply_live_sample_refresh_checklist_regression_mutation(mutated_data, mutation)
+            check_live_sample_refresh_checklist_data(mutated_data)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"live sample refresh regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"live sample refresh regression {name!r} should fail validation")
+        seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("live sample refresh regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {"live_sample_refresh_checklist_regressions": str(len(regressions))}
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -2439,6 +2741,8 @@ def main() -> int:
     summary.update(validate_chinese_live_regressions())
     summary.update(validate_portable_live_output_samples())
     summary.update(validate_portable_live_regressions())
+    summary.update(validate_live_sample_refresh_checklist())
+    summary.update(validate_live_sample_refresh_regressions())
     summary.update(validate_mojibake_regressions())
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))

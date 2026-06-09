@@ -1,0 +1,74 @@
+{
+  "checklist_version": 1,
+  "applies_to": [
+    "tests/chinese-live-output-samples.json",
+    "tests/portable-live-output-samples.json"
+  ],
+  "refresh_triggers": [
+    "next_refresh_due is reached",
+    "prompt-optimizer mode or heading contract changes",
+    "sample provenance or freshness policy changes",
+    "target runtime or alias coverage changes"
+  ],
+  "steps": [
+    {
+      "id": "inspect-current-baseline",
+      "description": "Read both live sample files, their regression files, and the current validation coverage before changing samples."
+    },
+    {
+      "id": "refresh-sample-outputs",
+      "description": "Record fresh current-agent outputs for every required Chinese alias mode and portable cross-agent path without claiming external-agent live execution."
+    },
+    {
+      "id": "update-freshness-metadata",
+      "description": "Update sampled_at, refresh_after_days, and next_refresh_due together so next_refresh_due equals sampled_at plus refresh_after_days."
+    },
+    {
+      "id": "run-source-validation",
+      "description": "Run JSON formatting checks, package validation, skill quick validation, unified checks, archive verification, and git whitespace checks from the source package."
+    },
+    {
+      "id": "sync-installed-copies",
+      "description": "Sync the source package into the installed prompt-optimizer, po, and opt skill copies after source validation passes."
+    },
+    {
+      "id": "run-installed-validation",
+      "description": "Run include-installed validation from the source package and from the installed prompt-optimizer skill."
+    },
+    {
+      "id": "check-final-diff",
+      "description": "Confirm the final diff, stale installed-file check, and changelog evidence before committing or reporting."
+    }
+  ],
+  "required_commands": [
+    "python -m json.tool tests\\chinese-live-output-samples.json",
+    "python -m json.tool tests\\portable-live-output-samples.json",
+    "python -m json.tool tests\\live-sample-refresh-checklist.json",
+    "python -m json.tool tests\\live-sample-refresh-regressions.json",
+    "python .\\scripts\\validate_package.py",
+    "python \"$env:USERPROFILE\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py\" .",
+    "python .\\scripts\\run_checks.py",
+    "python .\\scripts\\build_package.py --check",
+    "python .\\scripts\\sync_installed.py",
+    "python .\\scripts\\run_checks.py --include-installed",
+    "python .\\scripts\\sync_installed.py --dry-run --check-stale",
+    "git diff --check"
+  ],
+  "required_evidence": [
+    "sample_provenance=manual-current-agent-recorded-output",
+    "external_agent_live_run=false",
+    "refresh_after_days",
+    "next_refresh_due",
+    "chinese_live_sample_next_refresh_due",
+    "portable_live_sample_next_refresh_due",
+    "chinese_live_regressions",
+    "portable_live_regressions",
+    "live_sample_refresh_checklist_regressions"
+  ],
+  "post_refresh_sync": [
+    "Run python .\\scripts\\sync_installed.py after source validation passes.",
+    "Run python .\\scripts\\run_checks.py --include-installed from the source package.",
+    "Run python .\\scripts\\run_checks.py --include-installed from the installed prompt-optimizer skill.",
+    "Run python .\\scripts\\sync_installed.py --dry-run --check-stale before final status."
+  ]
+}

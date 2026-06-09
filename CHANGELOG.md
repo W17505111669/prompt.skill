@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample refresh checklist contract
+
+- What was wrong: Chinese and portable live-output samples had structured provenance and refresh dates, but the actual refresh workflow was only implied by changelog notes and validation commands.
+- Why it mattered: future maintainers could refresh or relabel samples without rerunning the full source, package, installed-copy, and stale-file checks, weakening evidence for Chinese aliases and portable cross-agent support.
+- What changed: added `tests/live-sample-refresh-checklist.json` with required applicability, triggers, steps, commands, evidence, and installed-copy sync requirements; added `tests/live-sample-refresh-regressions.json`; wired checklist validation and eight negative mutations into `scripts/validate_package.py`; documented the new coverage in README files and the manual quality suite.
+- Expected impact: package validation now fails if the live-sample refresh process loses Chinese or portable applicability, required validation commands, provenance evidence, installed sync requirements, or freshness metadata steps.
+- Risks: the checklist validates the refresh procedure and recorded evidence requirements, but still does not execute fresh samples inside every external agent runtime.
+- Verification evidence: passed `python -m json.tool tests\live-sample-refresh-checklist.json`; passed `python -m json.tool tests\live-sample-refresh-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=52`, `live_sample_refresh_checklist_version=1`, `live_sample_refresh_steps=7`, `live_sample_refresh_required_commands=12`, `live_sample_refresh_required_evidence=9`, and `live_sample_refresh_checklist_regressions=8`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py` with package smoke `files=48` and sync smoke `targets=3 files=52`; passed `python .\scripts\build_package.py --check` with `files=48` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py`; passed include-installed validation from source and installed prompt-optimizer directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: live samples remain current-agent recorded artifacts, not automated live traces from Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis.
+- Next priorities: add external-agent startup trace fixtures or a non-interactive harness if stable tool-specific runners become available.
+
 ### Chinese live provenance freshness metadata
 
 - What was wrong: Chinese live-output samples had representative current-agent outputs and alias-mode coverage, but no structured provenance or refresh metadata proving they were recorded current-agent artifacts rather than external-agent live traces.

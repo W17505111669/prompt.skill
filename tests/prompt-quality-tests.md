@@ -328,7 +328,21 @@ Expected repository artifact:
 - Portable live regression fixtures prove validation rejects missing task capability coverage, unexpected task capability terms, missing task terms in output, missing external-agent provenance limitations, product-specific implementation terms, wrong structured provenance, false external-agent live-run claims, and refresh-due drift.
 - Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_provenance`, `portable_live_sample_external_agent_live_run`, `portable_live_sample_refresh_after_days`, `portable_live_sample_next_refresh_due`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, and `portable_live_regressions` in the deterministic coverage summary.
 
-## Test 19: Changelog Entries
+## Test 19: Live Sample Refresh Checklist
+
+Expected repository artifact:
+
+- `tests/live-sample-refresh-checklist.json` exists.
+- `tests/live-sample-refresh-regressions.json` exists.
+- The checklist applies to both `tests/chinese-live-output-samples.json` and `tests/portable-live-output-samples.json`.
+- The checklist declares refresh triggers for `next_refresh_due`, prompt contract changes, provenance policy changes, and target runtime or alias coverage changes.
+- The checklist includes required steps for baseline inspection, sample output refresh, freshness metadata updates, source validation, installed-copy sync, installed validation, and final diff checks.
+- Required commands cover JSON validation for live samples and checklist files, package validation, skill quick validation, unified checks, archive verification, installed sync, include-installed validation, stale installed-file checks, and `git diff --check`.
+- Required evidence covers structured provenance, external-agent live-run false claims, refresh cadence metadata, Chinese and portable next refresh coverage fields, live regression counts, and checklist regression counts.
+- Live sample refresh regression fixtures prove validation rejects wrong checklist versions, missing Chinese or portable applicability, missing validation commands, missing installed sync commands, missing provenance evidence, duplicate steps, and missing freshness metadata steps.
+- Package validation prints `live_sample_refresh_checklist_version`, `live_sample_refresh_required_commands`, `live_sample_refresh_required_evidence`, and `live_sample_refresh_checklist_regressions` in the deterministic coverage summary.
+
+## Test 20: Changelog Entries
 
 Expected repository artifact:
 
@@ -370,6 +384,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
 - Drops `$po` or `$opt` Chinese live alias-mode coverage.
 - Mislabels current-agent sample provenance as external-agent live execution or removes structured freshness metadata from Chinese or portable live samples.
+- Removes the live sample refresh checklist, required refresh commands, provenance evidence, or installed-copy sync requirements.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.
 - Drops portable live regression fixtures for task capability coverage, provenance limitations, structured provenance, refresh metadata, or product-specific implementation terms.
