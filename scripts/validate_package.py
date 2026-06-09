@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sys
@@ -36,6 +37,7 @@ REQUIRED_FILES = [
     "tests/chinese-live-output-samples.json",
     "tests/invocation-fixtures.json",
     "tests/mojibake-regressions.json",
+    "tests/portable-live-regressions.json",
     "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
     "README.md",
@@ -345,6 +347,19 @@ PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS = {
 PORTABLE_LIVE_SAMPLE_REQUIRED_LIMITATION_TERMS = {
     "not a live run inside each external agent",
 }
+PORTABLE_LIVE_REGRESSION_KEYS = {
+    "name",
+    "fixture",
+    "mutation",
+    "expected_error",
+}
+PORTABLE_LIVE_REGRESSION_MUTATIONS = {
+    "append_forbidden_output_term",
+    "clear_task_capability_terms",
+    "add_unknown_task_capability_term",
+    "remove_artifact_creation_from_output",
+    "remove_external_agent_limitation",
+}
 REQUIRED_PORTABLE_CAPABILITY_TERMS = [
     "available tools",
     "browser access",
@@ -439,15 +454,22 @@ def assert_contains_any(path: Path, needles: list[str], label: str) -> None:
         fail(f"{path.relative_to(ROOT)} must contain one {label} marker")
 
 
-def validate_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
+def check_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
     optional = optional or set()
     keys = set(data)
     missing = sorted(required - keys)
     unexpected = sorted(keys - required - optional)
     if missing:
-        fail(f"{label} missing required keys: " + ", ".join(missing))
+        raise ValueError(f"{label} missing required keys: " + ", ".join(missing))
     if unexpected:
-        fail(f"{label} has unexpected keys: " + ", ".join(unexpected))
+        raise ValueError(f"{label} has unexpected keys: " + ", ".join(unexpected))
+
+
+def validate_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
+    try:
+        check_object_keys(label, data, required, optional)
+    except ValueError as error:
+        fail(str(error))
 
 
 def format_set(values: set[object]) -> str:
@@ -736,6 +758,7 @@ def validate_docs_and_tests() -> None:
             ROOT / rel,
             [
                 "tests/mojibake-regressions.json",
+                "tests/portable-live-regressions.json",
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
                 "validation coverage:",
@@ -759,6 +782,7 @@ def validate_docs_and_tests() -> None:
                 "portable_live_sample_runtimes",
                 "portable_live_sample_capability_terms",
                 "portable_live_sample_task_capability_terms",
+                "portable_live_regressions",
             ],
         )
         text = read_text(ROOT / rel)
@@ -1303,6 +1327,103 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     }
 
 
+def find_portable_live_case(data: dict[str, object], fixture_name: str) -> dict[str, object]:
+    cases = data.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("portable live regression baseline cases must be a list")
+    for case in cases:
+        if isinstance(case, dict) and case.get("fixture") == fixture_name:
+            return case
+    raise ValueError(f"portable live regression fixture not found: {fixture_name}")
+
+
+def apply_portable_live_regression_mutation(data: dict[str, object], fixture_name: str, mutation: str) -> None:
+    case = find_portable_live_case(data, fixture_name)
+    if mutation == "append_forbidden_output_term":
+        case["sample_output"] = str(case.get("sample_output", "")) + "\napply_patch"
+    elif mutation == "clear_task_capability_terms":
+        case["required_task_capability_terms"] = []
+    elif mutation == "add_unknown_task_capability_term":
+        terms = case.get("required_task_capability_terms")
+        if not isinstance(terms, list):
+            raise ValueError("portable live regression baseline task capability terms must be a list")
+        terms.append("database access")
+    elif mutation == "remove_artifact_creation_from_output":
+        case["sample_output"] = str(case.get("sample_output", "")).replace("artifact creation", "artifact production")
+    elif mutation == "remove_external_agent_limitation":
+        case["limitations"] = "Sample validates portable output shape only."
+    else:
+        raise ValueError(f"unknown portable live regression mutation: {mutation}")
+
+
+def check_portable_live_output_samples_data(data: dict[str, object]) -> None:
+    original_fail = globals()["fail"]
+    original_read_text = globals()["read_text"]
+    target_path = ROOT / "tests/portable-live-output-samples.json"
+
+    def fail_as_value_error(message: str) -> None:
+        raise ValueError(message)
+
+    def read_text_override(path: Path) -> str:
+        if Path(path) == target_path:
+            return json.dumps(data)
+        return original_read_text(path)
+
+    try:
+        globals()["fail"] = fail_as_value_error
+        globals()["read_text"] = read_text_override
+        validate_portable_live_output_samples()
+    finally:
+        globals()["fail"] = original_fail
+        globals()["read_text"] = original_read_text
+
+
+def validate_portable_live_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+    regressions = json.loads(read_text(ROOT / "tests/portable-live-regressions.json"))
+    if not isinstance(base_data, dict):
+        fail("portable live regression baseline must be an object")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/portable-live-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"portable live regression {index} must be an object")
+        validate_object_keys(f"portable live regression {index}", regression, PORTABLE_LIVE_REGRESSION_KEYS)
+        name = regression.get("name")
+        fixture = regression.get("fixture")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"portable live regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate portable live regression name: {name!r}")
+        if not isinstance(fixture, str) or fixture not in PORTABLE_LIVE_SAMPLE_FIXTURES:
+            fail(f"portable live regression {name!r} must reference a known portable fixture")
+        if not isinstance(mutation, str) or mutation not in PORTABLE_LIVE_REGRESSION_MUTATIONS:
+            fail(f"portable live regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"portable live regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        try:
+            apply_portable_live_regression_mutation(mutated_data, fixture, mutation)
+            check_portable_live_output_samples_data(mutated_data)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"portable live regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"portable live regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"portable_live_regressions": str(len(regressions))}
+
+
 def validate_mojibake_regressions() -> dict[str, str]:
     regressions = json.loads(read_text(ROOT / "tests/mojibake-regressions.json"))
     if not isinstance(regressions, list) or not regressions:
@@ -1455,6 +1576,7 @@ def main() -> int:
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())
     summary.update(validate_portable_live_output_samples())
+    summary.update(validate_portable_live_regressions())
     summary.update(validate_mojibake_regressions())
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))

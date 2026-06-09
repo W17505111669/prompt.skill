@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live regression fixtures
+
+- What was wrong: portable live-output validation had growing contracts for task capabilities, provenance limitations, and forbidden product-specific terms, but those failure paths were not covered by negative fixtures.
+- Why it mattered: a later validator refactor could accidentally stop rejecting missing visual-QA capability coverage, missing external-agent provenance disclosure, or Codex-specific implementation terms while the valid samples still passed.
+- What changed: added `tests/portable-live-regressions.json`, validated five mutation-based negative cases through the same portable live-output validator, documented `portable_live_regressions`, and added the regression fixture to README coverage.
+- Expected impact: release checks now fail if the portable live-output validator stops rejecting these high-risk regressions.
+- Risks: the mutations are synthetic and prove validator behavior, not live behavior inside external agent runtimes.
+- Verification evidence: passed `python -m json.tool tests\portable-live-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=40` and `portable_live_regressions=5`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=40` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=44 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: negative fixtures still do not replace real external-agent traces or rendered visual QA runs.
+- Next priorities: add external-agent traces only if a stable non-interactive harness becomes available.
+
 ### Portable visual QA capability coverage
 
 - What was wrong: portable compatibility documentation listed artifact creation and screenshot or visual QA, but no portable invocation fixture or live-output sample exercised those task-specific capabilities.

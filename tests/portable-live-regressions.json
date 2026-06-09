@@ -1,0 +1,32 @@
+[
+  {
+    "name": "missing task capability coverage",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "clear_task_capability_terms",
+    "expected_error": "missing portable live output sample task capability terms"
+  },
+  {
+    "name": "unexpected task capability term",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "add_unknown_task_capability_term",
+    "expected_error": "unexpected task capability terms"
+  },
+  {
+    "name": "output missing task capability term",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "remove_artifact_creation_from_output",
+    "expected_error": "output missing task capability term 'artifact creation'"
+  },
+  {
+    "name": "missing external-agent provenance limitation",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "remove_external_agent_limitation",
+    "expected_error": "limitations missing 'not a live run inside each external agent'"
+  },
+  {
+    "name": "forbidden product-specific implementation term",
+    "fixture": "portable frontend visual QA execution",
+    "mutation": "append_forbidden_output_term",
+    "expected_error": "output contains forbidden term 'apply_patch'"
+  }
+]

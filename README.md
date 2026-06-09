@@ -110,6 +110,7 @@ prompt-optimizer/
 |   |-- chinese-live-output-samples.json
 |   |-- invocation-fixtures.json
 |   |-- mojibake-regressions.json
+|   |-- portable-live-regressions.json
 |   |-- portable-live-output-samples.json
 |   `-- prompt-quality-tests.md
 |-- README.md
@@ -271,7 +272,7 @@ Run the package-level validation script:
 python .\scripts\validate_package.py
 ```
 
-The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `runtime_entry_files`, `runtime_entry_max_lines`, `opencode_instruction_files`, `changelog_entries`, `changelog_regressions`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, `chinese_forward_alias_modes`, `chinese_live_samples`, `chinese_live_sample_type`, `chinese_live_sample_min_output_cjk_chars`, `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, and `mojibake_regressions`; the changelog regression fixture lives at `tests/changelog-regressions.json`, Chinese live-output samples live at `tests/chinese-live-output-samples.json`, portable live-output samples live at `tests/portable-live-output-samples.json`, and the mojibake fixture lives at `tests/mojibake-regressions.json`.
+The package validator prints a deterministic `validation coverage:` line. Review it for `skill_lines`, `reference_files`, `alias_contracts`, `runtime_entry_files`, `runtime_entry_max_lines`, `opencode_instruction_files`, `changelog_entries`, `changelog_regressions`, `invocation_fixtures`, `zh_modes`, `chinese_forward_cases`, `chinese_forward_alias_modes`, `chinese_live_samples`, `chinese_live_sample_type`, `chinese_live_sample_min_output_cjk_chars`, `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, `portable_live_regressions`, and `mojibake_regressions`; the changelog regression fixture lives at `tests/changelog-regressions.json`, Chinese live-output samples live at `tests/chinese-live-output-samples.json`, portable live-output samples live at `tests/portable-live-output-samples.json`, portable live regression fixtures live at `tests/portable-live-regressions.json`, and the mojibake fixture lives at `tests/mojibake-regressions.json`.
 
 Review the manual test suite:
 
