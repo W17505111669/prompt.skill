@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Public docs regression fixtures
+
+- What was wrong: public README coverage parsing rejected stale, unknown, duplicate, or missing documented coverage metrics, but those negative paths did not have mutation fixtures proving the guard would keep failing on regressions.
+- Why it mattered: a future refactor could weaken the public documentation parser while the valid README files still passed, leaving Chinese and English release evidence vulnerable to stale metric names.
+- What changed: added `tests/public-doc-regressions.json`, wired four public-doc mutations into package validation, documented the new fixture in English and Chinese READMEs, and added `public_doc_regressions` to the deterministic coverage summary.
+- Expected impact: package validation now fails if public doc regression coverage stops rejecting missing required metrics, unknown metrics, duplicate metrics, or missing `validation coverage:` markers.
+- Risks: this validates public documentation evidence, not live external-agent execution behavior.
+- Verification evidence: `python -m json.tool tests\public-doc-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=64`, `public_doc_regressions=4`, and `public_doc_coverage_keys=60`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings.
+- Remaining weaknesses: public docs still intentionally list a curated coverage subset rather than every diagnostic summary field.
+- Next priorities: keep adding mutation fixtures whenever public documentation contracts gain new behavior.
+
 ### Public README coverage metric parsing
 
 - What was wrong: public README coverage validation required known metric names to be present, but did not parse the documented `validation coverage:` metric list to reject extra stale, misspelled, or duplicate metric names.

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "missing required public coverage metric",
+    "target": "README.md",
+    "mutation": "remove_required_metric",
+    "expected_error": "README.md missing required public coverage metrics: skill_lines"
+  },
+  {
+    "name": "unknown public coverage metric",
+    "target": "README.md",
+    "mutation": "add_unknown_metric",
+    "expected_error": "README.md documents coverage metrics missing from validation summary: obsolete_public_metric"
+  },
+  {
+    "name": "duplicate public coverage metric",
+    "target": "README.md",
+    "mutation": "duplicate_metric",
+    "expected_error": "README.md has duplicate public coverage metrics: skill_lines"
+  },
+  {
+    "name": "missing public coverage marker",
+    "target": "README.zh-CN.md",
+    "mutation": "remove_coverage_marker",
+    "expected_error": "README.zh-CN.md must document 'validation coverage:'"
+  }
+]

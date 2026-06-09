@@ -48,6 +48,7 @@ REQUIRED_FILES = [
     "tests/live-sample-refresh-regressions.json",
     "tests/mojibake-regressions.json",
     "tests/package-manifest-regressions.json",
+    "tests/public-doc-regressions.json",
     "tests/portable-live-regressions.json",
     "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
@@ -256,7 +257,21 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "live_sample_refresh_required_evidence",
     "live_sample_refresh_checklist_regressions",
     "mojibake_regressions",
+    "public_doc_coverage_keys",
+    "public_doc_regressions",
 ]
+PUBLIC_DOC_REGRESSION_KEYS = {
+    "name",
+    "target",
+    "mutation",
+    "expected_error",
+}
+PUBLIC_DOC_REGRESSION_MUTATIONS = {
+    "add_unknown_metric",
+    "duplicate_metric",
+    "remove_coverage_marker",
+    "remove_required_metric",
+}
 LOCAL_PATH_MARKERS = [
     "C:\\Users\\",
 ]
@@ -1800,12 +1815,11 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
     return {"external_agent_startup_regressions": str(len(regressions))}
 
 
-def extract_public_doc_coverage_keys(rel: str) -> set[str]:
-    text = read_text(ROOT / rel)
+def extract_public_doc_coverage_keys(rel: str, text: str) -> set[str]:
     marker = "validation coverage:"
     marker_index = text.find(marker)
     if marker_index == -1:
-        fail(f"{rel} must document {marker!r}")
+        raise ValueError(f"{rel} must document {marker!r}")
     paragraph_start = text.rfind("\n\n", 0, marker_index)
     paragraph_start = 0 if paragraph_start == -1 else paragraph_start + 2
     paragraph_end = text.find("\n\n", marker_index)
@@ -1827,11 +1841,22 @@ def extract_public_doc_coverage_keys(rel: str) -> set[str]:
         coverage_keys.append(token)
 
     if not coverage_keys:
-        fail(f"{rel} must list public coverage metrics after {marker!r}")
+        raise ValueError(f"{rel} must list public coverage metrics after {marker!r}")
     duplicate_keys = sorted({key for key in coverage_keys if coverage_keys.count(key) > 1})
     if duplicate_keys:
-        fail(f"{rel} has duplicate public coverage metrics: " + ", ".join(duplicate_keys))
+        raise ValueError(f"{rel} has duplicate public coverage metrics: " + ", ".join(duplicate_keys))
     return set(coverage_keys)
+
+
+def check_public_doc_coverage_text(rel: str, text: str, emitted_summary_keys: set[str]) -> int:
+    documented_coverage_keys = extract_public_doc_coverage_keys(rel, text)
+    missing_doc_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - documented_coverage_keys)
+    if missing_doc_keys:
+        raise ValueError(f"{rel} missing required public coverage metrics: " + ", ".join(missing_doc_keys))
+    unknown_doc_keys = sorted(documented_coverage_keys - emitted_summary_keys)
+    if unknown_doc_keys:
+        raise ValueError(f"{rel} documents coverage metrics missing from validation summary: " + ", ".join(unknown_doc_keys))
+    return len(documented_coverage_keys)
 
 
 def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
@@ -1891,6 +1916,7 @@ def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
                 "tests/package-manifest-regressions.json",
+                "tests/public-doc-regressions.json",
                 "tests/chinese-forward-regressions.json",
                 "tests/external-agent-startup-contracts.json",
                 "tests/external-agent-startup-regressions.json",
@@ -1909,13 +1935,10 @@ def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
         for marker in LOCAL_PATH_MARKERS:
             if marker in text:
                 fail(f"{rel} must not contain machine-specific path marker {marker!r}")
-        documented_coverage_keys = extract_public_doc_coverage_keys(rel)
-        missing_doc_keys = sorted(set(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS) - documented_coverage_keys)
-        if missing_doc_keys:
-            fail(f"{rel} missing required public coverage metrics: " + ", ".join(missing_doc_keys))
-        unknown_doc_keys = sorted(documented_coverage_keys - emitted_summary_keys)
-        if unknown_doc_keys:
-            fail(f"{rel} documents coverage metrics missing from validation summary: " + ", ".join(unknown_doc_keys))
+        try:
+            check_public_doc_coverage_text(rel, text, emitted_summary_keys)
+        except ValueError as error:
+            fail(str(error))
     assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
@@ -1963,6 +1986,67 @@ def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
         ["--dry-run", "--skills-dir", "--no-aliases", "--check-stale", "EXCLUDED_DIR_NAMES", "find_stale_files", "dist"],
     )
     return {"public_doc_coverage_keys": str(len(PUBLIC_DOC_REQUIRED_COVERAGE_KEYS))}
+
+
+def apply_public_doc_regression_mutation(text: str, mutation: str) -> str:
+    if mutation == "remove_required_metric":
+        return text.replace("`skill_lines`, ", "", 1)
+    if mutation == "add_unknown_metric":
+        return text.replace("`skill_lines`, ", "`obsolete_public_metric`, `skill_lines`, ", 1)
+    if mutation == "duplicate_metric":
+        return text.replace("`skill_lines`, ", "`skill_lines`, `skill_lines`, ", 1)
+    if mutation == "remove_coverage_marker":
+        return text.replace("validation coverage:", "coverage summary:", 1)
+    raise ValueError(f"unknown public doc regression mutation: {mutation}")
+
+
+def validate_public_doc_regressions(summary_keys: set[str]) -> dict[str, str]:
+    emitted_summary_keys = summary_keys | {"public_doc_coverage_keys", "public_doc_regressions"}
+    regressions = json.loads(read_text(ROOT / "tests/public-doc-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/public-doc-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"public doc regression {index} must be an object")
+        validate_object_keys(f"public doc regression {index}", regression, PUBLIC_DOC_REGRESSION_KEYS)
+        name = regression.get("name")
+        target = regression.get("target")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"public doc regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate public doc regression name: {name!r}")
+        if not isinstance(target, str) or target not in PUBLIC_DOC_FILES:
+            fail(f"public doc regression {name!r} must reference a known public doc target")
+        if not isinstance(mutation, str) or mutation not in PUBLIC_DOC_REGRESSION_MUTATIONS:
+            fail(f"public doc regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"public doc regression {name!r} must include a non-empty expected_error")
+
+        mutated_text = apply_public_doc_regression_mutation(read_text(ROOT / target), mutation)
+        try:
+            check_public_doc_coverage_text(target, mutated_text, emitted_summary_keys)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"public doc regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"public doc regression {name!r} should fail validation")
+        seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(PUBLIC_DOC_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("public doc regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {"public_doc_regressions": str(len(regressions))}
 
 
 def check_invocation_fixtures_data(
@@ -3428,6 +3512,7 @@ def main() -> int:
     summary.update(validate_live_sample_refresh_checklist())
     summary.update(validate_live_sample_refresh_regressions())
     summary.update(validate_mojibake_regressions())
+    summary.update(validate_public_doc_regressions(set(summary)))
     summary.update(validate_docs_and_tests(set(summary)))
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))
