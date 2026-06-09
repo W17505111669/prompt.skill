@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample refresh target coverage
+
+- What was wrong: the live sample refresh checklist required 12 commands and 10 evidence fields, but regression fixtures only sampled a few missing-command and missing-evidence cases; most refresh commands or evidence fields could be removed while target-level regression coverage still looked adequate.
+- Why it mattered: live samples are time-bound evidence, so the refresh process must protect every required validation command and every required evidence field, not just the checklist as a whole.
+- What changed: added target-aware refresh regressions with `target_command` and `target_evidence`, required regression coverage for every refresh command and evidence field, emitted `live_sample_refresh_regression_commands` and `live_sample_refresh_regression_evidence`, expanded refresh regressions from 9 to 27 cases, and documented the new coverage fields in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if any required live-sample refresh command or evidence field lacks a direct negative regression target.
+- Risks: this strengthens checklist validation and recorded refresh evidence; it still does not create fresh external-agent live runtime traces.
+- Verification evidence: `python -m json.tool tests\live-sample-refresh-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=73`, `live_sample_refresh_checklist_regressions=27`, `live_sample_refresh_required_commands=12`, `live_sample_refresh_required_evidence=10`, all 12 `live_sample_refresh_regression_commands`, all 10 `live_sample_refresh_regression_evidence`, and `public_doc_coverage_keys=73`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: refresh quality still depends on the maintainer actually recording fresh current-agent samples when the due date arrives.
+- Next priorities: inspect whether live sample freshness validation should reject already-expired `next_refresh_due` dates relative to the current run date.
+
 ### Chinese live regression fixture coverage
 
 - What was wrong: Chinese live-output regression fixtures covered all known mutation types, but only a subset of live sample fixtures had direct negative samples; `$po` full, `$opt` compact, and `$opt` prompt-only live samples could drift while aggregate regression coverage still passed.

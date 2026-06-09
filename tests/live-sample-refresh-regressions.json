@@ -43,5 +43,113 @@
     "name": "missing freshness metadata step",
     "mutation": "remove_freshness_metadata_step",
     "expected_error": "steps missing update-freshness-metadata"
+  },
+  {
+    "name": "missing Chinese sample JSON command",
+    "mutation": "remove_required_command",
+    "target_command": "python -m json.tool tests\\chinese-live-output-samples.json",
+    "expected_error": "required_commands missing 'python -m json.tool tests\\\\chinese-live-output-samples.json'"
+  },
+  {
+    "name": "missing portable sample JSON command",
+    "mutation": "remove_required_command",
+    "target_command": "python -m json.tool tests\\portable-live-output-samples.json",
+    "expected_error": "required_commands missing 'python -m json.tool tests\\\\portable-live-output-samples.json'"
+  },
+  {
+    "name": "missing refresh checklist JSON command",
+    "mutation": "remove_required_command",
+    "target_command": "python -m json.tool tests\\live-sample-refresh-checklist.json",
+    "expected_error": "required_commands missing 'python -m json.tool tests\\\\live-sample-refresh-checklist.json'"
+  },
+  {
+    "name": "missing refresh regression JSON command",
+    "mutation": "remove_required_command",
+    "target_command": "python -m json.tool tests\\live-sample-refresh-regressions.json",
+    "expected_error": "required_commands missing 'python -m json.tool tests\\\\live-sample-refresh-regressions.json'"
+  },
+  {
+    "name": "missing skill quick validate command",
+    "mutation": "remove_required_command",
+    "target_command": "python \"$env:USERPROFILE\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py\" .",
+    "expected_error": "quick_validate.py"
+  },
+  {
+    "name": "missing unified checks command",
+    "mutation": "remove_required_command",
+    "target_command": "python .\\scripts\\run_checks.py",
+    "expected_error": "required_commands missing 'python .\\\\scripts\\\\run_checks.py'"
+  },
+  {
+    "name": "missing package archive check command",
+    "mutation": "remove_required_command",
+    "target_command": "python .\\scripts\\build_package.py --check",
+    "expected_error": "required_commands missing 'python .\\\\scripts\\\\build_package.py --check'"
+  },
+  {
+    "name": "missing include-installed checks command",
+    "mutation": "remove_required_command",
+    "target_command": "python .\\scripts\\run_checks.py --include-installed",
+    "expected_error": "required_commands missing 'python .\\\\scripts\\\\run_checks.py --include-installed'"
+  },
+  {
+    "name": "missing stale installed check command",
+    "mutation": "remove_required_command",
+    "target_command": "python .\\scripts\\sync_installed.py --dry-run --check-stale",
+    "expected_error": "required_commands missing 'python .\\\\scripts\\\\sync_installed.py --dry-run --check-stale'"
+  },
+  {
+    "name": "missing git diff check command",
+    "mutation": "remove_required_command",
+    "target_command": "git diff --check",
+    "expected_error": "required_commands missing 'git diff --check'"
+  },
+  {
+    "name": "missing external-agent false evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "external_agent_live_run=false",
+    "expected_error": "required_evidence missing 'external_agent_live_run=false'"
+  },
+  {
+    "name": "missing refresh cadence evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "refresh_after_days",
+    "expected_error": "required_evidence missing 'refresh_after_days'"
+  },
+  {
+    "name": "missing generic next refresh evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "next_refresh_due",
+    "expected_error": "required_evidence missing 'next_refresh_due'"
+  },
+  {
+    "name": "missing Chinese next refresh evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "chinese_live_sample_next_refresh_due",
+    "expected_error": "required_evidence missing 'chinese_live_sample_next_refresh_due'"
+  },
+  {
+    "name": "missing portable next refresh evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "portable_live_sample_next_refresh_due",
+    "expected_error": "required_evidence missing 'portable_live_sample_next_refresh_due'"
+  },
+  {
+    "name": "missing Chinese live regression evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "chinese_live_regressions",
+    "expected_error": "required_evidence missing 'chinese_live_regressions'"
+  },
+  {
+    "name": "missing portable live regression evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "portable_live_regressions",
+    "expected_error": "required_evidence missing 'portable_live_regressions'"
+  },
+  {
+    "name": "missing refresh checklist regression evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "live_sample_refresh_checklist_regressions",
+    "expected_error": "required_evidence missing 'live_sample_refresh_checklist_regressions'"
   }
 ]

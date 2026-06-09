@@ -270,6 +270,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "live_sample_refresh_checklist_version",
     "live_sample_refresh_required_commands",
     "live_sample_refresh_required_evidence",
+    "live_sample_refresh_regression_commands",
+    "live_sample_refresh_regression_evidence",
     "live_sample_refresh_checklist_regressions",
     "mojibake_regressions",
     "public_doc_coverage_keys",
@@ -350,8 +352,14 @@ LIVE_SAMPLE_REFRESH_REGRESSION_KEYS = {
     "mutation",
     "expected_error",
 }
+LIVE_SAMPLE_REFRESH_REGRESSION_OPTIONAL_KEYS = {
+    "target_command",
+    "target_evidence",
+}
 LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS = {
     "duplicate_step_id",
+    "remove_required_command",
+    "remove_required_evidence",
     "remove_chinese_sample",
     "remove_freshness_metadata_step",
     "remove_portable_sample",
@@ -3538,7 +3546,27 @@ def validate_live_sample_refresh_checklist() -> dict[str, str]:
         fail(str(error))
 
 
-def apply_live_sample_refresh_checklist_regression_mutation(data: dict[str, object], mutation: str) -> None:
+def remove_refresh_required_command(data: dict[str, object], target_command: str) -> None:
+    commands = data.get("required_commands")
+    if not isinstance(commands, list):
+        raise ValueError("live sample refresh regression baseline required_commands must be a list")
+    data["required_commands"] = [item for item in commands if item != target_command]
+
+
+def remove_refresh_required_evidence(data: dict[str, object], target_evidence: str) -> None:
+    evidence = data.get("required_evidence")
+    if not isinstance(evidence, list):
+        raise ValueError("live sample refresh regression baseline required_evidence must be a list")
+    data["required_evidence"] = [item for item in evidence if item != target_evidence]
+
+
+def apply_live_sample_refresh_checklist_regression_mutation(
+    data: dict[str, object],
+    mutation: str,
+    *,
+    target_command: str | None = None,
+    target_evidence: str | None = None,
+) -> None:
     if mutation == "wrong_checklist_version":
         data["checklist_version"] = 2
         return
@@ -3554,31 +3582,27 @@ def apply_live_sample_refresh_checklist_regression_mutation(data: dict[str, obje
             raise ValueError("live sample refresh regression baseline applies_to must be a list")
         data["applies_to"] = [item for item in applies_to if item != "tests/portable-live-output-samples.json"]
         return
+    if mutation == "remove_required_command":
+        if not isinstance(target_command, str) or target_command not in LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS:
+            raise ValueError("live sample refresh regression remove_required_command needs a known target_command")
+        remove_refresh_required_command(data, target_command)
+        return
+    if mutation == "remove_required_evidence":
+        if not isinstance(target_evidence, str) or target_evidence not in LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE:
+            raise ValueError("live sample refresh regression remove_required_evidence needs a known target_evidence")
+        remove_refresh_required_evidence(data, target_evidence)
+        return
     if mutation == "remove_validate_package_command":
-        commands = data.get("required_commands")
-        if not isinstance(commands, list):
-            raise ValueError("live sample refresh regression baseline required_commands must be a list")
-        data["required_commands"] = [item for item in commands if item != r"python .\scripts\validate_package.py"]
+        remove_refresh_required_command(data, r"python .\scripts\validate_package.py")
         return
     if mutation == "remove_sync_installed_command":
-        commands = data.get("required_commands")
-        if not isinstance(commands, list):
-            raise ValueError("live sample refresh regression baseline required_commands must be a list")
-        data["required_commands"] = [item for item in commands if item != r"python .\scripts\sync_installed.py"]
+        remove_refresh_required_command(data, r"python .\scripts\sync_installed.py")
         return
     if mutation == "remove_provenance_evidence":
-        evidence = data.get("required_evidence")
-        if not isinstance(evidence, list):
-            raise ValueError("live sample refresh regression baseline required_evidence must be a list")
-        data["required_evidence"] = [
-            item for item in evidence if item != "sample_provenance=manual-current-agent-recorded-output"
-        ]
+        remove_refresh_required_evidence(data, "sample_provenance=manual-current-agent-recorded-output")
         return
     if mutation == "remove_startup_runtime_evidence":
-        evidence = data.get("required_evidence")
-        if not isinstance(evidence, list):
-            raise ValueError("live sample refresh regression baseline required_evidence must be a list")
-        data["required_evidence"] = [item for item in evidence if item != "portable_live_sample_startup_runtimes"]
+        remove_refresh_required_evidence(data, "portable_live_sample_startup_runtimes")
         return
     if mutation == "duplicate_step_id":
         steps = data.get("steps")
@@ -3609,6 +3633,8 @@ def validate_live_sample_refresh_regressions() -> dict[str, str]:
 
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_command_targets: set[str] = set()
+    seen_evidence_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"live sample refresh regression {index} must be an object")
@@ -3616,10 +3642,13 @@ def validate_live_sample_refresh_regressions() -> dict[str, str]:
             f"live sample refresh regression {index}",
             regression,
             LIVE_SAMPLE_REFRESH_REGRESSION_KEYS,
+            LIVE_SAMPLE_REFRESH_REGRESSION_OPTIONAL_KEYS,
         )
         name = regression.get("name")
         mutation = regression.get("mutation")
         expected_error = regression.get("expected_error")
+        target_command = regression.get("target_command")
+        target_evidence = regression.get("target_evidence")
         if not isinstance(name, str) or not name:
             fail(f"live sample refresh regression {index} must include a non-empty name")
         if name in seen_names:
@@ -3629,9 +3658,38 @@ def validate_live_sample_refresh_regressions() -> dict[str, str]:
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"live sample refresh regression {name!r} must include a non-empty expected_error")
 
+        command_target: str | None = None
+        evidence_target: str | None = None
+        if mutation == "remove_required_command":
+            if not isinstance(target_command, str) or target_command not in LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS:
+                fail(f"live sample refresh regression {name!r} needs a known target_command")
+            command_target = target_command
+        elif target_command is not None:
+            fail(f"live sample refresh regression {name!r} must not include target_command")
+        elif mutation == "remove_validate_package_command":
+            command_target = r"python .\scripts\validate_package.py"
+        elif mutation == "remove_sync_installed_command":
+            command_target = r"python .\scripts\sync_installed.py"
+
+        if mutation == "remove_required_evidence":
+            if not isinstance(target_evidence, str) or target_evidence not in LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE:
+                fail(f"live sample refresh regression {name!r} needs a known target_evidence")
+            evidence_target = target_evidence
+        elif target_evidence is not None:
+            fail(f"live sample refresh regression {name!r} must not include target_evidence")
+        elif mutation == "remove_provenance_evidence":
+            evidence_target = "sample_provenance=manual-current-agent-recorded-output"
+        elif mutation == "remove_startup_runtime_evidence":
+            evidence_target = "portable_live_sample_startup_runtimes"
+
         mutated_data = copy.deepcopy(base_data)
         try:
-            apply_live_sample_refresh_checklist_regression_mutation(mutated_data, mutation)
+            apply_live_sample_refresh_checklist_regression_mutation(
+                mutated_data,
+                mutation,
+                target_command=command_target,
+                target_evidence=evidence_target,
+            )
             check_live_sample_refresh_checklist_data(mutated_data)
         except ValueError as error:
             actual_error = str(error)
@@ -3644,12 +3702,26 @@ def validate_live_sample_refresh_regressions() -> dict[str, str]:
             fail(f"live sample refresh regression {name!r} should fail validation")
         seen_names.add(name)
         seen_mutations.add(mutation)
+        if command_target is not None:
+            seen_command_targets.add(command_target)
+        if evidence_target is not None:
+            seen_evidence_targets.add(evidence_target)
 
     missing_mutations = sorted(LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("live sample refresh regressions missing mutations: " + ", ".join(missing_mutations))
+    missing_command_targets = sorted(LIVE_SAMPLE_REFRESH_REQUIRED_COMMANDS - seen_command_targets)
+    if missing_command_targets:
+        fail("live sample refresh regressions missing command targets: " + ", ".join(missing_command_targets))
+    missing_evidence_targets = sorted(LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE - seen_evidence_targets)
+    if missing_evidence_targets:
+        fail("live sample refresh regressions missing evidence targets: " + ", ".join(missing_evidence_targets))
 
-    return {"live_sample_refresh_checklist_regressions": str(len(regressions))}
+    return {
+        "live_sample_refresh_regression_commands": format_set(seen_command_targets),
+        "live_sample_refresh_regression_evidence": format_set(seen_evidence_targets),
+        "live_sample_refresh_checklist_regressions": str(len(regressions)),
+    }
 
 
 def validate_text_health() -> None:
