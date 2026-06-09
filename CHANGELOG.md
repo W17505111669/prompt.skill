@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live-output CJK content gate
+
+- What was wrong: Chinese live-output samples validated headings, fixture alignment, and manual quality scores, but did not deterministically prove the stored inputs and outputs still contained enough Chinese text.
+- Why it mattered: a future edit could accidentally replace sampled Chinese outputs with English-only, truncated, or CJK-light content while leaving the schema and scores intact.
+- What changed: added CJK character counting to `scripts/validate_package.py`, enforced minimum Chinese-content thresholds for live sample inputs and outputs, and documented the new `chinese_live_sample_min_output_cjk_chars` validation summary in README and prompt-quality tests.
+- Expected impact: release validation now fails if Chinese live-output samples lose their Chinese-language substance even when headings and scores are still present.
+- Risks: CJK character count is a deterministic guardrail for language presence, not a semantic quality judge.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `chinese_live_sample_min_input_cjk_chars=10` and `chinese_live_sample_min_output_cjk_chars=245`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=41`; passed `python .\scripts\build_package.py --check` with `files=37` and `verified=True`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=41 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: semantic Chinese naturalness still depends on recorded scores and periodic human or agent review.
+- Next priorities: add external-agent live traces only when a stable automation path exists.
+
 ### Chinese live-output sample gate
 
 - What was wrong: Chinese quality checks had forward-evaluation scores, but no representative output artifacts proving what common `$po` and `$opt` calls actually looked like.

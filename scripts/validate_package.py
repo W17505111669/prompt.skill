@@ -182,6 +182,8 @@ CHINESE_LIVE_SAMPLE_DIMENSIONS = {
     "execution_match",
     "context_hygiene",
 }
+CHINESE_LIVE_SAMPLE_MIN_INPUT_CJK_CHARS = 4
+CHINESE_LIVE_SAMPLE_MIN_OUTPUT_CJK_CHARS = 80
 CHINESE_LIVE_SAMPLE_ROOT_KEYS = {
     "sample_version",
     "sampled_at",
@@ -334,6 +336,10 @@ def find_mojibake_pattern(text: str) -> str | None:
         if pattern in text:
             return pattern
     return None
+
+
+def count_cjk_chars(text: str) -> int:
+    return sum(1 for char in text if 0x4E00 <= ord(char) <= 0x9FFF)
 
 
 def validate_required_files() -> None:
@@ -553,6 +559,7 @@ def validate_docs_and_tests() -> None:
                 "alias_contracts",
                 "mojibake_regressions",
                 "chinese_live_samples",
+                "chinese_live_sample_min_output_cjk_chars",
             ],
         )
         text = read_text(ROOT / rel)
@@ -806,6 +813,8 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
     seen_cases: set[str] = set()
     seen_modes: set[str] = set()
     seen_execution_values: set[bool] = set()
+    minimum_input_cjk_chars: int | None = None
+    minimum_output_cjk_chars: int | None = None
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
             fail(f"chinese live output sample case {index} must be an object")
@@ -821,6 +830,12 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
         for field in ["input", "expected_mode", "expects_execution"]:
             if case.get(field) != fixture.get(field):
                 fail(f"chinese live output sample {fixture_name!r} does not match invocation fixture field {field}")
+        sample_input = case.get("input")
+        if not isinstance(sample_input, str):
+            fail(f"chinese live output sample {fixture_name!r} input must be a string")
+        input_cjk_chars = count_cjk_chars(sample_input)
+        if input_cjk_chars < CHINESE_LIVE_SAMPLE_MIN_INPUT_CJK_CHARS:
+            fail(f"chinese live output sample {fixture_name!r} input has too few CJK characters")
 
         observed_headings = case.get("observed_headings")
         required_headings = fixture.get("required_headings")
@@ -838,6 +853,9 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
         sample_output = case.get("sample_output")
         if not isinstance(sample_output, str) or not sample_output:
             fail(f"chinese live output sample {fixture_name!r} must include sample_output")
+        output_cjk_chars = count_cjk_chars(sample_output)
+        if output_cjk_chars < CHINESE_LIVE_SAMPLE_MIN_OUTPUT_CJK_CHARS:
+            fail(f"chinese live output sample {fixture_name!r} output has too few CJK characters")
         for heading in observed_headings:
             if heading not in sample_output:
                 fail(f"chinese live output sample {fixture_name!r} output missing heading {heading!r}")
@@ -865,6 +883,12 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
         seen_cases.add(fixture_name)
         seen_modes.add(case["expected_mode"])
         seen_execution_values.add(case["expects_execution"])
+        minimum_input_cjk_chars = (
+            input_cjk_chars if minimum_input_cjk_chars is None else min(minimum_input_cjk_chars, input_cjk_chars)
+        )
+        minimum_output_cjk_chars = (
+            output_cjk_chars if minimum_output_cjk_chars is None else min(minimum_output_cjk_chars, output_cjk_chars)
+        )
 
     missing = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_cases)
     if missing:
@@ -876,6 +900,8 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
         "chinese_live_sample_modes": format_set(seen_modes),
         "chinese_live_sample_execution_paths": format_execution_values(seen_execution_values),
         "chinese_live_sample_minimum_score": str(minimum_score),
+        "chinese_live_sample_min_input_cjk_chars": str(minimum_input_cjk_chars),
+        "chinese_live_sample_min_output_cjk_chars": str(minimum_output_cjk_chars),
     }
 
 
