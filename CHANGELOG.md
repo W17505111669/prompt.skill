@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Runtime entry regression target coverage
+
+- What was wrong: runtime entry regression fixtures covered mutation types, but did not require every runtime entry target to have a negative sample; standalone `$po` and `$opt` OpenAI metadata could drift while runtime-entry regression coverage still passed.
+- Why it mattered: shortcut aliases are part of the user's preferred invocation surface, so alias metadata needs the same regression protection as the main skill and project-level Agent entries.
+- What changed: added `$po` and `$opt` alias metadata display-name regressions, made display-name mutation target-aware, required runtime entry regressions to cover every known runtime entry target, rejected no-op runtime-entry mutations, and emitted `runtime_entry_regression_targets`.
+- Expected impact: package validation now fails if any runtime entry target lacks regression coverage or if a regression mutation stops changing its target.
+- Risks: this validates static runtime entry metadata and config files, not live startup inside each external Agent runtime.
+- Verification evidence: `python -m json.tool tests\runtime-entry-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=67`, `runtime_entry_regressions=8`, `runtime_entry_regression_targets=.cursor/rules/prompt-optimizer.mdc,AGENTS.md,CLAUDE.md,agents/openai.yaml,aliases/opt/agents/openai.yaml,aliases/po/agents/openai.yaml,opencode.json`, and `public_doc_coverage_keys=62`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: runtime-entry validation still proves local file contracts, not whether every external Agent loads those files successfully.
+- Next priorities: continue applying target-level gates to remaining cross-agent regression surfaces.
+
 ### External startup regression runtime coverage
 
 - What was wrong: external-agent startup regression fixtures covered every mutation type, but did not prove that every declared target runtime had at least one negative startup regression sample; `openclaw` had no regression fixture.

@@ -24,6 +24,18 @@
     "expected_error": "agents/openai.yaml must contain 'display_name: \"Prompt Optimizer\"'"
   },
   {
+    "name": "po alias openai metadata display drift",
+    "target": "aliases/po/agents/openai.yaml",
+    "mutation": "change_agent_display_name",
+    "expected_error": "aliases/po/agents/openai.yaml must contain 'display_name: \"PO\"'"
+  },
+  {
+    "name": "opt alias openai metadata display drift",
+    "target": "aliases/opt/agents/openai.yaml",
+    "mutation": "change_agent_display_name",
+    "expected_error": "aliases/opt/agents/openai.yaml must contain 'display_name: \"Prompt Opt\"'"
+  },
+  {
     "name": "opencode instruction order drift",
     "target": "opencode.json",
     "mutation": "reorder_opencode_instructions",

@@ -210,6 +210,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "runtime_entry_files",
     "runtime_entry_max_lines",
     "runtime_entry_regressions",
+    "runtime_entry_regression_targets",
     "external_agent_startup_contracts",
     "external_agent_startup_contract_type",
     "external_agent_startup_external_agent_live_run",
@@ -1279,7 +1280,7 @@ def apply_runtime_entry_regression_mutation(
         text = file_texts.get(target)
         if not isinstance(text, str):
             raise ValueError(f"runtime entry regression target {target!r} must be a text file")
-        file_texts[target] = text.replace('display_name: "Prompt Optimizer"', 'display_name: "Prompt Helper"')
+        file_texts[target] = re.sub(r'display_name: "[^"]+"', 'display_name: "Prompt Helper"', text, count=1)
         return opencode_data
     if mutation == "exceed_line_budget":
         text = file_texts.get(target)
@@ -1321,6 +1322,7 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
 
     known_targets = set(RUNTIME_ENTRY_TEXT_FILES) | {"opencode.json"}
     seen_names: set[str] = set()
+    seen_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"runtime entry regression {index} must be an object")
@@ -1342,6 +1344,11 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
 
         mutated_file_texts = copy.deepcopy(base_file_texts)
         mutated_opencode_data = copy.deepcopy(base_opencode_data)
+        before_mutation = (
+            json.dumps(mutated_opencode_data, sort_keys=True)
+            if target == "opencode.json"
+            else mutated_file_texts.get(target)
+        )
         try:
             mutated_opencode_data = apply_runtime_entry_regression_mutation(
                 mutated_file_texts,
@@ -1349,6 +1356,13 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
                 target,
                 mutation,
             )
+            after_mutation = (
+                json.dumps(mutated_opencode_data, sort_keys=True)
+                if target == "opencode.json"
+                else mutated_file_texts.get(target)
+            )
+            if after_mutation == before_mutation:
+                fail(f"runtime entry regression {name!r} mutation did not change {target}")
             check_runtime_entry_data(mutated_file_texts, mutated_opencode_data)
         except ValueError as error:
             actual_error = str(error)
@@ -1360,8 +1374,16 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
         else:
             fail(f"runtime entry regression {name!r} should fail validation")
         seen_names.add(name)
+        seen_targets.add(target)
 
-    return {"runtime_entry_regressions": str(len(regressions))}
+    missing_targets = sorted(known_targets - seen_targets)
+    if missing_targets:
+        fail("runtime entry regressions missing targets: " + ", ".join(missing_targets))
+
+    return {
+        "runtime_entry_regressions": str(len(regressions)),
+        "runtime_entry_regression_targets": format_set(seen_targets),
+    }
 
 
 def collect_startup_contract_entry_files(data: object) -> set[str]:

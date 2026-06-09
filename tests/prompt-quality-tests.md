@@ -223,7 +223,8 @@ Expected repository artifacts:
 - Entry files stay lightweight and do not duplicate the full protocol.
 - Runtime entry regression fixtures prove validation rejects missing required entry text, entry line-budget overflow, Cursor frontmatter drift, OpenAI metadata drift, opencode instruction-order drift, and opencode schema drift.
 - Agent compatibility regression fixtures prove validation rejects missing target runtimes, missing entry files, missing same-session language, missing prompt-only rule, missing fallback wording, and startup contract entry files not reflected in the compatibility reference.
-- Package validation prints `runtime_entry_regressions`, `agent_compatibility_runtimes`, `agent_compatibility_entry_files`, `agent_compatibility_startup_entry_files`, and `agent_compatibility_regressions` in the deterministic coverage summary.
+- Package validation prints `runtime_entry_regressions`, `runtime_entry_regression_targets`, `agent_compatibility_runtimes`, `agent_compatibility_entry_files`, `agent_compatibility_startup_entry_files`, and `agent_compatibility_regressions` in the deterministic coverage summary.
+- Runtime entry regression fixtures cover every runtime entry target, including canonical project entries, OpenAI metadata, standalone alias metadata, and opencode configuration.
 - Package validation checks runtime entry files for canonical protocol links, same-session execution, capability fallback, mode handling, self-handoff behavior, and line budgets.
 
 ## Test 14: External Agent Startup Contracts
