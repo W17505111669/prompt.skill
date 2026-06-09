@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample refresh startup runtime evidence
+
+- What was wrong: the live sample refresh checklist did not require reviewers to capture the new `portable_live_sample_startup_runtimes` coverage field after refreshing portable samples.
+- Why it mattered: a refresh could update portable outputs and regression counts while missing the startup/runtime alignment evidence that now protects cross-agent coverage from drifting.
+- What changed: added `portable_live_sample_startup_runtimes` to refresh required evidence, added a `remove_startup_runtime_evidence` negative regression, and updated the manual prompt-quality checklist text.
+- Expected impact: package validation now fails if the refresh checklist stops requiring portable startup runtime evidence.
+- Risks: this validates refresh procedure completeness, not true live execution inside external Agent runtimes.
+- Verification evidence: `python .\scripts\run_checks.py` passed with `live_sample_refresh_required_evidence=10`, `live_sample_refresh_checklist_regressions=9`, and `portable_live_sample_startup_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`; `python .\scripts\build_package.py --check` verified 51 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: sample refresh remains a recorded current-agent workflow until stable non-interactive external runners are available.
+- Next priorities: continue connecting new cross-file coverage fields to refresh and release workflows as they are introduced.
+
 ### Portable live sample startup runtime alignment
 
 - What was wrong: portable live-output samples proved coverage against the portable runtime constant and invocation fixtures, but did not directly compare their runtime coverage with `tests/external-agent-startup-contracts.json`.

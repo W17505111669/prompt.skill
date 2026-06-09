@@ -266,6 +266,7 @@ LIVE_SAMPLE_REFRESH_REGRESSION_MUTATIONS = {
     "remove_freshness_metadata_step",
     "remove_portable_sample",
     "remove_provenance_evidence",
+    "remove_startup_runtime_evidence",
     "remove_sync_installed_command",
     "remove_validate_package_command",
     "wrong_checklist_version",
@@ -310,6 +311,7 @@ LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE = {
     "next_refresh_due",
     "chinese_live_sample_next_refresh_due",
     "portable_live_sample_next_refresh_due",
+    "portable_live_sample_startup_runtimes",
     "chinese_live_regressions",
     "portable_live_regressions",
     "live_sample_refresh_checklist_regressions",
@@ -3246,6 +3248,12 @@ def apply_live_sample_refresh_checklist_regression_mutation(data: dict[str, obje
         data["required_evidence"] = [
             item for item in evidence if item != "sample_provenance=manual-current-agent-recorded-output"
         ]
+        return
+    if mutation == "remove_startup_runtime_evidence":
+        evidence = data.get("required_evidence")
+        if not isinstance(evidence, list):
+            raise ValueError("live sample refresh regression baseline required_evidence must be a list")
+        data["required_evidence"] = [item for item in evidence if item != "portable_live_sample_startup_runtimes"]
         return
     if mutation == "duplicate_step_id":
         steps = data.get("steps")

@@ -30,6 +30,11 @@
     "expected_error": "required_evidence missing 'sample_provenance=manual-current-agent-recorded-output'"
   },
   {
+    "name": "missing startup runtime evidence",
+    "mutation": "remove_startup_runtime_evidence",
+    "expected_error": "required_evidence missing 'portable_live_sample_startup_runtimes'"
+  },
+  {
     "name": "duplicate refresh step",
     "mutation": "duplicate_step_id",
     "expected_error": "steps duplicate ids: inspect-current-baseline"

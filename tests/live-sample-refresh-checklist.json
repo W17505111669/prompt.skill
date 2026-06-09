@@ -61,6 +61,7 @@
     "next_refresh_due",
     "chinese_live_sample_next_refresh_due",
     "portable_live_sample_next_refresh_due",
+    "portable_live_sample_startup_runtimes",
     "chinese_live_regressions",
     "portable_live_regressions",
     "live_sample_refresh_checklist_regressions"

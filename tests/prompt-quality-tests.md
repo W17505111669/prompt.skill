@@ -355,8 +355,8 @@ Expected repository artifact:
 - The checklist declares refresh triggers for `next_refresh_due`, prompt contract changes, provenance policy changes, and target runtime or alias coverage changes.
 - The checklist includes required steps for baseline inspection, sample output refresh, freshness metadata updates, source validation, installed-copy sync, installed validation, and final diff checks.
 - Required commands cover JSON validation for live samples and checklist files, package validation, skill quick validation, unified checks, archive verification, installed sync, include-installed validation, stale installed-file checks, and `git diff --check`.
-- Required evidence covers structured provenance, external-agent live-run false claims, refresh cadence metadata, Chinese and portable next refresh coverage fields, live regression counts, and checklist regression counts.
-- Live sample refresh regression fixtures prove validation rejects wrong checklist versions, missing Chinese or portable applicability, missing validation commands, missing installed sync commands, missing provenance evidence, duplicate steps, and missing freshness metadata steps.
+- Required evidence covers structured provenance, external-agent live-run false claims, refresh cadence metadata, Chinese and portable next refresh coverage fields, portable startup runtime coverage, live regression counts, and checklist regression counts.
+- Live sample refresh regression fixtures prove validation rejects wrong checklist versions, missing Chinese or portable applicability, missing validation commands, missing installed sync commands, missing provenance evidence, missing startup runtime evidence, duplicate steps, and missing freshness metadata steps.
 - Package validation prints `live_sample_refresh_checklist_version`, `live_sample_refresh_required_commands`, `live_sample_refresh_required_evidence`, and `live_sample_refresh_checklist_regressions` in the deterministic coverage summary.
 
 ## Test 21: Changelog Entries
