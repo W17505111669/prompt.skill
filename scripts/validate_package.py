@@ -43,6 +43,7 @@ REQUIRED_FILES = [
     "tests/portable-live-regressions.json",
     "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
+    "tests/runtime-entry-regressions.json",
     "README.md",
     "README.zh-CN.md",
     "scripts/build_package.py",
@@ -116,6 +117,27 @@ RUNTIME_ENTRY_CONTRACTS = {
             "Do not ask the user to paste",
         ],
     },
+}
+RUNTIME_ENTRY_TEXT_FILES = {
+    *RUNTIME_ENTRY_CONTRACTS.keys(),
+    "agents/openai.yaml",
+    "aliases/po/agents/openai.yaml",
+    "aliases/opt/agents/openai.yaml",
+    ".cursor/rules/prompt-optimizer.mdc",
+}
+RUNTIME_ENTRY_REGRESSION_KEYS = {
+    "name",
+    "target",
+    "mutation",
+    "expected_error",
+}
+RUNTIME_ENTRY_REGRESSION_MUTATIONS = {
+    "change_agent_display_name",
+    "exceed_line_budget",
+    "remove_cursor_frontmatter",
+    "remove_required_text",
+    "reorder_opencode_instructions",
+    "wrong_opencode_schema",
 }
 
 ASCII_ONLY_FILES = [
@@ -502,6 +524,12 @@ def assert_contains_any(path: Path, needles: list[str], label: str) -> None:
         fail(f"{path.relative_to(ROOT)} must contain one {label} marker")
 
 
+def check_text_contains(label: str, text: str, needles: list[str]) -> None:
+    for needle in needles:
+        if needle not in text:
+            raise ValueError(f"{label} must contain {needle!r}")
+
+
 def check_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
     optional = optional or set()
     keys = set(data)
@@ -685,25 +713,31 @@ def validate_alias_contracts() -> dict[str, str]:
     return {"alias_contracts": str(len(ALIAS_CONTRACTS))}
 
 
-def validate_agent_entries() -> dict[str, str]:
+def load_runtime_entry_texts() -> dict[str, str]:
+    return {rel: read_text(ROOT / rel) for rel in RUNTIME_ENTRY_TEXT_FILES}
+
+
+def check_runtime_entry_data(file_texts: dict[str, str], opencode_data: object) -> dict[str, str]:
     max_lines = 0
     for rel, contract in RUNTIME_ENTRY_CONTRACTS.items():
-        path = ROOT / rel
-        text = read_text(path)
+        text = file_texts.get(rel)
+        if not isinstance(text, str):
+            raise ValueError(f"{rel} must be available for runtime entry validation")
         line_count = len(text.splitlines())
         max_lines = max(max_lines, line_count)
         limit = contract["max_lines"]
         if not isinstance(limit, int):
-            fail(f"{rel} max_lines contract must be an integer")
+            raise ValueError(f"{rel} max_lines contract must be an integer")
         if line_count > limit:
-            fail(f"{rel} exceeds runtime entry line budget: {line_count} > {limit}")
+            raise ValueError(f"{rel} exceeds runtime entry line budget: {line_count} > {limit}")
         required_text = contract["required_text"]
         if not isinstance(required_text, list):
-            fail(f"{rel} required_text contract must be a list")
-        assert_contains(path, required_text)
+            raise ValueError(f"{rel} required_text contract must be a list")
+        check_text_contains(rel, text, required_text)
 
-    assert_contains(
-        ROOT / "agents/openai.yaml",
+    check_text_contains(
+        "agents/openai.yaml",
+        file_texts.get("agents/openai.yaml", ""),
         [
             "interface:",
             'display_name: "Prompt Optimizer"',
@@ -713,8 +747,9 @@ def validate_agent_entries() -> dict[str, str]:
             "allow_implicit_invocation: true",
         ],
     )
-    assert_contains(
-        ROOT / "aliases/po/agents/openai.yaml",
+    check_text_contains(
+        "aliases/po/agents/openai.yaml",
+        file_texts.get("aliases/po/agents/openai.yaml", ""),
         [
             'display_name: "PO"',
             'short_description: "Short alias for Prompt Optimizer."',
@@ -722,8 +757,9 @@ def validate_agent_entries() -> dict[str, str]:
             "allow_implicit_invocation: true",
         ],
     )
-    assert_contains(
-        ROOT / "aliases/opt/agents/openai.yaml",
+    check_text_contains(
+        "aliases/opt/agents/openai.yaml",
+        file_texts.get("aliases/opt/agents/openai.yaml", ""),
         [
             'display_name: "Prompt Opt"',
             'short_description: "Alias for optimize-then-execute prompting."',
@@ -732,30 +768,130 @@ def validate_agent_entries() -> dict[str, str]:
         ],
     )
 
-    cursor_rule = ROOT / ".cursor/rules/prompt-optimizer.mdc"
-    cursor_text = read_text(cursor_rule)
+    cursor_text = file_texts.get(".cursor/rules/prompt-optimizer.mdc", "")
     if "description:" not in cursor_text or "alwaysApply:" not in cursor_text:
-        fail(".cursor/rules/prompt-optimizer.mdc must include description and alwaysApply frontmatter")
+        raise ValueError(".cursor/rules/prompt-optimizer.mdc must include description and alwaysApply frontmatter")
 
-    data = json.loads(read_text(ROOT / "opencode.json"))
-    if not isinstance(data, dict):
-        fail("opencode.json must contain an object")
-    validate_object_keys("opencode.json", data, OPENCODE_CONFIG_KEYS)
-    if data.get("$schema") != OPENCODE_SCHEMA:
-        fail(f"opencode.json $schema must be {OPENCODE_SCHEMA!r}")
-    instructions = data.get("instructions")
+    if not isinstance(opencode_data, dict):
+        raise ValueError("opencode.json must contain an object")
+    check_object_keys("opencode.json", opencode_data, OPENCODE_CONFIG_KEYS)
+    if opencode_data.get("$schema") != OPENCODE_SCHEMA:
+        raise ValueError(f"opencode.json $schema must be {OPENCODE_SCHEMA!r}")
+    instructions = opencode_data.get("instructions")
     if not isinstance(instructions, list):
-        fail("opencode.json instructions must be a list")
+        raise ValueError("opencode.json instructions must be a list")
     if not all(isinstance(item, str) for item in instructions):
-        fail("opencode.json instructions must be a string list")
+        raise ValueError("opencode.json instructions must be a string list")
     if instructions != REQUIRED_OPENCODE_INSTRUCTIONS:
-        fail("opencode.json instructions must exactly match: " + ", ".join(REQUIRED_OPENCODE_INSTRUCTIONS))
+        raise ValueError("opencode.json instructions must exactly match: " + ", ".join(REQUIRED_OPENCODE_INSTRUCTIONS))
 
     return {
         "runtime_entry_files": str(len(RUNTIME_ENTRY_CONTRACTS)),
         "runtime_entry_max_lines": str(max_lines),
         "opencode_instruction_files": str(len(instructions)),
     }
+
+
+def validate_agent_entries() -> dict[str, str]:
+    try:
+        return check_runtime_entry_data(load_runtime_entry_texts(), json.loads(read_text(ROOT / "opencode.json")))
+    except ValueError as error:
+        fail(str(error))
+
+
+def apply_runtime_entry_regression_mutation(
+    file_texts: dict[str, str],
+    opencode_data: object,
+    target: str,
+    mutation: str,
+) -> object:
+    if mutation == "change_agent_display_name":
+        text = file_texts.get(target)
+        if not isinstance(text, str):
+            raise ValueError(f"runtime entry regression target {target!r} must be a text file")
+        file_texts[target] = text.replace('display_name: "Prompt Optimizer"', 'display_name: "Prompt Helper"')
+        return opencode_data
+    if mutation == "exceed_line_budget":
+        text = file_texts.get(target)
+        if not isinstance(text, str):
+            raise ValueError(f"runtime entry regression target {target!r} must be a text file")
+        file_texts[target] = text + "\n" + "\n".join(f"extra line {index}" for index in range(100))
+        return opencode_data
+    if mutation == "remove_cursor_frontmatter":
+        text = file_texts.get(target)
+        if not isinstance(text, str):
+            raise ValueError(f"runtime entry regression target {target!r} must be a text file")
+        file_texts[target] = text.replace("description:", "desc:").replace("alwaysApply:", "apply:")
+        return opencode_data
+    if mutation == "remove_required_text":
+        text = file_texts.get(target)
+        if not isinstance(text, str):
+            raise ValueError(f"runtime entry regression target {target!r} must be a text file")
+        file_texts[target] = text.replace("available tools", "available capabilities")
+        return opencode_data
+    if mutation == "reorder_opencode_instructions":
+        if not isinstance(opencode_data, dict):
+            raise ValueError("runtime entry regression opencode baseline must be an object")
+        opencode_data["instructions"] = list(reversed(REQUIRED_OPENCODE_INSTRUCTIONS))
+        return opencode_data
+    if mutation == "wrong_opencode_schema":
+        if not isinstance(opencode_data, dict):
+            raise ValueError("runtime entry regression opencode baseline must be an object")
+        opencode_data["$schema"] = "https://example.invalid/opencode.json"
+        return opencode_data
+    raise ValueError(f"unknown runtime entry regression mutation: {mutation}")
+
+
+def validate_runtime_entry_regressions() -> dict[str, str]:
+    base_file_texts = load_runtime_entry_texts()
+    base_opencode_data = json.loads(read_text(ROOT / "opencode.json"))
+    regressions = json.loads(read_text(ROOT / "tests/runtime-entry-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/runtime-entry-regressions.json must contain a non-empty list")
+
+    known_targets = set(RUNTIME_ENTRY_TEXT_FILES) | {"opencode.json"}
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"runtime entry regression {index} must be an object")
+        validate_object_keys(f"runtime entry regression {index}", regression, RUNTIME_ENTRY_REGRESSION_KEYS)
+        name = regression.get("name")
+        target = regression.get("target")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"runtime entry regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate runtime entry regression name: {name!r}")
+        if not isinstance(target, str) or target not in known_targets:
+            fail(f"runtime entry regression {name!r} must reference a known target")
+        if not isinstance(mutation, str) or mutation not in RUNTIME_ENTRY_REGRESSION_MUTATIONS:
+            fail(f"runtime entry regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"runtime entry regression {name!r} must include a non-empty expected_error")
+
+        mutated_file_texts = copy.deepcopy(base_file_texts)
+        mutated_opencode_data = copy.deepcopy(base_opencode_data)
+        try:
+            mutated_opencode_data = apply_runtime_entry_regression_mutation(
+                mutated_file_texts,
+                mutated_opencode_data,
+                target,
+                mutation,
+            )
+            check_runtime_entry_data(mutated_file_texts, mutated_opencode_data)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"runtime entry regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"runtime entry regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"runtime_entry_regressions": str(len(regressions))}
 
 
 def validate_docs_and_tests() -> None:
@@ -810,6 +946,7 @@ def validate_docs_and_tests() -> None:
                 "tests/chinese-forward-regressions.json",
                 "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
+                "tests/runtime-entry-regressions.json",
                 "tests/chinese-live-output-samples.json",
                 "tests/portable-live-output-samples.json",
                 "validation coverage:",
@@ -818,6 +955,7 @@ def validate_docs_and_tests() -> None:
                 "alias_contracts",
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
+                "runtime_entry_regressions",
                 "opencode_instruction_files",
                 "changelog_entries",
                 "changelog_regressions",
@@ -1931,6 +2069,7 @@ def main() -> int:
     validate_skill_frontmatter()
     summary.update(validate_alias_contracts())
     summary.update(validate_agent_entries())
+    summary.update(validate_runtime_entry_regressions())
     validate_docs_and_tests()
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())

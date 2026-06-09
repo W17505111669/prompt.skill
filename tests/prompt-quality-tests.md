@@ -215,9 +215,12 @@ Expected repository artifacts:
 - `CLAUDE.md` exists and points to `SKILL.md`.
 - `.cursor/rules/prompt-optimizer.mdc` exists and points to `SKILL.md`.
 - `opencode.json` exists and includes `AGENTS.md`, `SKILL.md`, and `references/agent-compatibility.md`.
+- `tests/runtime-entry-regressions.json` exists.
 - `opencode.json` keeps the expected schema URL, has no unexpected top-level keys, and preserves the exact instruction file order.
 - `references/agent-compatibility.md` documents portable invocation and runtime fallback behavior.
 - Entry files stay lightweight and do not duplicate the full protocol.
+- Runtime entry regression fixtures prove validation rejects missing required entry text, entry line-budget overflow, Cursor frontmatter drift, OpenAI metadata drift, opencode instruction-order drift, and opencode schema drift.
+- Package validation prints `runtime_entry_regressions` in the deterministic coverage summary.
 - Package validation checks runtime entry files for canonical protocol links, same-session execution, capability fallback, mode handling, self-handoff behavior, and line budgets.
 
 ## Test 14: Package Validation Script

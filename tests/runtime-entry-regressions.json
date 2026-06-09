@@ -1,0 +1,38 @@
+[
+  {
+    "name": "missing agent available-tools wording",
+    "target": "AGENTS.md",
+    "mutation": "remove_required_text",
+    "expected_error": "AGENTS.md must contain 'available tools'"
+  },
+  {
+    "name": "claude entry exceeds line budget",
+    "target": "CLAUDE.md",
+    "mutation": "exceed_line_budget",
+    "expected_error": "CLAUDE.md exceeds runtime entry line budget"
+  },
+  {
+    "name": "cursor rule missing frontmatter markers",
+    "target": ".cursor/rules/prompt-optimizer.mdc",
+    "mutation": "remove_cursor_frontmatter",
+    "expected_error": ".cursor/rules/prompt-optimizer.mdc must contain 'description:'"
+  },
+  {
+    "name": "main openai metadata display drift",
+    "target": "agents/openai.yaml",
+    "mutation": "change_agent_display_name",
+    "expected_error": "agents/openai.yaml must contain 'display_name: \"Prompt Optimizer\"'"
+  },
+  {
+    "name": "opencode instruction order drift",
+    "target": "opencode.json",
+    "mutation": "reorder_opencode_instructions",
+    "expected_error": "opencode.json instructions must exactly match"
+  },
+  {
+    "name": "opencode schema drift",
+    "target": "opencode.json",
+    "mutation": "wrong_opencode_schema",
+    "expected_error": "opencode.json $schema must be 'https://opencode.ai/config.json'"
+  }
+]

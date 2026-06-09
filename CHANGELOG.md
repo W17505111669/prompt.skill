@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Runtime entry regression fixtures
+
+- What was wrong: runtime entry files and agent metadata were checked only through positive contracts, with no negative fixtures proving the cross-agent entry gates stayed enforced during validator refactors.
+- Why it mattered: `AGENTS.md`, `CLAUDE.md`, Cursor rules, OpenAI metadata, and `opencode.json` are the first files external agents read; drift there can break portable usage even when the core `SKILL.md` still validates.
+- What changed: added `tests/runtime-entry-regressions.json`, extracted runtime entry and metadata validation into a pure data checker, added six mutation-based negative cases, documented `runtime_entry_regressions`, and wired the regression suite into package validation.
+- Expected impact: release validation now fails if runtime entry checks stop rejecting missing required wording, entry line-budget overflow, Cursor frontmatter drift, OpenAI metadata drift, opencode instruction-order drift, or opencode schema drift.
+- Risks: the regressions prove static entry-file contracts, not live behavior inside every external agent runtime.
+- Verification evidence: passed `python -m json.tool tests\runtime-entry-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=45` and `runtime_entry_regressions=6`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=44` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=48 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: entry files are still validated by static contracts rather than live startup traces from each supported tool.
+- Next priorities: continue auditing other positive-only validators, especially alias contract and package-manifest behavior.
+
 ### Chinese forward regression fixtures
 
 - What was wrong: Chinese forward-evaluation records enforced rubric version, score dimensions, score floors, fixture alignment, required cases, and alias-mode coverage, but those failure paths had no mutation-based negative fixtures.
