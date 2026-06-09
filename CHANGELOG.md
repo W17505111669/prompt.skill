@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable full-mode coverage
+
+- What was wrong: portable cross-agent regression coverage locked balanced execution, compact execution, and prompt-only behavior, but still did not require the full execution path.
+- Why it mattered: full mode is the path most likely to add extra rationale, product-specific assumptions, or unsupported tool instructions when users transfer prompts to Claude Code, Cursor, TraeCN, opencode, Mavis, or similar agents.
+- What changed: added a portable full-mode invocation fixture, added a matching representative live-output sample, required `full:execute` in both portable validation gates, and updated prompt-quality documentation.
+- Expected impact: release validation now fails if portable cross-agent support loses full-mode execution coverage or if the full-mode sample drops target runtimes, required headings, capability fallback terms, or minimum quality scores.
+- Risks: the new sample is still a current-agent representative artifact rather than a live trace inside every external agent runtime.
+- Verification evidence: passed `python -m json.tool tests\invocation-fixtures.json`; passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `invocation_fixtures=15`, `portable_invocation_paths=balanced:execute,balanced:prompt-only,compact:execute,full:execute`, `portable_live_samples=4`, and `portable_live_sample_paths=balanced:execute,balanced:prompt-only,compact:execute,full:execute`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=42`; passed `python .\scripts\build_package.py --check` with `files=38` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=42 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=42 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent live traces still need a stable automation path before they can become a release gate.
+- Next priorities: add automated external-agent trace capture only if a stable non-interactive harness becomes available.
+
 ### Portable compact and prompt-only coverage
 
 - What was wrong: portable cross-agent coverage had a sampled balanced execution path, but did not lock compact execution or prompt-only transfer behavior.

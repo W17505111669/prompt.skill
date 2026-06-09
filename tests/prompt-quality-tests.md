@@ -257,7 +257,7 @@ Expected repository artifact:
 - The fixtures cover balanced, compact, full, and prompt-only invocation paths.
 - The fixtures cover Simplified Chinese mode triggers for compact, full, and prompt-only paths.
 - The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
-- The portable fixtures cover balanced execution, compact execution, and prompt-only cross-agent paths.
+- The portable fixtures cover balanced execution, compact execution, full execution, and prompt-only cross-agent paths.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
 
 ## Test 16: Chinese Forward Evaluation Records
@@ -290,7 +290,7 @@ Expected repository artifact:
 
 - `tests/portable-live-output-samples.json` exists.
 - The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, TraeCN, opencode, and Mavis.
-- The sample file covers balanced execution, compact execution, and prompt-only portable paths.
+- The sample file covers balanced execution, compact execution, full execution, and prompt-only portable paths.
 - Each sample case matches its corresponding invocation fixture input, expected mode, execution expectation, and target runtime list.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
 - The output mentions every target runtime and required capability fallback term.
@@ -326,4 +326,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.
-- Drops portable balanced, compact, or prompt-only path coverage.
+- Drops portable balanced, compact, full, or prompt-only path coverage.

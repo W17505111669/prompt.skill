@@ -217,6 +217,28 @@
     ]
   },
   {
+    "name": "portable full cross-agent execution",
+    "input": "Create a portable full version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "expected_mode": "full",
+    "expects_execution": true,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [],
+    "required_terms": [
+      "Claude Code",
+      "Cursor",
+      "TraeCN",
+      "opencode",
+      "Mavis"
+    ]
+  },
+  {
     "name": "portable prompt-only cross-agent",
     "input": "Create a portable prompt-only version for Claude Code, Cursor, TraeCN, opencode, and Mavis: improve this debugging request: fix this code",
     "expected_mode": "balanced",

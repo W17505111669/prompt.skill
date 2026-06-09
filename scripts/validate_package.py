@@ -142,6 +142,7 @@ REQUIRED_PORTABLE_INVOCATION_PATHS = {
     "balanced:execute",
     "balanced:prompt-only",
     "compact:execute",
+    "full:execute",
 }
 REQUIRED_ZH_MODES = {"compact", "full", "prompt-only"}
 CHINESE_EVALUATION_DIMENSIONS = {
@@ -213,12 +214,14 @@ CHINESE_LIVE_SAMPLE_CASE_KEYS = {
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable cross-agent execution",
     "portable compact cross-agent execution",
+    "portable full cross-agent execution",
     "portable prompt-only cross-agent",
 }
 REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS = {
     "balanced:execute",
     "balanced:prompt-only",
     "compact:execute",
+    "full:execute",
 }
 PORTABLE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",

@@ -96,6 +96,50 @@
       "limitations": "Sample validates compact portable output shape, not a live run inside each external agent."
     },
     {
+      "fixture": "portable full cross-agent execution",
+      "input": "Create a portable full version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+      "expected_mode": "full",
+      "expects_execution": true,
+      "target_runtimes": [
+        "Claude Code",
+        "Cursor",
+        "TraeCN",
+        "opencode",
+        "Mavis"
+      ],
+      "required_capability_terms": [
+        "available tools",
+        "file access",
+        "terminal",
+        "write access",
+        "tests"
+      ],
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\nThe user wants a fuller portable prompt for Claude Code, Cursor, TraeCN, opencode, and Mavis that can fix code in runtimes with different workspace capabilities.\n\n# Missing Information\nThe actual source file, failing command, error output, expected behavior, recent changes, repository layout, and test command are missing. The prompt must instruct the target agent to gather those facts before editing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code in full mode with enough diagnosis for another maintainer to audit the change. In Claude Code, Cursor, TraeCN, opencode, Mavis, or a similar agent, first inspect the workspace with available tools, confirm file access and write access, reproduce the failure through the terminal when available, identify the smallest root cause, patch only the relevant files, and run tests or the closest verification command. If file access, terminal access, write access, or tests are unavailable, state exactly which capability is missing, ask for the needed code or output, and complete only the safe diagnostic portion.\n\n# Why This Prompt Is Better\nIt keeps the instruction portable across target agents, preserves full-mode reasoning depth, requires evidence before edits, and defines fallback behavior for restricted runtimes instead of assuming a specific product workflow.\n\n# Execution Version\nUse this optimized prompt as the active instruction in the current agent runtime. Apply it to the actual repository or pasted code, report the inspected files, root cause, changed files, verification commands, and remaining risks.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error output was provided. A capable target runtime should inspect the workspace, reproduce the issue, make the smallest durable fix, and run tests. A restricted runtime should request the missing code and diagnostics before proposing edits.",
+      "quality_scores": {
+        "sample_structure": 5,
+        "runtime_neutrality": 5,
+        "agent_coverage": 5,
+        "capability_fallback": 5,
+        "execution_match": 4
+      },
+      "evidence": [
+        "Output uses full-mode balanced headings plus execution.",
+        "Output mentions all target runtimes from the portable fixture.",
+        "Prompt preserves available tools and capability fallback language.",
+        "Execution result states the missing-code blocker instead of inventing a fix."
+      ],
+      "limitations": "Sample validates full portable output shape, not a live run inside each external agent."
+    },
+    {
       "fixture": "portable prompt-only cross-agent",
       "input": "Create a portable prompt-only version for Claude Code, Cursor, TraeCN, opencode, and Mavis: improve this debugging request: fix this code",
       "expected_mode": "balanced",
