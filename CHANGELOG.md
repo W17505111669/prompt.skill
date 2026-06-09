@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese forward regression fixtures
+
+- What was wrong: Chinese forward-evaluation records enforced rubric version, score dimensions, score floors, fixture alignment, required cases, and alias-mode coverage, but those failure paths had no mutation-based negative fixtures.
+- Why it mattered: Chinese alias and prompt-only behavior are primary user paths; a validator refactor could accidentally allow stale evaluation records or weakened scores while the positive evaluation file still passed.
+- What changed: added `tests/chinese-forward-regressions.json`, extracted Chinese forward-evaluation validation into a pure data checker, added seven negative mutations, documented `chinese_forward_regressions`, and wired the regression suite into package validation.
+- Expected impact: release validation now fails if Chinese forward-evaluation checks stop rejecting malformed rubric metadata, invalid score dimensions, low scores, fixture drift, missing cases, duplicate cases, or missing alias-mode coverage.
+- Risks: the new regressions validate recorded evaluation contracts, not fresh live LLM behavior for every Chinese prompt.
+- Verification evidence: passed `python -m json.tool tests\chinese-forward-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=44` and `chinese_forward_regressions=7`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=43` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=47 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: Chinese forward evaluations are static records and still need periodic live review for qualitative prompt behavior.
+- Next priorities: continue auditing remaining positive-only validation paths before attempting broader live-run automation.
+
 ### Chinese live regression fixtures
 
 - What was wrong: Chinese live-output samples enforced sample type, Chinese-content thresholds, headings, score floors, and fixture alignment, but those failure paths had no negative regression fixtures.

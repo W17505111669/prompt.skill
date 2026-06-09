@@ -1,0 +1,44 @@
+[
+  {
+    "name": "wrong rubric version",
+    "fixture": "chinese compact alias execution",
+    "mutation": "wrong_rubric_version",
+    "expected_error": "rubric_version must be 1"
+  },
+  {
+    "name": "score dimension removed",
+    "fixture": "chinese compact alias execution",
+    "mutation": "remove_score_dimension",
+    "expected_error": "has invalid score dimensions"
+  },
+  {
+    "name": "quality score below threshold",
+    "fixture": "chinese po full alias execution",
+    "mutation": "lower_quality_score",
+    "expected_error": "score execution_behavior is below minimum_score"
+  },
+  {
+    "name": "input drift from invocation fixture",
+    "fixture": "chinese po prompt-only alias",
+    "mutation": "mismatch_fixture_input",
+    "expected_error": "does not match invocation fixture field input"
+  },
+  {
+    "name": "missing required evaluation case",
+    "fixture": "chinese native prompt only",
+    "mutation": "remove_required_case",
+    "expected_error": "missing chinese forward evaluation cases: chinese native prompt only"
+  },
+  {
+    "name": "duplicate evaluation fixture",
+    "fixture": "chinese compact alias execution",
+    "mutation": "duplicate_fixture",
+    "expected_error": "duplicate chinese forward evaluation fixture"
+  },
+  {
+    "name": "missing alias mode coverage",
+    "fixture": "chinese compact alias execution",
+    "mutation": "strip_alias_prefix",
+    "expected_error": "missing chinese forward alias mode coverage: $po:compact"
+  }
+]

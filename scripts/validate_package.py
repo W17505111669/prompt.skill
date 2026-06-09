@@ -34,6 +34,7 @@ REQUIRED_FILES = [
     "references/prompting-rules.md",
     "tests/changelog-regressions.json",
     "tests/chinese-forward-evaluations.json",
+    "tests/chinese-forward-regressions.json",
     "tests/chinese-live-output-samples.json",
     "tests/chinese-live-regressions.json",
     "tests/invocation-fixtures.json",
@@ -264,6 +265,21 @@ CHINESE_EVALUATION_CASE_KEYS = {
     "scores",
     "evidence",
     "remaining_risk",
+}
+CHINESE_FORWARD_REGRESSION_KEYS = {
+    "name",
+    "fixture",
+    "mutation",
+    "expected_error",
+}
+CHINESE_FORWARD_REGRESSION_MUTATIONS = {
+    "duplicate_fixture",
+    "lower_quality_score",
+    "mismatch_fixture_input",
+    "remove_required_case",
+    "remove_score_dimension",
+    "strip_alias_prefix",
+    "wrong_rubric_version",
 }
 CHINESE_LIVE_SAMPLE_FIXTURES = {
     "chinese compact alias execution",
@@ -791,6 +807,7 @@ def validate_docs_and_tests() -> None:
             [
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
+                "tests/chinese-forward-regressions.json",
                 "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
                 "tests/chinese-live-output-samples.json",
@@ -809,6 +826,7 @@ def validate_docs_and_tests() -> None:
                 "chinese_live_samples",
                 "chinese_live_sample_type",
                 "chinese_live_sample_min_output_cjk_chars",
+                "chinese_forward_regressions",
                 "chinese_live_regressions",
                 "portable_invocation_paths",
                 "portable_invocation_runtimes",
@@ -1070,65 +1088,65 @@ def validate_invocation_regressions() -> dict[str, str]:
     return {"invocation_regressions": str(len(regressions))}
 
 
-def validate_chinese_forward_evaluations() -> dict[str, str]:
-    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
-    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
-
-    data = json.loads(read_text(ROOT / "tests/chinese-forward-evaluations.json"))
+def check_chinese_forward_evaluations_data(
+    data: object,
+    fixture_by_name: dict[str, dict[str, object]],
+    label: str = "tests/chinese-forward-evaluations.json",
+) -> dict[str, str]:
     if not isinstance(data, dict):
-        fail("tests/chinese-forward-evaluations.json must contain an object")
-    validate_object_keys("tests/chinese-forward-evaluations.json", data, CHINESE_EVALUATION_ROOT_KEYS)
+        raise ValueError(f"{label} must contain an object")
+    check_object_keys(label, data, CHINESE_EVALUATION_ROOT_KEYS)
     if data.get("rubric_version") != 1:
-        fail("chinese forward evaluation rubric_version must be 1")
+        raise ValueError("chinese forward evaluation rubric_version must be 1")
     if not isinstance(data.get("score_scale"), str) or not data["score_scale"]:
-        fail("chinese forward evaluation score_scale must be a non-empty string")
+        raise ValueError("chinese forward evaluation score_scale must be a non-empty string")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
-        fail("chinese forward evaluation minimum_score must be an integer from 1 to 5")
+        raise ValueError("chinese forward evaluation minimum_score must be an integer from 1 to 5")
     if minimum_score < 4:
-        fail("chinese forward evaluation minimum_score must be at least 4")
+        raise ValueError("chinese forward evaluation minimum_score must be at least 4")
     raw_dimensions = data.get("required_dimensions")
     if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
-        fail("chinese forward evaluation required_dimensions must be a string list")
+        raise ValueError("chinese forward evaluation required_dimensions must be a string list")
     dimensions = set(raw_dimensions)
     if dimensions != CHINESE_EVALUATION_DIMENSIONS:
-        fail("chinese forward evaluation dimensions must match the validation contract")
+        raise ValueError("chinese forward evaluation dimensions must match the validation contract")
 
     cases = data.get("cases")
     if not isinstance(cases, list) or not cases:
-        fail("tests/chinese-forward-evaluations.json must contain non-empty cases")
+        raise ValueError(f"{label} must contain non-empty cases")
     seen_cases: set[str] = set()
     seen_alias_modes: set[str] = set()
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
-            fail(f"chinese forward evaluation case {index} must be an object")
-        validate_object_keys(f"chinese forward evaluation case {index}", case, CHINESE_EVALUATION_CASE_KEYS)
+            raise ValueError(f"chinese forward evaluation case {index} must be an object")
+        check_object_keys(f"chinese forward evaluation case {index}", case, CHINESE_EVALUATION_CASE_KEYS)
         fixture_name = case.get("fixture")
         if fixture_name not in CHINESE_FORWARD_FIXTURES:
-            fail(f"unexpected chinese forward evaluation fixture: {fixture_name!r}")
+            raise ValueError(f"unexpected chinese forward evaluation fixture: {fixture_name!r}")
         if fixture_name in seen_cases:
-            fail(f"duplicate chinese forward evaluation fixture: {fixture_name!r}")
+            raise ValueError(f"duplicate chinese forward evaluation fixture: {fixture_name!r}")
         fixture = fixture_by_name.get(fixture_name)
         if fixture is None:
-            fail(f"chinese forward evaluation fixture not found in invocation fixtures: {fixture_name}")
+            raise ValueError(f"chinese forward evaluation fixture not found in invocation fixtures: {fixture_name}")
         for field in ["input", "expected_mode", "expects_execution"]:
             if case.get(field) != fixture.get(field):
-                fail(f"chinese forward evaluation {fixture_name!r} does not match invocation fixture field {field}")
+                raise ValueError(f"chinese forward evaluation {fixture_name!r} does not match invocation fixture field {field}")
 
         scores = case.get("scores")
         if not isinstance(scores, dict) or set(scores) != CHINESE_EVALUATION_DIMENSIONS:
-            fail(f"chinese forward evaluation {fixture_name!r} has invalid score dimensions")
+            raise ValueError(f"chinese forward evaluation {fixture_name!r} has invalid score dimensions")
         for dimension, score in scores.items():
             if not isinstance(score, int) or not 1 <= score <= 5:
-                fail(f"chinese forward evaluation {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+                raise ValueError(f"chinese forward evaluation {fixture_name!r} score {dimension} must be an integer from 1 to 5")
             if score < minimum_score:
-                fail(f"chinese forward evaluation {fixture_name!r} score {dimension} is below minimum_score")
+                raise ValueError(f"chinese forward evaluation {fixture_name!r} score {dimension} is below minimum_score")
 
         evidence = case.get("evidence")
         if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
-            fail(f"chinese forward evaluation {fixture_name!r} must include at least two evidence strings")
+            raise ValueError(f"chinese forward evaluation {fixture_name!r} must include at least two evidence strings")
         if not isinstance(case.get("remaining_risk"), str) or not case["remaining_risk"]:
-            fail(f"chinese forward evaluation {fixture_name!r} must include remaining_risk")
+            raise ValueError(f"chinese forward evaluation {fixture_name!r} must include remaining_risk")
         invocation = case.get("input")
         if isinstance(invocation, str):
             if invocation.startswith("$po "):
@@ -1139,7 +1157,7 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
 
     missing = sorted(CHINESE_FORWARD_FIXTURES - seen_cases)
     if missing:
-        fail("missing chinese forward evaluation cases: " + ", ".join(missing))
+        raise ValueError("missing chinese forward evaluation cases: " + ", ".join(missing))
     required_alias_modes = {
         "$po:balanced",
         "$po:compact",
@@ -1150,7 +1168,7 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
     }
     missing_alias_modes = sorted(required_alias_modes - seen_alias_modes)
     if missing_alias_modes:
-        fail("missing chinese forward alias mode coverage: " + ", ".join(missing_alias_modes))
+        raise ValueError("missing chinese forward alias mode coverage: " + ", ".join(missing_alias_modes))
 
     return {
         "chinese_forward_cases": str(len(cases)),
@@ -1158,6 +1176,121 @@ def validate_chinese_forward_evaluations() -> dict[str, str]:
         "chinese_forward_minimum_score": str(minimum_score),
         "chinese_forward_dimensions": format_set(dimensions),
     }
+
+
+def validate_chinese_forward_evaluations() -> dict[str, str]:
+    data = json.loads(read_text(ROOT / "tests/chinese-forward-evaluations.json"))
+    try:
+        return check_chinese_forward_evaluations_data(data, load_invocation_fixture_map())
+    except ValueError as error:
+        fail(str(error))
+
+
+def find_chinese_forward_case(data: dict[str, object], fixture_name: str) -> dict[str, object]:
+    cases = data.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("chinese forward regression baseline cases must be a list")
+    for case in cases:
+        if isinstance(case, dict) and case.get("fixture") == fixture_name:
+            return case
+    raise ValueError(f"chinese forward regression fixture not found: {fixture_name}")
+
+
+def apply_chinese_forward_regression_mutation(
+    data: dict[str, object],
+    fixture_by_name: dict[str, dict[str, object]],
+    fixture_name: str,
+    mutation: str,
+) -> None:
+    if mutation == "wrong_rubric_version":
+        data["rubric_version"] = 2
+        return
+
+    cases = data.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("chinese forward regression baseline cases must be a list")
+    case = find_chinese_forward_case(data, fixture_name)
+    if mutation == "duplicate_fixture":
+        cases.append(copy.deepcopy(case))
+    elif mutation == "lower_quality_score":
+        scores = case.get("scores")
+        if not isinstance(scores, dict):
+            raise ValueError("chinese forward regression baseline scores must be an object")
+        scores["execution_behavior"] = 3
+    elif mutation == "mismatch_fixture_input":
+        case["input"] = "$po compact: changed Chinese forward evaluation input"
+    elif mutation == "remove_required_case":
+        cases[:] = [item for item in cases if not (isinstance(item, dict) and item.get("fixture") == fixture_name)]
+    elif mutation == "remove_score_dimension":
+        scores = case.get("scores")
+        if not isinstance(scores, dict):
+            raise ValueError("chinese forward regression baseline scores must be an object")
+        scores.pop("structure", None)
+    elif mutation == "strip_alias_prefix":
+        input_text = case.get("input")
+        if not isinstance(input_text, str):
+            raise ValueError("chinese forward regression baseline input must be a string")
+        if input_text.startswith("$po "):
+            replacement = input_text.replace("$po ", "po ", 1)
+        elif input_text.startswith("$opt "):
+            replacement = input_text.replace("$opt ", "opt ", 1)
+        else:
+            raise ValueError("chinese forward regression baseline input must start with an alias")
+        case["input"] = replacement
+        fixture = fixture_by_name.get(fixture_name)
+        if fixture is None:
+            raise ValueError(f"chinese forward regression fixture not found in invocation fixtures: {fixture_name}")
+        fixture["input"] = replacement
+    else:
+        raise ValueError(f"unknown chinese forward regression mutation: {mutation}")
+
+
+def validate_chinese_forward_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/chinese-forward-evaluations.json"))
+    base_fixture_by_name = load_invocation_fixture_map()
+    regressions = json.loads(read_text(ROOT / "tests/chinese-forward-regressions.json"))
+    if not isinstance(base_data, dict):
+        fail("chinese forward regression baseline must be an object")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/chinese-forward-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"chinese forward regression {index} must be an object")
+        validate_object_keys(f"chinese forward regression {index}", regression, CHINESE_FORWARD_REGRESSION_KEYS)
+        name = regression.get("name")
+        fixture = regression.get("fixture")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"chinese forward regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate chinese forward regression name: {name!r}")
+        if not isinstance(fixture, str) or fixture not in CHINESE_FORWARD_FIXTURES:
+            fail(f"chinese forward regression {name!r} must reference a known Chinese forward fixture")
+        if not isinstance(mutation, str) or mutation not in CHINESE_FORWARD_REGRESSION_MUTATIONS:
+            fail(f"chinese forward regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"chinese forward regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        mutated_fixture_by_name = copy.deepcopy(base_fixture_by_name)
+        try:
+            apply_chinese_forward_regression_mutation(mutated_data, mutated_fixture_by_name, fixture, mutation)
+            check_chinese_forward_evaluations_data(mutated_data, mutated_fixture_by_name)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"chinese forward regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"chinese forward regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"chinese_forward_regressions": str(len(regressions))}
 
 
 def check_chinese_live_output_samples_data(
@@ -1804,6 +1937,7 @@ def main() -> int:
     summary.update(validate_invocation_fixtures())
     summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())
+    summary.update(validate_chinese_forward_regressions())
     summary.update(validate_chinese_live_output_samples())
     summary.update(validate_chinese_live_regressions())
     summary.update(validate_portable_live_output_samples())

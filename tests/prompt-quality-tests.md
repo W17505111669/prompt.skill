@@ -271,11 +271,14 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/chinese-forward-evaluations.json` exists.
+- `tests/chinese-forward-regressions.json` exists.
 - The evaluation file covers the Chinese compact, full, and prompt-only invocation fixtures, including `$po` and `$opt` alias coverage for compact, prompt-only/balanced, and full modes.
 - Each evaluation case matches its corresponding fixture input, expected mode, and execution expectation.
 - Each case scores structure, Chinese clarity, intent preservation, execution behavior, and context hygiene.
 - Every score is at least the configured `minimum_score`, which must be 4 or higher.
 - Each case includes concrete evidence and a remaining-risk note.
+- Chinese forward regression fixtures prove validation rejects wrong rubric version, invalid score dimensions, low scores, fixture drift, missing cases, duplicate cases, and missing alias-mode coverage.
+- Package validation prints `chinese_forward_regressions` in the deterministic coverage summary.
 
 ## Test 17: Chinese Live Output Samples
 
