@@ -1,0 +1,17 @@
+[
+  {
+    "name": "missing risks field",
+    "text": "# Changelog\n\n## 2026-06-09\n\n### Missing Risks\n\n- What was wrong: the entry omits one required evidence field.\n- Why it mattered: incomplete records can hide release risk.\n- What changed: this fixture intentionally leaves out the risk field.\n- Expected impact: changelog validation should reject the entry.\n- Verification evidence: python validate_package.py fails this fixture through the shared changelog parser.\n- Remaining weaknesses: fixture text is synthetic and only covers structural validation.\n- Next priorities: keep failure fixtures aligned with changelog rules.\n",
+    "expected_error": "missing field 'Risks'"
+  },
+  {
+    "name": "placeholder verification marker",
+    "text": "# Changelog\n\n## 2026-06-09\n\n### Placeholder Evidence\n\n- What was wrong: the entry keeps placeholder verification evidence.\n- Why it mattered: placeholder evidence can be mistaken for a completed release check.\n- What changed: this fixture includes a forbidden placeholder marker.\n- Expected impact: changelog validation should reject the entry.\n- Risks: fixture-only text should not affect the real changelog.\n- Verification evidence: pending this run after implementation.\n- Remaining weaknesses: fixture text is synthetic and only covers marker detection.\n- Next priorities: keep forbidden marker coverage explicit.\n",
+    "expected_error": "contains forbidden marker 'pending this run'"
+  },
+  {
+    "name": "short verification evidence",
+    "text": "# Changelog\n\n## 2026-06-09\n\n### Short Evidence\n\n- What was wrong: the verification evidence is too short to be useful.\n- Why it mattered: very short evidence does not prove a release gate ran.\n- What changed: this fixture provides a tiny evidence value.\n- Expected impact: changelog validation should reject the entry.\n- Risks: fixture-only text should not affect the real changelog.\n- Verification evidence: ok\n- Remaining weaknesses: fixture text is synthetic and only covers evidence length.\n- Next priorities: keep minimum evidence length coverage explicit.\n",
+    "expected_error": "verification evidence is too short"
+  }
+]

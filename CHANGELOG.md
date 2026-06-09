@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Changelog negative regression fixtures
+
+- What was wrong: changelog structure validation covered the real changelog, but did not prove that its failure paths still rejected missing fields, placeholder evidence, or weak verification evidence.
+- Why it mattered: a future edit could weaken the parser or error matching while the current valid changelog continued to pass, leaving broken release-record enforcement undetected.
+- What changed: extracted shared changelog text validation, added `tests/changelog-regressions.json` with three negative fixtures, validated expected error substrings, and documented `changelog_regressions` in README and prompt-quality tests.
+- Expected impact: release checks now fail if the changelog gate stops catching the highest-risk incomplete-entry patterns.
+- Risks: synthetic fixture snippets may need updates if the changelog format intentionally changes.
+- Verification evidence: passed `python -m json.tool tests\changelog-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=34` and `changelog_regressions=3`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=39`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=43 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: negative fixtures check structural parser behavior, not the semantic truthfulness of real changelog evidence.
+- Next priorities: add fixtures for empty titles or missing changelog entries if future parser changes make those paths more fragile.
+
 ### Changelog structure validation
 
 - What was wrong: repeated autonomous improvement cycles depended on maintainers remembering the full changelog evidence structure manually.

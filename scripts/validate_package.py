@@ -31,6 +31,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
+    "tests/changelog-regressions.json",
     "tests/chinese-forward-evaluations.json",
     "tests/chinese-live-output-samples.json",
     "tests/invocation-fixtures.json",
@@ -99,6 +100,11 @@ CHANGELOG_FORBIDDEN_MARKERS = [
     "pending this run",
     "tbd",
 ]
+CHANGELOG_REGRESSION_KEYS = {
+    "name",
+    "text",
+    "expected_error",
+}
 
 MOJIBAKE_PATTERNS = [
     "\ufffd",
@@ -649,6 +655,7 @@ def validate_docs_and_tests() -> None:
                 "reference_files",
                 "alias_contracts",
                 "changelog_entries",
+                "changelog_regressions",
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_type",
@@ -670,6 +677,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Regression Fixtures", "tests/changelog-regressions.json"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
@@ -1220,35 +1228,81 @@ def validate_mojibake_regressions() -> dict[str, str]:
     }
 
 
-def validate_changelog_entries() -> dict[str, str]:
-    text = read_text(ROOT / "CHANGELOG.md")
+def check_changelog_entries_text(text: str, label: str) -> int:
     matches = list(CHANGELOG_ENTRY_RE.finditer(text))
     if not matches:
-        fail("CHANGELOG.md must contain at least one dated change entry")
+        raise ValueError(f"{label} must contain at least one dated change entry")
 
     for index, match in enumerate(matches):
         title = match.group("title").strip()
         if not title:
-            fail("CHANGELOG.md contains an empty change entry title")
+            raise ValueError(f"{label} contains an empty change entry title")
         start = match.end()
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         body = text[start:end]
         lowered_body = body.lower()
         for marker in CHANGELOG_FORBIDDEN_MARKERS:
             if marker in lowered_body:
-                fail(f"CHANGELOG.md entry {title!r} contains forbidden marker {marker!r}")
+                raise ValueError(f"{label} entry {title!r} contains forbidden marker {marker!r}")
         for field in CHANGELOG_REQUIRED_FIELDS:
             pattern = rf"^- {re.escape(field)}: .+"
             if re.search(pattern, body, re.MULTILINE) is None:
-                fail(f"CHANGELOG.md entry {title!r} missing field {field!r}")
+                raise ValueError(f"{label} entry {title!r} missing field {field!r}")
         verification_match = re.search(r"^- Verification evidence: (?P<value>.+)", body, re.MULTILINE)
         if verification_match is None:
-            fail(f"CHANGELOG.md entry {title!r} missing verification evidence")
+            raise ValueError(f"{label} entry {title!r} missing verification evidence")
         verification = verification_match.group("value").strip()
         if len(verification) < 20:
-            fail(f"CHANGELOG.md entry {title!r} verification evidence is too short")
+            raise ValueError(f"{label} entry {title!r} verification evidence is too short")
 
-    return {"changelog_entries": str(len(matches))}
+    return len(matches)
+
+
+def validate_changelog_entries() -> dict[str, str]:
+    text = read_text(ROOT / "CHANGELOG.md")
+    try:
+        entry_count = check_changelog_entries_text(text, "CHANGELOG.md")
+    except ValueError as error:
+        fail(str(error))
+
+    return {"changelog_entries": str(entry_count)}
+
+
+def validate_changelog_regressions() -> dict[str, str]:
+    regressions = json.loads(read_text(ROOT / "tests/changelog-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/changelog-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"changelog regression {index} must be an object")
+        validate_object_keys(f"changelog regression {index}", regression, CHANGELOG_REGRESSION_KEYS)
+        name = regression.get("name")
+        text = regression.get("text")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"changelog regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate changelog regression name: {name!r}")
+        if not isinstance(text, str) or not text:
+            fail(f"changelog regression {name!r} must include non-empty text")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"changelog regression {name!r} must include a non-empty expected_error")
+        try:
+            check_changelog_entries_text(text, f"changelog regression {name!r}")
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"changelog regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"changelog regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"changelog_regressions": str(len(regressions))}
 
 
 def validate_text_health() -> None:
@@ -1277,6 +1331,7 @@ def main() -> int:
     validate_agent_entries()
     validate_docs_and_tests()
     summary.update(validate_changelog_entries())
+    summary.update(validate_changelog_regressions())
     summary.update(validate_invocation_fixtures())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())
