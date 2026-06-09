@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable compact and prompt-only coverage
+
+- What was wrong: portable cross-agent coverage had a sampled balanced execution path, but did not lock compact execution or prompt-only transfer behavior.
+- Why it mattered: compact and prompt-only are high-frequency cross-tool modes; either could drift into extra headings, accidental execution, or missing fallback language while balanced portable checks still passed.
+- What changed: added portable compact and prompt-only invocation fixtures, expanded `tests/portable-live-output-samples.json` to three cases, added required portable path gates to `scripts/validate_package.py`, and documented `portable_invocation_paths` plus `portable_live_sample_paths` in README and prompt-quality tests.
+- Expected impact: release validation now fails if portable cross-agent support loses balanced execution, compact execution, or prompt-only coverage.
+- Risks: the samples still validate current-agent representative output rather than live execution inside each external runtime.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `invocation_fixtures=14`, `portable_invocation_paths=balanced:execute,balanced:prompt-only,compact:execute`, `portable_live_samples=3`, and `portable_live_sample_paths=balanced:execute,balanced:prompt-only,compact:execute`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=42`; passed `python .\scripts\build_package.py --check` with `files=38` and `verified=True`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=42 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: full-mode portable live-output coverage is still not sampled because the current portable fixture set does not define a full-mode path.
+- Next priorities: add a portable full-mode fixture only if real usage shows cross-agent full-mode transfer needs stronger regression coverage.
+
 ### Portable live-output sample gate
 
 - What was wrong: the portable cross-agent invocation path had static fixture coverage, but no representative output artifact proving the optimized prompt stayed runtime-neutral and preserved capability fallback behavior.

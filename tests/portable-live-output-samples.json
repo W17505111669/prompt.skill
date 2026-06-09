@@ -54,6 +54,89 @@
         "Prompt uses available tools and capability fallback language."
       ],
       "limitations": "Sample validates portable prompt shape and fallback behavior, not a live run inside each external agent."
+    },
+    {
+      "fixture": "portable compact cross-agent execution",
+      "input": "Create a portable compact version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+      "expected_mode": "compact",
+      "expects_execution": true,
+      "target_runtimes": [
+        "Claude Code",
+        "Cursor",
+        "TraeCN",
+        "opencode",
+        "Mavis"
+      ],
+      "required_capability_terms": [
+        "available tools",
+        "file access",
+        "terminal",
+        "write access",
+        "tests"
+      ],
+      "observed_headings": [
+        "# Optimized Prompt",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. In compact mode, fix the provided code for use in Claude Code, Cursor, TraeCN, opencode, or Mavis. Use available tools to inspect files, reproduce the issue, patch the smallest root cause, and run tests. If file access, terminal access, write access, or tests are unavailable, state the missing capability and provide the safest diagnostic next step.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, failing command, or error message was provided. In a file-aware runtime, inspect the workspace and run the failing test or command. In a restricted runtime, ask for the code and error output before proposing a fix.",
+      "quality_scores": {
+        "sample_structure": 5,
+        "runtime_neutrality": 5,
+        "agent_coverage": 5,
+        "capability_fallback": 5,
+        "execution_match": 4
+      },
+      "evidence": [
+        "Output uses compact headings only.",
+        "Output mentions all target runtimes from the portable fixture.",
+        "Execution result states the missing-code blocker.",
+        "Prompt preserves capability fallback language."
+      ],
+      "limitations": "Sample validates compact portable output shape, not a live run inside each external agent."
+    },
+    {
+      "fixture": "portable prompt-only cross-agent",
+      "input": "Create a portable prompt-only version for Claude Code, Cursor, TraeCN, opencode, and Mavis: improve this debugging request: fix this code",
+      "expected_mode": "balanced",
+      "expects_execution": false,
+      "target_runtimes": [
+        "Claude Code",
+        "Cursor",
+        "TraeCN",
+        "opencode",
+        "Mavis"
+      ],
+      "required_capability_terms": [
+        "available tools",
+        "file access",
+        "terminal",
+        "write access",
+        "tests"
+      ],
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\nThe user wants a portable prompt-only rewrite for Claude Code, Cursor, TraeCN, opencode, and Mavis, not same-turn execution.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Improve and execute this debugging request when code is available: fix this code. First inspect the relevant files, reproduce the failure, identify the root cause, make the smallest durable fix, and run tests. If using Claude Code, Cursor, TraeCN, opencode, or Mavis, use available tools and the current workspace. If file access, terminal access, write access, or tests are unavailable, state the missing capability and complete the safe diagnostic part.\n\n# Why This Prompt Is Better\nIt makes the debugging workflow portable across target agents, requires evidence before edits, and includes explicit fallback behavior for restricted runtimes.\n\n# Execution Version\nPaste the optimized prompt into Claude Code, Cursor, TraeCN, opencode, Mavis, or another agent with the relevant code context. Keep prompt-only mode here and do not execute until code or workspace access is available.",
+      "quality_scores": {
+        "sample_structure": 5,
+        "runtime_neutrality": 5,
+        "agent_coverage": 5,
+        "capability_fallback": 5,
+        "execution_match": 5
+      },
+      "evidence": [
+        "Output omits # Execution Result for prompt-only mode.",
+        "Output mentions all target runtimes from the portable fixture.",
+        "Prompt describes available tools and capability fallback.",
+        "Execution Version stays transfer-oriented instead of executing."
+      ],
+      "limitations": "Sample validates prompt-only portable output shape, not a live run inside each external agent."
     }
   ]
 }

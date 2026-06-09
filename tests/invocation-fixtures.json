@@ -192,5 +192,51 @@
       "opencode",
       "Mavis"
     ]
+  },
+  {
+    "name": "portable compact cross-agent execution",
+    "input": "Create a portable compact version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "expected_mode": "compact",
+    "expects_execution": true,
+    "required_headings": [
+      "# Optimized Prompt",
+      "# Execution Result"
+    ],
+    "forbidden_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "required_terms": [
+      "Claude Code",
+      "Cursor",
+      "TraeCN",
+      "opencode",
+      "Mavis"
+    ]
+  },
+  {
+    "name": "portable prompt-only cross-agent",
+    "input": "Create a portable prompt-only version for Claude Code, Cursor, TraeCN, opencode, and Mavis: improve this debugging request: fix this code",
+    "expected_mode": "balanced",
+    "expects_execution": false,
+    "required_headings": [
+      "# Intent Analysis",
+      "# Missing Information",
+      "# Optimized Prompt",
+      "# Why This Prompt Is Better",
+      "# Execution Version"
+    ],
+    "forbidden_headings": [
+      "# Execution Result"
+    ],
+    "required_terms": [
+      "Claude Code",
+      "Cursor",
+      "TraeCN",
+      "opencode",
+      "Mavis"
+    ]
   }
 ]

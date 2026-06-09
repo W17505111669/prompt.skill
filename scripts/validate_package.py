@@ -138,6 +138,11 @@ CHINESE_FORWARD_FIXTURES = {
 REQUIRED_INVOCATION_MODES = {"balanced", "compact", "full"}
 REQUIRED_EXECUTION_VALUES = {True, False}
 REQUIRED_INVOCATION_FAMILIES = {"$prompt-optimizer", "$po", "$opt", "portable"}
+REQUIRED_PORTABLE_INVOCATION_PATHS = {
+    "balanced:execute",
+    "balanced:prompt-only",
+    "compact:execute",
+}
 REQUIRED_ZH_MODES = {"compact", "full", "prompt-only"}
 CHINESE_EVALUATION_DIMENSIONS = {
     "structure",
@@ -207,6 +212,13 @@ CHINESE_LIVE_SAMPLE_CASE_KEYS = {
 }
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
     "portable cross-agent execution",
+    "portable compact cross-agent execution",
+    "portable prompt-only cross-agent",
+}
+REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS = {
+    "balanced:execute",
+    "balanced:prompt-only",
+    "compact:execute",
 }
 PORTABLE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",
@@ -341,6 +353,11 @@ def format_set(values: set[object]) -> str:
 def format_execution_values(values: set[bool]) -> str:
     labels = ["prompt-only" if value is False else "execute" for value in sorted(values)]
     return ",".join(labels)
+
+
+def format_mode_path(mode: str, expects_execution: bool) -> str:
+    execution_label = "execute" if expects_execution else "prompt-only"
+    return f"{mode}:{execution_label}"
 
 
 def infer_mode(invocation: str) -> str:
@@ -599,7 +616,9 @@ def validate_docs_and_tests() -> None:
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_min_output_cjk_chars",
+                "portable_invocation_paths",
                 "portable_live_samples",
+                "portable_live_sample_paths",
             ],
         )
         text = read_text(ROOT / rel)
@@ -642,6 +661,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
     seen_modes: set[str] = set()
     seen_execution_values: set[bool] = set()
     seen_invocation_families: set[str] = set()
+    seen_portable_paths: set[str] = set()
     seen_zh_modes: set[str] = set()
     seen_names: set[str] = set()
     for index, fixture in enumerate(fixtures, start=1):
@@ -697,6 +717,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
             seen_invocation_families.add("$opt")
         if required_terms:
             seen_invocation_families.add("portable")
+            seen_portable_paths.add(format_mode_path(expected_mode, expects_execution))
         if any(trigger in invocation for trigger in ZH_COMPACT_TRIGGERS) and inferred_mode == "compact":
             seen_zh_modes.add("compact")
         if any(trigger in invocation for trigger in ZH_FULL_TRIGGERS) and inferred_mode == "full":
@@ -716,6 +737,9 @@ def validate_invocation_fixtures() -> dict[str, str]:
     for family in sorted(REQUIRED_INVOCATION_FAMILIES):
         if family not in seen_invocation_families:
             fail(f"tests/invocation-fixtures.json must include a {family} fixture")
+    missing_portable_paths = sorted(REQUIRED_PORTABLE_INVOCATION_PATHS - seen_portable_paths)
+    if missing_portable_paths:
+        fail("tests/invocation-fixtures.json missing portable paths: " + ", ".join(missing_portable_paths))
     for zh_mode in sorted(REQUIRED_ZH_MODES):
         if zh_mode not in seen_zh_modes:
             fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
@@ -725,6 +749,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
         "invocation_modes": format_set(seen_modes),
         "execution_paths": format_execution_values(seen_execution_values),
         "invocation_families": format_set(seen_invocation_families),
+        "portable_invocation_paths": format_set(seen_portable_paths),
         "zh_modes": format_set(seen_zh_modes),
     }
 
@@ -981,6 +1006,7 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     seen_cases: set[str] = set()
     seen_runtimes: set[str] = set()
     seen_capability_terms: set[str] = set()
+    seen_paths: set[str] = set()
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
             fail(f"portable live output sample case {index} must be an object")
@@ -1065,14 +1091,19 @@ def validate_portable_live_output_samples() -> dict[str, str]:
         if not isinstance(case.get("limitations"), str) or not case["limitations"]:
             fail(f"portable live output sample {fixture_name!r} must include limitations")
         seen_cases.add(fixture_name)
+        seen_paths.add(format_mode_path(case["expected_mode"], case["expects_execution"]))
 
     missing = sorted(PORTABLE_LIVE_SAMPLE_FIXTURES - seen_cases)
     if missing:
         fail("missing portable live output sample cases: " + ", ".join(missing))
+    missing_paths = sorted(REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS - seen_paths)
+    if missing_paths:
+        fail("missing portable live output sample paths: " + ", ".join(missing_paths))
 
     return {
         "portable_live_samples": str(len(cases)),
         "portable_live_sample_fixtures": format_set(seen_cases),
+        "portable_live_sample_paths": format_set(seen_paths),
         "portable_live_sample_runtimes": format_set(seen_runtimes),
         "portable_live_sample_capability_terms": format_set(seen_capability_terms),
         "portable_live_sample_minimum_score": str(minimum_score),
