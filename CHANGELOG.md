@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Public startup coverage metric documentation
+
+- What was wrong: public README validation required some external-agent startup coverage metric names, but did not require the startup contract type, false external-agent live-run flag, or capability-term count that distinguish static startup contracts from live runtime traces.
+- Why it mattered: future documentation edits could still pass while omitting the strongest public evidence that cross-agent startup coverage is static, non-live, and capability-fallback aware.
+- What changed: added `external_agent_startup_contract_type`, `external_agent_startup_external_agent_live_run`, and `external_agent_startup_capability_terms` to the public README coverage gate, documented them in English and Chinese READMEs, and updated the manual prompt-quality checklist.
+- Expected impact: package validation now fails if public docs stop listing these startup evidence fields.
+- Risks: this strengthens documentation and release evidence, not true live execution inside external Agent runtimes.
+- Verification evidence: `python .\scripts\validate_package.py` passed with `external_agent_startup_contract_type=static-startup-contract-not-live-runtime-trace`, `external_agent_startup_external_agent_live_run=false`, `external_agent_startup_capability_terms=7`, and `changelog_entries=61`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 51 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent startup behavior is still proven by static contracts and current-agent samples, not live traces from each target runtime.
+- Next priorities: keep closing drift between machine validation summaries, public docs, and manual quality checks.
+
 ### Live sample refresh startup runtime evidence
 
 - What was wrong: the live sample refresh checklist did not require reviewers to capture the new `portable_live_sample_startup_runtimes` coverage field after refreshing portable samples.
