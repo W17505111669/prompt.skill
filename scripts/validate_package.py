@@ -39,6 +39,8 @@ REQUIRED_FILES = [
     "tests/chinese-forward-regressions.json",
     "tests/chinese-live-output-samples.json",
     "tests/chinese-live-regressions.json",
+    "tests/external-agent-startup-contracts.json",
+    "tests/external-agent-startup-regressions.json",
     "tests/invocation-fixtures.json",
     "tests/invocation-regressions.json",
     "tests/live-sample-refresh-checklist.json",
@@ -572,6 +574,55 @@ REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS = [
     "artifact creation",
     "screenshot or visual QA",
 ]
+EXTERNAL_AGENT_STARTUP_CONTRACT_VERSION = 1
+EXTERNAL_AGENT_STARTUP_CONTRACT_TYPE = "static-startup-contract-not-live-runtime-trace"
+EXTERNAL_AGENT_STARTUP_ROOT_KEYS = {
+    "contract_version",
+    "contract_type",
+    "external_agent_live_run",
+    "required_capability_terms",
+    "contracts",
+}
+EXTERNAL_AGENT_STARTUP_CASE_KEYS = {
+    "runtime",
+    "entry_kind",
+    "entry_files",
+    "startup_invocation",
+    "fallback_when_unavailable",
+    "loads_canonical_protocol",
+    "required_terms",
+}
+EXTERNAL_AGENT_STARTUP_REGRESSION_KEYS = {
+    "name",
+    "runtime",
+    "mutation",
+    "expected_error",
+}
+EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS = {
+    "claim_live_runtime_trace",
+    "duplicate_runtime",
+    "missing_entry_file",
+    "missing_fallback_wording",
+    "missing_opencode_config",
+    "remove_required_capability",
+    "remove_required_runtime",
+    "wrong_contract_type",
+}
+EXTERNAL_AGENT_REQUIRED_STARTUP_TERMS = {
+    "prompt-optimizer protocol",
+    "SKILL.md",
+    "available tools",
+    "same session",
+}
+EXTERNAL_AGENT_STARTUP_FALLBACK_TERMS = [
+    "state the missing capability",
+    "complete the safe",
+]
+EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_FILES = {
+    "Claude Code": {"CLAUDE.md", "SKILL.md"},
+    "Cursor": {".cursor/rules/prompt-optimizer.mdc", "SKILL.md"},
+    "opencode": {"opencode.json", "AGENTS.md", "SKILL.md", "references/agent-compatibility.md"},
+}
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
     "po": {
@@ -1184,6 +1235,241 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
     return {"runtime_entry_regressions": str(len(regressions))}
 
 
+def required_startup_entry_files(runtime: str) -> set[str]:
+    return EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_FILES.get(
+        runtime,
+        {"SKILL.md", "references/agent-compatibility.md"},
+    )
+
+
+def check_external_agent_startup_contracts_data(
+    data: object,
+    label: str = "tests/external-agent-startup-contracts.json",
+) -> dict[str, str]:
+    if not isinstance(data, dict):
+        raise ValueError(f"{label} must contain an object")
+    check_object_keys(label, data, EXTERNAL_AGENT_STARTUP_ROOT_KEYS)
+    if data.get("contract_version") != EXTERNAL_AGENT_STARTUP_CONTRACT_VERSION:
+        raise ValueError(
+            f"external agent startup contracts contract_version must be {EXTERNAL_AGENT_STARTUP_CONTRACT_VERSION}"
+        )
+    if data.get("contract_type") != EXTERNAL_AGENT_STARTUP_CONTRACT_TYPE:
+        raise ValueError(
+            f"external agent startup contracts contract_type must be {EXTERNAL_AGENT_STARTUP_CONTRACT_TYPE!r}"
+        )
+    if data.get("external_agent_live_run") is not False:
+        raise ValueError("external agent startup contracts external_agent_live_run must be false")
+
+    required_capability_terms = require_string_list(
+        "external agent startup contracts required_capability_terms",
+        data.get("required_capability_terms"),
+    )
+    if required_capability_terms != REQUIRED_PORTABLE_CAPABILITY_TERMS:
+        raise ValueError("external agent startup contracts required_capability_terms must match portable capability terms")
+
+    contracts = data.get("contracts")
+    if not isinstance(contracts, list) or not contracts:
+        raise ValueError("external agent startup contracts must contain a non-empty contracts list")
+
+    seen_runtimes: set[str] = set()
+    seen_entry_files: set[str] = set()
+    for index, contract in enumerate(contracts, start=1):
+        if not isinstance(contract, dict):
+            raise ValueError(f"external agent startup contract {index} must be an object")
+        check_object_keys(f"external agent startup contract {index}", contract, EXTERNAL_AGENT_STARTUP_CASE_KEYS)
+        runtime = contract.get("runtime")
+        if not isinstance(runtime, str) or not runtime:
+            raise ValueError(f"external agent startup contract {index} runtime must be a non-empty string")
+        if runtime not in PORTABLE_TARGET_RUNTIMES:
+            raise ValueError(f"unexpected external agent startup runtime: {runtime!r}")
+        if runtime in seen_runtimes:
+            raise ValueError(f"duplicate external agent startup runtime: {runtime!r}")
+        entry_kind = contract.get("entry_kind")
+        startup_invocation = contract.get("startup_invocation")
+        fallback = contract.get("fallback_when_unavailable")
+        if not isinstance(entry_kind, str) or not entry_kind:
+            raise ValueError(f"external agent startup contract {runtime!r} entry_kind must be a non-empty string")
+        if not isinstance(startup_invocation, str) or not startup_invocation:
+            raise ValueError(f"external agent startup contract {runtime!r} startup_invocation must be a non-empty string")
+        if runtime not in startup_invocation:
+            raise ValueError(f"external agent startup contract {runtime!r} startup_invocation must name the runtime")
+        if not isinstance(fallback, str) or not fallback:
+            raise ValueError(f"external agent startup contract {runtime!r} fallback_when_unavailable must be non-empty")
+        for fallback_term in EXTERNAL_AGENT_STARTUP_FALLBACK_TERMS:
+            if fallback_term not in fallback:
+                raise ValueError(
+                    f"external agent startup contract {runtime!r} fallback_when_unavailable must contain {fallback_term!r}"
+                )
+        if contract.get("loads_canonical_protocol") is not True:
+            raise ValueError(f"external agent startup contract {runtime!r} loads_canonical_protocol must be true")
+
+        entry_files = require_string_list(
+            f"external agent startup contract {runtime!r} entry_files",
+            contract.get("entry_files"),
+        )
+        entry_file_set = set(entry_files)
+        missing_entry_files = sorted(required_startup_entry_files(runtime) - entry_file_set)
+        if missing_entry_files:
+            raise ValueError(
+                f"external agent startup contract {runtime!r} entry_files missing "
+                + ", ".join(missing_entry_files)
+            )
+        for entry_file in entry_files:
+            if not (ROOT / entry_file).exists():
+                raise ValueError(f"external agent startup contract {runtime!r} entry file does not exist: {entry_file}")
+            seen_entry_files.add(entry_file)
+
+        required_terms = require_string_list(
+            f"external agent startup contract {runtime!r} required_terms",
+            contract.get("required_terms"),
+        )
+        missing_required_terms = sorted(EXTERNAL_AGENT_REQUIRED_STARTUP_TERMS - set(required_terms))
+        if missing_required_terms:
+            raise ValueError(
+                f"external agent startup contract {runtime!r} required_terms missing "
+                + ", ".join(missing_required_terms)
+            )
+        combined_text = startup_invocation + "\n" + fallback
+        for required_term in required_terms:
+            if required_term not in combined_text:
+                raise ValueError(
+                    f"external agent startup contract {runtime!r} invocation or fallback missing term {required_term!r}"
+                )
+
+        seen_runtimes.add(runtime)
+
+    missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
+    if missing_runtimes:
+        raise ValueError("missing external agent startup contracts: " + ", ".join(missing_runtimes))
+
+    return {
+        "external_agent_startup_contracts": str(len(contracts)),
+        "external_agent_startup_contract_type": str(data["contract_type"]),
+        "external_agent_startup_external_agent_live_run": str(data["external_agent_live_run"]).lower(),
+        "external_agent_startup_runtimes": format_set(seen_runtimes),
+        "external_agent_startup_entry_files": format_set(seen_entry_files),
+        "external_agent_startup_capability_terms": str(len(required_capability_terms)),
+    }
+
+
+def validate_external_agent_startup_contracts() -> dict[str, str]:
+    data = json.loads(read_text(ROOT / "tests/external-agent-startup-contracts.json"))
+    try:
+        return check_external_agent_startup_contracts_data(data)
+    except ValueError as error:
+        fail(str(error))
+
+
+def find_external_agent_startup_contract(data: dict[str, object], runtime: str) -> dict[str, object]:
+    contracts = data.get("contracts")
+    if not isinstance(contracts, list):
+        raise ValueError("external agent startup regression baseline contracts must be a list")
+    for contract in contracts:
+        if isinstance(contract, dict) and contract.get("runtime") == runtime:
+            return contract
+    raise ValueError(f"external agent startup regression runtime not found: {runtime}")
+
+
+def apply_external_agent_startup_regression_mutation(
+    data: dict[str, object],
+    runtime: str,
+    mutation: str,
+) -> None:
+    if mutation == "claim_live_runtime_trace":
+        data["external_agent_live_run"] = True
+        return
+    if mutation == "wrong_contract_type":
+        data["contract_type"] = "external-agent-live-runtime-trace"
+        return
+    if mutation == "remove_required_capability":
+        terms = data.get("required_capability_terms")
+        if not isinstance(terms, list):
+            raise ValueError("external agent startup regression baseline required_capability_terms must be a list")
+        data["required_capability_terms"] = [item for item in terms if item != "write access"]
+        return
+
+    contracts = data.get("contracts")
+    if not isinstance(contracts, list):
+        raise ValueError("external agent startup regression baseline contracts must be a list")
+    contract = find_external_agent_startup_contract(data, runtime)
+    if mutation == "remove_required_runtime":
+        data["contracts"] = [
+            item for item in contracts if not (isinstance(item, dict) and item.get("runtime") == runtime)
+        ]
+    elif mutation == "duplicate_runtime":
+        contracts.append(copy.deepcopy(contract))
+    elif mutation == "missing_entry_file":
+        entry_files = contract.get("entry_files")
+        if not isinstance(entry_files, list):
+            raise ValueError("external agent startup regression baseline entry_files must be a list")
+        contract["entry_files"] = [item for item in entry_files if item != "SKILL.md"]
+    elif mutation == "missing_opencode_config":
+        entry_files = contract.get("entry_files")
+        if not isinstance(entry_files, list):
+            raise ValueError("external agent startup regression baseline entry_files must be a list")
+        contract["entry_files"] = [item for item in entry_files if item != "opencode.json"]
+    elif mutation == "missing_fallback_wording":
+        contract["fallback_when_unavailable"] = "If a capability is unavailable, explain the limitation."
+    else:
+        raise ValueError(f"unknown external agent startup regression mutation: {mutation}")
+
+
+def validate_external_agent_startup_regressions() -> dict[str, str]:
+    base_data = json.loads(read_text(ROOT / "tests/external-agent-startup-contracts.json"))
+    regressions = json.loads(read_text(ROOT / "tests/external-agent-startup-regressions.json"))
+    if not isinstance(base_data, dict):
+        fail("external agent startup regression baseline must be an object")
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/external-agent-startup-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"external agent startup regression {index} must be an object")
+        validate_object_keys(
+            f"external agent startup regression {index}",
+            regression,
+            EXTERNAL_AGENT_STARTUP_REGRESSION_KEYS,
+        )
+        name = regression.get("name")
+        runtime = regression.get("runtime")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"external agent startup regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate external agent startup regression name: {name!r}")
+        if not isinstance(runtime, str) or runtime not in PORTABLE_TARGET_RUNTIMES:
+            fail(f"external agent startup regression {name!r} must reference a known target runtime")
+        if not isinstance(mutation, str) or mutation not in EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS:
+            fail(f"external agent startup regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"external agent startup regression {name!r} must include a non-empty expected_error")
+
+        mutated_data = copy.deepcopy(base_data)
+        try:
+            apply_external_agent_startup_regression_mutation(mutated_data, runtime, mutation)
+            check_external_agent_startup_contracts_data(mutated_data)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"external agent startup regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"external agent startup regression {name!r} should fail validation")
+        seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("external agent startup regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {"external_agent_startup_regressions": str(len(regressions))}
+
+
 def validate_docs_and_tests() -> None:
     required_terms = [
         "Claude Code",
@@ -1236,6 +1522,8 @@ def validate_docs_and_tests() -> None:
                 "tests/invocation-regressions.json",
                 "tests/package-manifest-regressions.json",
                 "tests/chinese-forward-regressions.json",
+                "tests/external-agent-startup-contracts.json",
+                "tests/external-agent-startup-regressions.json",
                 "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
                 "tests/live-sample-refresh-checklist.json",
@@ -1251,6 +1539,8 @@ def validate_docs_and_tests() -> None:
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
                 "runtime_entry_regressions",
+                "external_agent_startup_contracts",
+                "external_agent_startup_regressions",
                 "opencode_instruction_files",
                 "changelog_entries",
                 "changelog_regressions",
@@ -1294,6 +1584,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["External Agent Startup Contracts", "tests/external-agent-startup-contracts.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Live Sample Refresh Checklist", "tests/live-sample-refresh-checklist.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Alias Regression Fixtures", "tests/alias-regressions.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
@@ -2729,6 +3020,8 @@ def main() -> int:
     summary.update(validate_alias_regressions())
     summary.update(validate_agent_entries())
     summary.update(validate_runtime_entry_regressions())
+    summary.update(validate_external_agent_startup_contracts())
+    summary.update(validate_external_agent_startup_regressions())
     validate_docs_and_tests()
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())

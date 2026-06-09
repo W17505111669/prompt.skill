@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External agent startup contracts
+
+- What was wrong: cross-agent support had entry files and portable invocation samples, but no machine-checkable startup contract mapping each target runtime to its required entry files, fallback wording, and non-live provenance.
+- Why it mattered: a future edit could drop a runtime-specific entry path, mislabel static startup evidence as a live external-agent trace, or weaken fallback behavior while the broad portable samples still passed.
+- What changed: added `tests/external-agent-startup-contracts.json` for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis; added `tests/external-agent-startup-regressions.json`; wired positive and negative startup-contract validation into `scripts/validate_package.py`; documented the new coverage in README files and the prompt-quality suite.
+- Expected impact: package validation now fails if startup contracts lose target runtime coverage, required entry files, canonical `SKILL.md` loading, capability fallback wording, static-contract provenance, or opencode configuration coverage.
+- Risks: these are static startup contracts, not live executions inside external agent runtimes.
+- Verification evidence: passed `python -m json.tool tests\external-agent-startup-contracts.json`; passed `python -m json.tool tests\external-agent-startup-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=53`, `external_agent_startup_contracts=10`, `external_agent_startup_external_agent_live_run=false`, `external_agent_startup_capability_terms=7`, and `external_agent_startup_regressions=8`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check`; synced installed skills with `python .\scripts\sync_installed.py`; passed `python .\scripts\run_checks.py --include-installed` from source and installed directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: startup contracts still do not prove live behavior inside Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis.
+- Next priorities: add real external-agent startup traces only if stable non-interactive runners become available; otherwise continue strengthening static contracts and representative samples.
+
 ### Live sample refresh checklist contract
 
 - What was wrong: Chinese and portable live-output samples had structured provenance and refresh dates, but the actual refresh workflow was only implied by changelog notes and validation commands.

@@ -223,7 +223,21 @@ Expected repository artifacts:
 - Package validation prints `runtime_entry_regressions` in the deterministic coverage summary.
 - Package validation checks runtime entry files for canonical protocol links, same-session execution, capability fallback, mode handling, self-handoff behavior, and line budgets.
 
-## Test 14: Package Validation Script
+## Test 14: External Agent Startup Contracts
+
+Expected repository artifacts:
+
+- `tests/external-agent-startup-contracts.json` exists.
+- `tests/external-agent-startup-regressions.json` exists.
+- The startup contract declares `contract_type` as `static-startup-contract-not-live-runtime-trace` and `external_agent_live_run` as false.
+- The contract covers Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
+- Every runtime contract names its runtime in the startup invocation, loads `SKILL.md` as the canonical protocol, and preserves same-session execution language.
+- Claude Code includes `CLAUDE.md`, Cursor includes `.cursor/rules/prompt-optimizer.mdc`, opencode includes `opencode.json`, and generic runtimes include `SKILL.md` plus `references/agent-compatibility.md`.
+- Every contract includes fallback wording for missing file, terminal, browser, write, workspace, test, or available-tool capability.
+- External agent startup regression fixtures prove validation rejects false live-runtime claims, wrong contract type, missing capability terms, missing target runtimes, duplicate runtimes, missing canonical entries, missing opencode configuration, and missing fallback wording.
+- Package validation prints `external_agent_startup_contracts`, `external_agent_startup_runtimes`, `external_agent_startup_entry_files`, and `external_agent_startup_regressions` in the deterministic coverage summary.
+
+## Test 15: Package Validation Script
 
 Expected repository artifact:
 
@@ -261,7 +275,7 @@ Expected repository artifact:
 - Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory, runs package manifest negative regressions with `--verify-only`, then extracts the packaged skill, installs it into a temporary skills directory, validates the installed package, and checks installed stale files.
 - Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
-## Test 15: Invocation Contract Fixtures
+## Test 16: Invocation Contract Fixtures
 
 Expected repository artifact:
 
@@ -276,7 +290,7 @@ Expected repository artifact:
 - Invocation regression fixtures prove validation rejects duplicate fixture names, expected-mode inference drift, execution inference drift, malformed `required_terms`, missing portable runtimes, missing required keys, and unexpected keys.
 - Package validation prints `invocation_regressions` in the deterministic coverage summary.
 
-## Test 16: Chinese Forward Evaluation Records
+## Test 17: Chinese Forward Evaluation Records
 
 Expected repository artifact:
 
@@ -290,7 +304,7 @@ Expected repository artifact:
 - Chinese forward regression fixtures prove validation rejects wrong rubric version, invalid score dimensions, low scores, fixture drift, missing cases, duplicate cases, and missing alias-mode coverage.
 - Package validation prints `chinese_forward_regressions` in the deterministic coverage summary.
 
-## Test 17: Chinese Live Output Samples
+## Test 18: Chinese Live Output Samples
 
 Expected repository artifact:
 
@@ -307,7 +321,7 @@ Expected repository artifact:
 - Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, duplicate cases, missing alias-mode coverage, wrong structured provenance, false external-agent live-run claims, and refresh-due drift.
 - Package validation prints `chinese_live_samples`, `chinese_live_sample_provenance`, `chinese_live_sample_external_agent_live_run`, `chinese_live_sample_refresh_after_days`, `chinese_live_sample_next_refresh_due`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
 
-## Test 18: Portable Live Output Samples
+## Test 19: Portable Live Output Samples
 
 Expected repository artifact:
 
@@ -328,7 +342,7 @@ Expected repository artifact:
 - Portable live regression fixtures prove validation rejects missing task capability coverage, unexpected task capability terms, missing task terms in output, missing external-agent provenance limitations, product-specific implementation terms, wrong structured provenance, false external-agent live-run claims, and refresh-due drift.
 - Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_type`, `portable_live_sample_provenance`, `portable_live_sample_external_agent_live_run`, `portable_live_sample_refresh_after_days`, `portable_live_sample_next_refresh_due`, `portable_live_sample_paths`, `portable_live_sample_runtimes`, `portable_live_sample_capability_terms`, `portable_live_sample_task_capability_terms`, and `portable_live_regressions` in the deterministic coverage summary.
 
-## Test 19: Live Sample Refresh Checklist
+## Test 20: Live Sample Refresh Checklist
 
 Expected repository artifact:
 
@@ -342,7 +356,7 @@ Expected repository artifact:
 - Live sample refresh regression fixtures prove validation rejects wrong checklist versions, missing Chinese or portable applicability, missing validation commands, missing installed sync commands, missing provenance evidence, duplicate steps, and missing freshness metadata steps.
 - Package validation prints `live_sample_refresh_checklist_version`, `live_sample_refresh_required_commands`, `live_sample_refresh_required_evidence`, and `live_sample_refresh_checklist_regressions` in the deterministic coverage summary.
 
-## Test 20: Changelog Entries
+## Test 21: Changelog Entries
 
 Expected repository artifact:
 
@@ -384,6 +398,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
 - Drops `$po` or `$opt` Chinese live alias-mode coverage.
 - Mislabels current-agent sample provenance as external-agent live execution or removes structured freshness metadata from Chinese or portable live samples.
+- Removes external agent startup contracts, required entry files, runtime coverage, or fallback wording.
 - Removes the live sample refresh checklist, required refresh commands, provenance evidence, or installed-copy sync requirements.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "wrong contract type",
+    "runtime": "Claude Code",
+    "mutation": "wrong_contract_type",
+    "expected_error": "contract_type must be 'static-startup-contract-not-live-runtime-trace'"
+  },
+  {
+    "name": "external-agent live run claim",
+    "runtime": "Claude Code",
+    "mutation": "claim_live_runtime_trace",
+    "expected_error": "external_agent_live_run must be false"
+  },
+  {
+    "name": "missing required capability",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing target runtime contract",
+    "runtime": "Mavis",
+    "mutation": "remove_required_runtime",
+    "expected_error": "missing external agent startup contracts: Mavis"
+  },
+  {
+    "name": "duplicate runtime contract",
+    "runtime": "Cursor",
+    "mutation": "duplicate_runtime",
+    "expected_error": "duplicate external agent startup runtime: 'Cursor'"
+  },
+  {
+    "name": "missing canonical skill entry",
+    "runtime": "Claude Code",
+    "mutation": "missing_entry_file",
+    "expected_error": "entry_files missing SKILL.md"
+  },
+  {
+    "name": "missing opencode config entry",
+    "runtime": "opencode",
+    "mutation": "missing_opencode_config",
+    "expected_error": "entry_files missing opencode.json"
+  },
+  {
+    "name": "missing fallback wording",
+    "runtime": "Antigravity",
+    "mutation": "missing_fallback_wording",
+    "expected_error": "fallback_when_unavailable must contain 'state the missing capability'"
+  }
+]

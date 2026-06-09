@@ -1,0 +1,190 @@
+{
+  "contract_version": 1,
+  "contract_type": "static-startup-contract-not-live-runtime-trace",
+  "external_agent_live_run": false,
+  "required_capability_terms": [
+    "available tools",
+    "browser access",
+    "file access",
+    "terminal",
+    "tests",
+    "workspace",
+    "write access"
+  ],
+  "contracts": [
+    {
+      "runtime": "Claude Code",
+      "entry_kind": "project-memory-entry",
+      "entry_files": [
+        "CLAUDE.md",
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In Claude Code, read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "Cursor",
+      "entry_kind": "project-rule-entry",
+      "entry_files": [
+        ".cursor/rules/prompt-optimizer.mdc",
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In Cursor, use the project rule or read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "Antigravity",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In Antigravity, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "TraeCN",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In TraeCN, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "opencode",
+      "entry_kind": "configured-instruction-entry",
+      "entry_files": [
+        "opencode.json",
+        "AGENTS.md",
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In opencode, load opencode.json or AGENTS.md, then read ./SKILL.md and follow the prompt-optimizer protocol. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "openclaw",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In openclaw, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "qclaw",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In qclaw, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "workbuddy",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In workbuddy, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "codebuddy",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In codebuddy, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    },
+    {
+      "runtime": "Mavis",
+      "entry_kind": "portable-skill-file-entry",
+      "entry_files": [
+        "SKILL.md",
+        "references/agent-compatibility.md"
+      ],
+      "startup_invocation": "In Mavis, follow the prompt-optimizer protocol from ./SKILL.md. Optimize the rough request, then execute it in the same session using available tools.",
+      "fallback_when_unavailable": "If file access, terminal, browser access, write access, workspace, tests, or other available tools are missing, state the missing capability and complete the safe chat-native part.",
+      "loads_canonical_protocol": true,
+      "required_terms": [
+        "prompt-optimizer protocol",
+        "SKILL.md",
+        "available tools",
+        "same session"
+      ]
+    }
+  ]
+}
