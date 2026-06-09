@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Agent compatibility startup entry alignment
+
+- What was wrong: `references/agent-compatibility.md` validated a fixed entry-file list, but that list was not cross-checked against the entry files declared by `tests/external-agent-startup-contracts.json`.
+- Why it mattered: a future startup contract could add or remove an entry file while the cross-agent reference still appeared valid, leaving external Agent users with stale startup guidance.
+- What changed: added startup-contract entry-file collection to the agent compatibility validator, required the compatibility entry contract to match the startup contract entry-file union, added `agent_compatibility_startup_entry_files` to validation coverage, and added a negative regression that simulates a startup-only entry-file addition.
+- Expected impact: package validation now fails if startup contracts and the cross-agent compatibility reference drift on required entry files.
+- Risks: this strengthens static cross-file consistency; it still does not execute external Agent startup flows.
+- Verification evidence: passed `python -m json.tool tests\agent-compatibility-regressions.json`; passed `python .\scripts\validate_package.py` with `agent_compatibility_startup_entry_files=.cursor/rules/prompt-optimizer.mdc,AGENTS.md,CLAUDE.md,SKILL.md,opencode.json,references/agent-compatibility.md`, `agent_compatibility_regressions=6`, and `changelog_entries=58`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=55 stale=0`); passed `python .\scripts\run_checks.py --include-installed` from source and installed directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: external-agent behavior is still proven by static contracts and current-agent samples, not live traces from each target runtime.
+- Next priorities: continue reducing cross-file drift between startup contracts, runtime entries, portable samples, and user-facing compatibility guidance.
+
 ### Agent compatibility reference regression contract
 
 - What was wrong: `references/agent-compatibility.md` was the main cross-agent usage guide, but package validation only checked it indirectly through broad documentation terms and did not prove it preserved target runtimes, entry files, same-session behavior, prompt-only guidance, or restricted-runtime fallback wording.

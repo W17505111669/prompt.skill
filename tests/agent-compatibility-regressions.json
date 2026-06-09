@@ -23,5 +23,10 @@
     "name": "missing prompt-only rule",
     "mutation": "remove_prompt_only_rule",
     "expected_error": "references/agent-compatibility.md must contain 'prompt-only mode'"
+  },
+  {
+    "name": "startup entry file not reflected in compatibility contract",
+    "mutation": "add_startup_entry_file",
+    "expected_error": "agent compatibility entry contract missing startup entry files: tests/prompt-quality-tests.md"
   }
 ]

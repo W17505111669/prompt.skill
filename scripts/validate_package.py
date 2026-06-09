@@ -148,6 +148,7 @@ RUNTIME_ENTRY_REGRESSION_MUTATIONS = {
     "wrong_opencode_schema",
 }
 AGENT_COMPATIBILITY_REFERENCE = "references/agent-compatibility.md"
+AGENT_COMPATIBILITY_STARTUP_CONTRACTS = "tests/external-agent-startup-contracts.json"
 AGENT_COMPATIBILITY_REQUIRED_SECTIONS = [
     "## Repository Entry Files",
     "## Portable Invocation Prompt",
@@ -177,6 +178,7 @@ AGENT_COMPATIBILITY_REGRESSION_KEYS = {
     "expected_error",
 }
 AGENT_COMPATIBILITY_REGRESSION_MUTATIONS = {
+    "add_startup_entry_file",
     "remove_entry_file",
     "remove_portable_fallback",
     "remove_prompt_only_rule",
@@ -1283,7 +1285,27 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
     return {"runtime_entry_regressions": str(len(regressions))}
 
 
-def check_agent_compatibility_reference_data(text: str) -> dict[str, str]:
+def collect_startup_contract_entry_files(data: object) -> set[str]:
+    if not isinstance(data, dict):
+        raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} must contain an object")
+    contracts = data.get("contracts")
+    if not isinstance(contracts, list) or not contracts:
+        raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} must contain a non-empty contracts list")
+
+    entry_files: set[str] = set()
+    for index, contract in enumerate(contracts, start=1):
+        if not isinstance(contract, dict):
+            raise ValueError(f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} contract {index} must be an object")
+        entry_files.update(
+            require_string_list(
+                f"{AGENT_COMPATIBILITY_STARTUP_CONTRACTS} contract {index} entry_files",
+                contract.get("entry_files"),
+            )
+        )
+    return entry_files
+
+
+def check_agent_compatibility_reference_data(text: str, startup_contracts_data: object) -> dict[str, str]:
     check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_SECTIONS)
     check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_TERMS)
 
@@ -1295,36 +1317,72 @@ def check_agent_compatibility_reference_data(text: str) -> dict[str, str]:
     if missing_entry_files:
         raise ValueError("agent compatibility reference missing entry files: " + ", ".join(missing_entry_files))
 
+    startup_entry_files = collect_startup_contract_entry_files(startup_contracts_data)
+    missing_startup_entry_files = sorted(startup_entry_files - AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES)
+    if missing_startup_entry_files:
+        raise ValueError(
+            "agent compatibility entry contract missing startup entry files: "
+            + ", ".join(missing_startup_entry_files)
+        )
+    undeclared_startup_entry_files = sorted(AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES - startup_entry_files)
+    if undeclared_startup_entry_files:
+        raise ValueError(
+            "agent compatibility entry contract contains files not declared by startup contracts: "
+            + ", ".join(undeclared_startup_entry_files)
+        )
+
     return {
         "agent_compatibility_runtimes": format_set(PORTABLE_TARGET_RUNTIMES),
         "agent_compatibility_entry_files": format_set(AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES),
+        "agent_compatibility_startup_entry_files": format_set(startup_entry_files),
     }
 
 
 def validate_agent_compatibility_reference() -> dict[str, str]:
     try:
-        return check_agent_compatibility_reference_data(read_text(ROOT / AGENT_COMPATIBILITY_REFERENCE))
+        return check_agent_compatibility_reference_data(
+            read_text(ROOT / AGENT_COMPATIBILITY_REFERENCE),
+            json.loads(read_text(ROOT / AGENT_COMPATIBILITY_STARTUP_CONTRACTS)),
+        )
     except ValueError as error:
         fail(str(error))
 
 
-def apply_agent_compatibility_regression_mutation(text: str, mutation: str) -> str:
+def apply_agent_compatibility_regression_mutation(
+    text: str,
+    startup_contracts_data: dict[str, object],
+    mutation: str,
+) -> tuple[str, dict[str, object]]:
+    if mutation == "add_startup_entry_file":
+        contract = find_external_agent_startup_contract(startup_contracts_data, "opencode")
+        entry_files = contract.get("entry_files")
+        startup_invocation = contract.get("startup_invocation")
+        if not isinstance(entry_files, list):
+            raise ValueError("agent compatibility regression baseline entry_files must be a list")
+        if not isinstance(startup_invocation, str):
+            raise ValueError("agent compatibility regression baseline startup_invocation must be a string")
+        entry_files.append("tests/prompt-quality-tests.md")
+        contract["startup_invocation"] = startup_invocation + " Also load tests/prompt-quality-tests.md."
+        return text, startup_contracts_data
     if mutation == "remove_entry_file":
-        return text.replace("CLAUDE.md", "CLAUDE-entry.md")
+        return text.replace("CLAUDE.md", "CLAUDE-entry.md"), startup_contracts_data
     if mutation == "remove_portable_fallback":
-        return text.replace("If a capability is unavailable", "If something cannot be done")
+        return text.replace("If a capability is unavailable", "If something cannot be done"), startup_contracts_data
     if mutation == "remove_prompt_only_rule":
-        return text.replace("prompt-only mode", "prompt transfer mode")
+        return text.replace("prompt-only mode", "prompt transfer mode"), startup_contracts_data
     if mutation == "remove_runtime":
-        return text.replace("Mavis", "MVS")
+        return text.replace("Mavis", "MVS"), startup_contracts_data
     if mutation == "remove_same_session":
-        return text.replace("same session", "current chat")
+        return text.replace("same session", "current chat"), startup_contracts_data
     raise ValueError(f"unknown agent compatibility regression mutation: {mutation}")
 
 
 def validate_agent_compatibility_regressions() -> dict[str, str]:
     base_text = read_text(ROOT / AGENT_COMPATIBILITY_REFERENCE)
+    base_startup_contracts_data = json.loads(read_text(ROOT / AGENT_COMPATIBILITY_STARTUP_CONTRACTS))
     regressions = json.loads(read_text(ROOT / "tests/agent-compatibility-regressions.json"))
+    if not isinstance(base_startup_contracts_data, dict):
+        fail("agent compatibility regression startup baseline must be an object")
     if not isinstance(regressions, list) or not regressions:
         fail("tests/agent-compatibility-regressions.json must contain a non-empty list")
 
@@ -1350,9 +1408,14 @@ def validate_agent_compatibility_regressions() -> dict[str, str]:
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"agent compatibility regression {name!r} must include a non-empty expected_error")
 
-        mutated_text = apply_agent_compatibility_regression_mutation(base_text, mutation)
+        mutated_startup_contracts_data = copy.deepcopy(base_startup_contracts_data)
         try:
-            check_agent_compatibility_reference_data(mutated_text)
+            mutated_text, mutated_startup_contracts_data = apply_agent_compatibility_regression_mutation(
+                base_text,
+                mutated_startup_contracts_data,
+                mutation,
+            )
+            check_agent_compatibility_reference_data(mutated_text, mutated_startup_contracts_data)
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:
@@ -1725,6 +1788,7 @@ def validate_docs_and_tests() -> None:
                 "alias_regressions",
                 "agent_compatibility_runtimes",
                 "agent_compatibility_entry_files",
+                "agent_compatibility_startup_entry_files",
                 "agent_compatibility_regressions",
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
