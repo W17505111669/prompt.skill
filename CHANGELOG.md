@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live quality-score regression targeting
+
+- What was wrong: Chinese live-output samples enforced `quality_scores` against `minimum_score`, but Chinese live regressions only lowered a hard-coded score and did not prove every scored dimension had below-threshold regression coverage.
+- Why it mattered: a validator refactor could stop rejecting weak Chinese live samples in `sample_structure`, `chinese_naturalness`, `instruction_following`, `execution_match`, or `context_hygiene` while the regression suite still passed.
+- What changed: added optional `target_quality_dimension` support for Chinese live regressions, required every `lower_quality_score` regression to name a valid Chinese live dimension, required regressions to cover all five Chinese live quality dimensions, expanded `tests/chinese-live-regressions.json` from 15 to 18 cases, emitted `chinese_live_regression_quality_dimensions`, and documented the coverage key in English and Chinese READMEs plus the prompt-quality checklist.
+- Expected impact: package validation now fails if Chinese live quality-score regression coverage loses any scored dimension.
+- Risks: adding future Chinese live quality dimensions now requires adding matching negative regression fixtures.
+- Verification evidence: `python -m json.tool tests\chinese-live-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=84`, `chinese_live_regressions=18`, `chinese_live_regression_quality_dimensions=chinese_naturalness,context_hygiene,execution_match,instruction_following,sample_structure`, and `public_doc_coverage_keys=82`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `python .\scripts\sync_installed.py` synced `targets=3 files=57 stale=0`; `python .\scripts\run_checks.py --include-installed` passed across source, package, installed main skill, and installed `po`/`opt` aliases; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: Chinese live samples are still manual current-agent recorded outputs, not live runs inside each supported external agent.
+- Next priorities: add the same target-by-dimension guard to any remaining score-based evaluation suite that can still mutate an implicit default score.
+
 ### Portable live quality-score regression targeting
 
 - What was wrong: portable live-output samples enforced `quality_scores` against `minimum_score`, but portable live regressions did not lower any quality score to prove the minimum-score gate still failed.

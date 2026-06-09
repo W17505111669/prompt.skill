@@ -18,10 +18,25 @@
     "expected_error": "output contains forbidden heading '# Intent Analysis'"
   },
   {
-    "name": "quality score below threshold",
+    "name": "sample structure score below threshold",
     "fixture": "chinese full alias execution",
     "mutation": "lower_quality_score",
-    "expected_error": "score execution_match is below minimum_score"
+    "target_quality_dimension": "sample_structure",
+    "expected_error": "score sample_structure is below minimum_score"
+  },
+  {
+    "name": "chinese naturalness score below threshold",
+    "fixture": "chinese full alias execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "chinese_naturalness",
+    "expected_error": "score chinese_naturalness is below minimum_score"
+  },
+  {
+    "name": "instruction following score below threshold",
+    "fixture": "chinese full alias execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "instruction_following",
+    "expected_error": "score instruction_following is below minimum_score"
   },
   {
     "name": "input drift from invocation fixture",
@@ -87,6 +102,14 @@
     "name": "opt prompt-only quality score below threshold",
     "fixture": "chinese opt prompt-only alias",
     "mutation": "lower_quality_score",
+    "target_quality_dimension": "execution_match",
     "expected_error": "score execution_match is below minimum_score"
+  },
+  {
+    "name": "context hygiene score below threshold",
+    "fixture": "chinese opt prompt-only alias",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "context_hygiene",
+    "expected_error": "score context_hygiene is below minimum_score"
   }
 ]

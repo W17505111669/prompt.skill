@@ -262,6 +262,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "chinese_live_sample_min_output_cjk_chars",
     "chinese_live_regression_fixtures",
     "chinese_live_regression_mutations",
+    "chinese_live_regression_quality_dimensions",
     "chinese_live_regressions",
     "portable_invocation_paths",
     "portable_invocation_runtimes",
@@ -633,6 +634,9 @@ CHINESE_LIVE_REGRESSION_KEYS = {
     "fixture",
     "mutation",
     "expected_error",
+}
+CHINESE_LIVE_REGRESSION_OPTIONAL_KEYS = {
+    "target_quality_dimension",
 }
 CHINESE_LIVE_REGRESSION_MUTATIONS = {
     "append_forbidden_heading",
@@ -2967,6 +2971,7 @@ def apply_chinese_live_regression_mutation(
     fixture_by_name: dict[str, dict[str, object]],
     fixture_name: str,
     mutation: str,
+    target_quality_dimension: str | None = None,
 ) -> None:
     if mutation == "claim_external_agent_live_run":
         data["external_agent_live_run"] = True
@@ -2992,10 +2997,12 @@ def apply_chinese_live_regression_mutation(
     elif mutation == "duplicate_fixture":
         cases.append(copy.deepcopy(case))
     elif mutation == "lower_quality_score":
+        if target_quality_dimension is None:
+            raise ValueError("chinese live regression target_quality_dimension is required")
         scores = case.get("quality_scores")
         if not isinstance(scores, dict):
             raise ValueError("chinese live regression baseline quality_scores must be an object")
-        scores["execution_match"] = 3
+        scores[target_quality_dimension] = 3
     elif mutation == "mismatch_fixture_input":
         case["input"] = "$po compact: changed Chinese live sample input"
     elif mutation == "remove_required_case":
@@ -3036,13 +3043,20 @@ def validate_chinese_live_regressions() -> dict[str, str]:
     seen_names: set[str] = set()
     seen_fixtures: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_quality_dimension_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"chinese live regression {index} must be an object")
-        validate_object_keys(f"chinese live regression {index}", regression, CHINESE_LIVE_REGRESSION_KEYS)
+        validate_object_keys(
+            f"chinese live regression {index}",
+            regression,
+            CHINESE_LIVE_REGRESSION_KEYS,
+            CHINESE_LIVE_REGRESSION_OPTIONAL_KEYS,
+        )
         name = regression.get("name")
         fixture = regression.get("fixture")
         mutation = regression.get("mutation")
+        target_quality_dimension = regression.get("target_quality_dimension")
         expected_error = regression.get("expected_error")
         if not isinstance(name, str) or not name:
             fail(f"chinese live regression {index} must include a non-empty name")
@@ -3052,6 +3066,14 @@ def validate_chinese_live_regressions() -> dict[str, str]:
             fail(f"chinese live regression {name!r} must reference a known Chinese live fixture")
         if not isinstance(mutation, str) or mutation not in CHINESE_LIVE_REGRESSION_MUTATIONS:
             fail(f"chinese live regression {name!r} must reference a known mutation")
+        if target_quality_dimension is not None and mutation != "lower_quality_score":
+            fail(f"chinese live regression {name!r} target_quality_dimension is only valid for lower_quality_score")
+        if mutation == "lower_quality_score":
+            if (
+                not isinstance(target_quality_dimension, str)
+                or target_quality_dimension not in CHINESE_LIVE_SAMPLE_DIMENSIONS
+            ):
+                fail(f"chinese live regression {name!r} must target a Chinese live quality dimension")
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"chinese live regression {name!r} must include a non-empty expected_error")
 
@@ -3059,7 +3081,13 @@ def validate_chinese_live_regressions() -> dict[str, str]:
         mutated_fixture_by_name = copy.deepcopy(base_fixture_by_name)
         validation_date = LIVE_SAMPLE_EXPIRY_REGRESSION_TODAY if mutation == "expire_next_refresh_due" else None
         try:
-            apply_chinese_live_regression_mutation(mutated_data, mutated_fixture_by_name, fixture, mutation)
+            apply_chinese_live_regression_mutation(
+                mutated_data,
+                mutated_fixture_by_name,
+                fixture,
+                mutation,
+                target_quality_dimension if isinstance(target_quality_dimension, str) else None,
+            )
             check_chinese_live_output_samples_data(mutated_data, mutated_fixture_by_name, today=validation_date)
         except ValueError as error:
             actual_error = str(error)
@@ -3073,6 +3101,8 @@ def validate_chinese_live_regressions() -> dict[str, str]:
         seen_names.add(name)
         seen_fixtures.add(fixture)
         seen_mutations.add(mutation)
+        if mutation == "lower_quality_score" and isinstance(target_quality_dimension, str):
+            seen_quality_dimension_targets.add(target_quality_dimension)
 
     missing_fixtures = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_fixtures)
     if missing_fixtures:
@@ -3080,10 +3110,14 @@ def validate_chinese_live_regressions() -> dict[str, str]:
     missing_mutations = sorted(CHINESE_LIVE_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("chinese live regressions missing mutations: " + ", ".join(missing_mutations))
+    missing_quality_dimension_targets = sorted(CHINESE_LIVE_SAMPLE_DIMENSIONS - seen_quality_dimension_targets)
+    if missing_quality_dimension_targets:
+        fail("chinese live regressions missing quality dimension targets: " + ", ".join(missing_quality_dimension_targets))
 
     return {
         "chinese_live_regression_fixtures": format_set(seen_fixtures),
         "chinese_live_regression_mutations": format_set(seen_mutations),
+        "chinese_live_regression_quality_dimensions": format_set(seen_quality_dimension_targets),
         "chinese_live_regressions": str(len(regressions)),
     }
 
