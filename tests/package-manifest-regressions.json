@@ -1,0 +1,42 @@
+[
+  {
+    "name": "wrong package name",
+    "mutation": "wrong_name",
+    "expected_error": "manifest name must be 'prompt-optimizer'"
+  },
+  {
+    "name": "wrong manifest format",
+    "mutation": "wrong_format",
+    "expected_error": "manifest format must be 'zip+sha256-manifest'"
+  },
+  {
+    "name": "file count mismatch",
+    "mutation": "mismatch_file_count",
+    "expected_error": "manifest file_count does not match files length"
+  },
+  {
+    "name": "duplicate manifest path",
+    "mutation": "duplicate_path",
+    "expected_error": "manifest contains duplicate path"
+  },
+  {
+    "name": "missing entry hash",
+    "mutation": "missing_entry_hash",
+    "expected_error": "manifest file entry 1 missing required key 'sha256'"
+  },
+  {
+    "name": "unsafe manifest path",
+    "mutation": "unsafe_path",
+    "expected_error": "unsafe manifest path"
+  },
+  {
+    "name": "archive size mismatch",
+    "mutation": "mismatch_size",
+    "expected_error": "archive size mismatch"
+  },
+  {
+    "name": "archive hash mismatch",
+    "mutation": "wrong_hash",
+    "expected_error": "archive hash mismatch"
+  }
+]

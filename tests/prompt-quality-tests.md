@@ -229,6 +229,7 @@ Expected repository artifact:
 
 - `scripts/validate_package.py` exists.
 - `scripts/build_package.py` exists and builds a deterministic zip archive plus SHA-256 manifest.
+- `scripts/build_package.py --verify-only` verifies an existing archive against an existing manifest without rebuilding it.
 - `scripts/run_checks.py` exists and runs package validation plus the skill-creator `quick_validate.py` checks for the main skill, `$po`, and `$opt`.
 - `scripts/sync_installed.py` exists and syncs the main skill plus standalone `$po` / `$opt` aliases without deleting unrelated target files.
 - `scripts/sync_installed.py --check-stale` reports target files that are not present in the source and exits non-zero without deleting them.
@@ -238,8 +239,11 @@ Expected repository artifact:
 - `tests/alias-regressions.json` exists.
 - Alias Regression Fixtures prove validation rejects alias delegation drift, missing self-handoff language, missing blocked-execution fallback, missing `$po` / `$opt` invocation markers, alias UI metadata drift, and prompt-only mode drift.
 - Package validation prints `alias_regressions` in the deterministic coverage summary.
+- `tests/package-manifest-regressions.json` exists.
+- Package Manifest Regression Fixtures prove release checks reject wrong package metadata, file-count drift, duplicate paths, missing entry hashes, unsafe paths, archive size mismatches, and archive hash mismatches.
+- Package validation prints `package_manifest_regressions` in the deterministic coverage summary.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
-- Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, alias regressions, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
+- Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, alias regressions, package manifest regressions, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
 - README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, and do not contain machine-specific absolute paths.
@@ -254,7 +258,7 @@ Expected repository artifact:
 - Running `python scripts/run_checks.py` succeeds when the Codex skill-creator validator is installed.
 - Running `python scripts/sync_installed.py --dry-run` reports the main skill and alias sync plan.
 - Running `python scripts/run_checks.py` exercises the sync script in a temporary skills directory, including dry-run, actual sync, and stale-file detection.
-- Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory, then extracts the packaged skill, installs it into a temporary skills directory, validates the installed package, and checks installed stale files.
+- Running `python scripts/run_checks.py` exercises archive and manifest creation in a temporary directory, runs package manifest negative regressions with `--verify-only`, then extracts the packaged skill, installs it into a temporary skills directory, validates the installed package, and checks installed stale files.
 - Running `python scripts/run_checks.py --include-installed` succeeds after the package is synced to the Codex skills directory.
 
 ## Test 15: Invocation Contract Fixtures
@@ -357,6 +361,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.
 - Adds a new `SKILL.md` resource link without adding it to the validation contract.
 - Drops alias regression fixtures for delegation, self-handoff, blocked fallback, invocation markers, metadata, or prompt-only behavior.
+- Drops package manifest regression fixtures for metadata, file counts, duplicate paths, missing hashes, unsafe paths, size mismatches, or hash mismatches.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.

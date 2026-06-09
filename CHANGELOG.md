@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Package manifest regression fixtures
+
+- What was wrong: release packaging had a positive archive smoke test, but no negative fixtures proving manifest verification rejected malformed metadata, duplicate entries, unsafe paths, or archive content drift.
+- Why it mattered: a broken manifest can make a release archive look verified while hiding missing files, stale hashes, or unsafe package paths.
+- What changed: added `tests/package-manifest-regressions.json`, added `--verify-only` and strict manifest structure checks to `scripts/build_package.py`, executed eight mutation-based package manifest regressions from `scripts/run_checks.py`, documented `package_manifest_regressions`, and wired the fixture schema into package validation.
+- Expected impact: release checks now fail if package verification stops rejecting wrong manifest name/format, file-count drift, duplicate paths, missing hashes, unsafe paths, archive size mismatches, or archive hash mismatches.
+- Risks: these fixtures validate archive/manifest integrity, not live import behavior inside every supported agent runtime.
+- Verification evidence: passed `python -m json.tool tests\package-manifest-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=47` and `package_manifest_regressions=8`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`, including eight expected `--verify-only` manifest failures; passed `python .\scripts\build_package.py --check` with `files=46` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=50 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: manifest regressions are local archive-integrity checks and do not verify third-party marketplace ingestion.
+- Next priorities: add live `$po` / `$opt` smoke samples for Chinese, compact, prompt-only, and default execution paths.
+
 ### Alias regression fixtures
 
 - What was wrong: `$po` and `$opt` alias contracts had positive validation for delegation, fallback headings, self-handoff wording, invocation examples, and UI metadata, but no negative fixtures proving those checks would fail on drift.

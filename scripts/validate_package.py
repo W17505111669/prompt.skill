@@ -41,6 +41,7 @@ REQUIRED_FILES = [
     "tests/invocation-fixtures.json",
     "tests/invocation-regressions.json",
     "tests/mojibake-regressions.json",
+    "tests/package-manifest-regressions.json",
     "tests/portable-live-regressions.json",
     "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
@@ -180,6 +181,21 @@ CHANGELOG_REGRESSION_KEYS = {
     "name",
     "text",
     "expected_error",
+}
+PACKAGE_MANIFEST_REGRESSION_KEYS = {
+    "name",
+    "mutation",
+    "expected_error",
+}
+PACKAGE_MANIFEST_REGRESSION_MUTATIONS = {
+    "duplicate_path",
+    "mismatch_file_count",
+    "mismatch_size",
+    "missing_entry_hash",
+    "unsafe_path",
+    "wrong_format",
+    "wrong_hash",
+    "wrong_name",
 }
 
 MOJIBAKE_PATTERNS = [
@@ -1089,6 +1105,7 @@ def validate_docs_and_tests() -> None:
                 "tests/alias-regressions.json",
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
+                "tests/package-manifest-regressions.json",
                 "tests/chinese-forward-regressions.json",
                 "tests/chinese-live-regressions.json",
                 "tests/portable-live-regressions.json",
@@ -1106,6 +1123,7 @@ def validate_docs_and_tests() -> None:
                 "opencode_instruction_files",
                 "changelog_entries",
                 "changelog_regressions",
+                "package_manifest_regressions",
                 "invocation_regressions",
                 "mojibake_regressions",
                 "chinese_live_samples",
@@ -1135,6 +1153,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Alias Regression Fixtures", "tests/alias-regressions.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Regression Fixtures", "tests/changelog-regressions.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Package Manifest Regression Fixtures", "tests/package-manifest-regressions.json"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
@@ -1146,11 +1165,26 @@ def validate_docs_and_tests() -> None:
             "extracted main skill",
             "installed-skills",
             "archive-installed",
+            "package manifest regression fixtures",
+            "package-manifest-regressions.json",
+            "--verify-only",
+            "PACKAGE_MANIFEST_REGRESSION_MUTATIONS",
         ],
     )
     assert_contains(
         ROOT / "scripts/build_package.py",
-        ["--output", "--manifest", "--check", "sha256", "FIXED_ZIP_TIMESTAMP", "EXCLUDED_DIR_NAMES", "dist"],
+        [
+            "--output",
+            "--manifest",
+            "--check",
+            "--verify-only",
+            "sha256",
+            "FIXED_ZIP_TIMESTAMP",
+            "EXCLUDED_DIR_NAMES",
+            "dist",
+            "check_manifest_data",
+            "manifest file_count does not match files length",
+        ],
     )
     assert_contains(
         ROOT / "scripts/sync_installed.py",
@@ -2193,6 +2227,38 @@ def validate_changelog_regressions() -> dict[str, str]:
     return {"changelog_regressions": str(len(regressions))}
 
 
+def validate_package_manifest_regressions() -> dict[str, str]:
+    regressions = json.loads(read_text(ROOT / "tests/package-manifest-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/package-manifest-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"package manifest regression {index} must be an object")
+        validate_object_keys(f"package manifest regression {index}", regression, PACKAGE_MANIFEST_REGRESSION_KEYS)
+        name = regression.get("name")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"package manifest regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate package manifest regression name: {name!r}")
+        if not isinstance(mutation, str) or mutation not in PACKAGE_MANIFEST_REGRESSION_MUTATIONS:
+            fail(f"package manifest regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"package manifest regression {name!r} must include a non-empty expected_error")
+        seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(PACKAGE_MANIFEST_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("package manifest regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {"package_manifest_regressions": str(len(regressions))}
+
+
 def validate_text_health() -> None:
     for path in ROOT.rglob("*"):
         if ".git" in path.parts or not path.is_file():
@@ -2222,6 +2288,7 @@ def main() -> int:
     validate_docs_and_tests()
     summary.update(validate_changelog_entries())
     summary.update(validate_changelog_regressions())
+    summary.update(validate_package_manifest_regressions())
     summary.update(validate_invocation_fixtures())
     summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())

@@ -12,9 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = "prompt-optimizer"
+MANIFEST_FORMAT = "zip+sha256-manifest"
 EXCLUDED_DIR_NAMES = {".git", "reports", "__pycache__", "dist"}
 EXCLUDED_SUFFIXES = {".pyc"}
 FIXED_ZIP_TIMESTAMP = (2026, 1, 1, 0, 0, 0)
+MANIFEST_ENTRY_KEYS = {"path", "size", "sha256"}
+HEX_DIGITS = set("0123456789abcdef")
 
 
 def fail(message: str) -> None:
@@ -64,7 +67,7 @@ def build_manifest(files: list[Path]) -> dict[str, object]:
         )
     return {
         "name": SKILL_NAME,
-        "format": "zip+sha256-manifest",
+        "format": MANIFEST_FORMAT,
         "file_count": len(entries),
         "files": entries,
     }
@@ -86,19 +89,63 @@ def write_manifest(manifest: dict[str, object], output: Path) -> None:
     output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def verify_archive(archive_path: Path, manifest_path: Path) -> None:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+def is_safe_archive_path(name: str) -> bool:
+    return not (name.startswith("/") or "\\" in name or ".." in Path(name).parts)
+
+
+def check_manifest_data(manifest: object) -> dict[str, dict[str, object]]:
+    if not isinstance(manifest, dict):
+        fail("manifest must be an object")
+    if manifest.get("name") != SKILL_NAME:
+        fail(f"manifest name must be {SKILL_NAME!r}")
+    if manifest.get("format") != MANIFEST_FORMAT:
+        fail(f"manifest format must be {MANIFEST_FORMAT!r}")
     files = manifest.get("files")
     if not isinstance(files, list) or not files:
         fail("manifest files must be a non-empty list")
+    file_count = manifest.get("file_count")
+    if not isinstance(file_count, int) or isinstance(file_count, bool):
+        fail("manifest file_count must be an integer")
+    if file_count != len(files):
+        fail("manifest file_count does not match files length")
 
-    expected = {entry["path"]: entry for entry in files}
+    expected: dict[str, dict[str, object]] = {}
+    for index, entry in enumerate(files, start=1):
+        if not isinstance(entry, dict):
+            fail(f"manifest file entry {index} must be an object")
+        keys = set(entry)
+        missing = sorted(MANIFEST_ENTRY_KEYS - keys)
+        unexpected = sorted(keys - MANIFEST_ENTRY_KEYS)
+        if missing:
+            fail(f"manifest file entry {index} missing required key {missing[0]!r}")
+        if unexpected:
+            fail(f"manifest file entry {index} has unexpected key {unexpected[0]!r}")
+        path = entry["path"]
+        size = entry["size"]
+        digest = entry["sha256"]
+        if not isinstance(path, str) or not path:
+            fail(f"manifest file entry {index} path must be a non-empty string")
+        if not path.startswith(f"{SKILL_NAME}/") or not is_safe_archive_path(path):
+            fail(f"unsafe manifest path: {path}")
+        if path in expected:
+            fail(f"manifest contains duplicate path: {path}")
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            fail(f"manifest file entry {index} size must be a non-negative integer")
+        if not isinstance(digest, str) or len(digest) != 64 or any(char not in HEX_DIGITS for char in digest):
+            fail(f"manifest file entry {index} sha256 must be a lowercase hex digest")
+        expected[path] = entry
+    return expected
+
+
+def verify_archive(archive_path: Path, manifest_path: Path) -> int:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected = check_manifest_data(manifest)
     with zipfile.ZipFile(archive_path, "r") as archive:
         names = sorted(archive.namelist())
         if names != sorted(expected):
             fail("archive file list does not match manifest")
         for name in names:
-            if name.startswith("/") or "\\" in name or ".." in Path(name).parts:
+            if not is_safe_archive_path(name):
                 fail(f"unsafe archive path: {name}")
             data = archive.read(name)
             entry = expected[name]
@@ -106,6 +153,7 @@ def verify_archive(archive_path: Path, manifest_path: Path) -> None:
                 fail(f"archive size mismatch for {name}")
             if sha256_bytes(data) != entry["sha256"]:
                 fail(f"archive hash mismatch for {name}")
+    return len(expected)
 
 
 def parse_args() -> argparse.Namespace:
@@ -128,6 +176,11 @@ def parse_args() -> argparse.Namespace:
         help="Verify the built archive against the manifest.",
     )
     parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Verify an existing archive against an existing manifest without rebuilding.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print the package plan without writing files.",
@@ -139,6 +192,20 @@ def main() -> int:
     args = parse_args()
     output = args.output.resolve()
     manifest_path = args.manifest.resolve()
+    if args.verify_only:
+        if args.dry_run:
+            fail("--verify-only cannot be combined with --dry-run")
+        file_count = verify_archive(output, manifest_path)
+        print(
+            "package complete: "
+            f"files={file_count} "
+            f"output={output} "
+            f"manifest={manifest_path} "
+            "dry_run=False "
+            "verified=True"
+        )
+        return 0
+
     extra_excluded = {output, manifest_path}
     files = iter_package_files(extra_excluded)
     manifest = build_manifest(files)
