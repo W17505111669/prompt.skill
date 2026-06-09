@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Pure portable live validator
+
+- What was wrong: portable live regression fixtures reused production validation by temporarily replacing global `fail` and `read_text`, which worked but made the validator harder to reason about and risked hidden coupling during future refactors.
+- Why it mattered: regression tests should exercise the same contract as release validation without mutating process-global helpers.
+- What changed: extracted portable live-output validation into a pure data-checking function, made production validation load data and translate `ValueError` into `FAIL`, and made portable live regressions call the same function directly.
+- Expected impact: portable live validation and negative fixtures now share one deterministic code path without global monkeypatching.
+- Risks: this is an internal maintainability refactor; behavior should remain unchanged if the shared pure function preserves the prior checks.
+- Verification evidence: passed `python -m json.tool tests\portable-live-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=41` and `portable_live_regressions=5`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=40` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=44 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: portable live checks are still representative artifacts rather than true external-agent execution traces.
+- Next priorities: keep reducing validator coupling when future negative fixtures are added.
+
 ### Portable live regression fixtures
 
 - What was wrong: portable live-output validation had growing contracts for task capabilities, provenance limitations, and forbidden product-specific terms, but those failure paths were not covered by negative fixtures.

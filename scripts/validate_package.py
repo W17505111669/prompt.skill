@@ -1149,39 +1149,44 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
     }
 
 
-def validate_portable_live_output_samples() -> dict[str, str]:
+def load_invocation_fixture_map() -> dict[str, dict[str, object]]:
     fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
-    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
+    return {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
 
-    data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+
+def check_portable_live_output_samples_data(
+    data: object,
+    fixture_by_name: dict[str, dict[str, object]],
+    label: str = "tests/portable-live-output-samples.json",
+) -> dict[str, str]:
     if not isinstance(data, dict):
-        fail("tests/portable-live-output-samples.json must contain an object")
-    validate_object_keys("tests/portable-live-output-samples.json", data, PORTABLE_LIVE_SAMPLE_ROOT_KEYS)
+        raise ValueError(f"{label} must contain an object")
+    check_object_keys(label, data, PORTABLE_LIVE_SAMPLE_ROOT_KEYS)
     if data.get("sample_version") != 1:
-        fail("portable live output samples sample_version must be 1")
+        raise ValueError("portable live output samples sample_version must be 1")
     sampled_at = data.get("sampled_at")
     if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
-        fail("portable live output samples sampled_at must use YYYY-MM-DD")
+        raise ValueError("portable live output samples sampled_at must use YYYY-MM-DD")
     sample_type = data.get("sample_type")
     if not isinstance(sample_type, str) or not sample_type:
-        fail("portable live output samples sample_type must be a non-empty string")
+        raise ValueError("portable live output samples sample_type must be a non-empty string")
     if sample_type != PORTABLE_LIVE_SAMPLE_TYPE:
-        fail(f"portable live output samples sample_type must be {PORTABLE_LIVE_SAMPLE_TYPE!r}")
+        raise ValueError(f"portable live output samples sample_type must be {PORTABLE_LIVE_SAMPLE_TYPE!r}")
     minimum_score = data.get("minimum_score")
     if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
-        fail("portable live output samples minimum_score must be an integer from 1 to 5")
+        raise ValueError("portable live output samples minimum_score must be an integer from 1 to 5")
     if minimum_score < 4:
-        fail("portable live output samples minimum_score must be at least 4")
+        raise ValueError("portable live output samples minimum_score must be at least 4")
     raw_dimensions = data.get("required_dimensions")
     if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
-        fail("portable live output samples required_dimensions must be a string list")
+        raise ValueError("portable live output samples required_dimensions must be a string list")
     dimensions = set(raw_dimensions)
     if dimensions != PORTABLE_LIVE_SAMPLE_DIMENSIONS:
-        fail("portable live output sample dimensions must match the validation contract")
+        raise ValueError("portable live output sample dimensions must match the validation contract")
 
     cases = data.get("cases")
     if not isinstance(cases, list) or not cases:
-        fail("tests/portable-live-output-samples.json must contain non-empty cases")
+        raise ValueError("tests/portable-live-output-samples.json must contain non-empty cases")
 
     seen_cases: set[str] = set()
     seen_runtimes: set[str] = set()
@@ -1190,130 +1195,130 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     seen_paths: set[str] = set()
     for index, case in enumerate(cases, start=1):
         if not isinstance(case, dict):
-            fail(f"portable live output sample case {index} must be an object")
-        validate_object_keys(f"portable live output sample case {index}", case, PORTABLE_LIVE_SAMPLE_CASE_KEYS)
+            raise ValueError(f"portable live output sample case {index} must be an object")
+        check_object_keys(f"portable live output sample case {index}", case, PORTABLE_LIVE_SAMPLE_CASE_KEYS)
         fixture_name = case.get("fixture")
         if fixture_name not in PORTABLE_LIVE_SAMPLE_FIXTURES:
-            fail(f"unexpected portable live output sample fixture: {fixture_name!r}")
+            raise ValueError(f"unexpected portable live output sample fixture: {fixture_name!r}")
         if fixture_name in seen_cases:
-            fail(f"duplicate portable live output sample fixture: {fixture_name!r}")
+            raise ValueError(f"duplicate portable live output sample fixture: {fixture_name!r}")
         fixture = fixture_by_name.get(fixture_name)
         if fixture is None:
-            fail(f"portable live output sample fixture not found in invocation fixtures: {fixture_name}")
+            raise ValueError(f"portable live output sample fixture not found in invocation fixtures: {fixture_name}")
         for field in ["input", "expected_mode", "expects_execution"]:
             if case.get(field) != fixture.get(field):
-                fail(f"portable live output sample {fixture_name!r} does not match invocation fixture field {field}")
+                raise ValueError(f"portable live output sample {fixture_name!r} does not match invocation fixture field {field}")
 
         target_runtimes = case.get("target_runtimes")
         fixture_terms = fixture.get("required_terms", [])
         if not isinstance(target_runtimes, list) or not all(isinstance(item, str) and item for item in target_runtimes):
-            fail(f"portable live output sample {fixture_name!r} target_runtimes must be a non-empty string list")
+            raise ValueError(f"portable live output sample {fixture_name!r} target_runtimes must be a non-empty string list")
         if target_runtimes != fixture_terms:
-            fail(f"portable live output sample {fixture_name!r} target_runtimes must match fixture required_terms")
+            raise ValueError(f"portable live output sample {fixture_name!r} target_runtimes must match fixture required_terms")
         missing_case_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - set(target_runtimes))
         if missing_case_runtimes:
-            fail(f"portable live output sample {fixture_name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
+            raise ValueError(f"portable live output sample {fixture_name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
         sample_input = case.get("input")
         if not isinstance(sample_input, str):
-            fail(f"portable live output sample {fixture_name!r} input must be a string")
+            raise ValueError(f"portable live output sample {fixture_name!r} input must be a string")
         for runtime in target_runtimes:
             if runtime not in sample_input:
-                fail(f"portable live output sample {fixture_name!r} input missing target runtime {runtime!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} input missing target runtime {runtime!r}")
 
         observed_headings = case.get("observed_headings")
         required_headings = fixture.get("required_headings")
         forbidden_headings = fixture.get("forbidden_headings")
         if not isinstance(observed_headings, list) or not all(isinstance(item, str) for item in observed_headings):
-            fail(f"portable live output sample {fixture_name!r} must define observed_headings as a string list")
+            raise ValueError(f"portable live output sample {fixture_name!r} must define observed_headings as a string list")
         if observed_headings != required_headings:
-            fail(f"portable live output sample {fixture_name!r} observed_headings must match fixture required_headings")
+            raise ValueError(f"portable live output sample {fixture_name!r} observed_headings must match fixture required_headings")
         expected_headings = expected_required_headings(case["expected_mode"], case["expects_execution"])
         if observed_headings != expected_headings:
-            fail(f"portable live output sample {fixture_name!r} observed_headings are inconsistent with mode")
+            raise ValueError(f"portable live output sample {fixture_name!r} observed_headings are inconsistent with mode")
         if case.get("forbidden_headings_absent") is not True:
-            fail(f"portable live output sample {fixture_name!r} must confirm forbidden headings are absent")
+            raise ValueError(f"portable live output sample {fixture_name!r} must confirm forbidden headings are absent")
 
         sample_output = case.get("sample_output")
         if not isinstance(sample_output, str) or not sample_output:
-            fail(f"portable live output sample {fixture_name!r} must include sample_output")
+            raise ValueError(f"portable live output sample {fixture_name!r} must include sample_output")
         for heading in observed_headings:
             if heading not in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output missing heading {heading!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output missing heading {heading!r}")
         if not isinstance(forbidden_headings, list):
-            fail(f"portable live output sample {fixture_name!r} has invalid fixture forbidden_headings")
+            raise ValueError(f"portable live output sample {fixture_name!r} has invalid fixture forbidden_headings")
         for heading in forbidden_headings:
             if heading in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
         for forbidden_term in PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS:
             if forbidden_term in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output contains forbidden term {forbidden_term!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output contains forbidden term {forbidden_term!r}")
         for runtime in target_runtimes:
             if runtime not in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output missing target runtime {runtime!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output missing target runtime {runtime!r}")
             seen_runtimes.add(runtime)
 
         capability_terms = case.get("required_capability_terms")
         if not isinstance(capability_terms, list) or not all(isinstance(item, str) and item for item in capability_terms):
-            fail(f"portable live output sample {fixture_name!r} required_capability_terms must be a string list")
+            raise ValueError(f"portable live output sample {fixture_name!r} required_capability_terms must be a string list")
         if capability_terms != REQUIRED_PORTABLE_CAPABILITY_TERMS:
-            fail(
+            raise ValueError(
                 f"portable live output sample {fixture_name!r} required_capability_terms must exactly match "
                 "the portable capability contract"
             )
         for term in capability_terms:
             if term not in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output missing capability term {term!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output missing capability term {term!r}")
             seen_capability_terms.add(term)
 
         task_capability_terms = case.get("required_task_capability_terms")
         if not isinstance(task_capability_terms, list) or not all(
             isinstance(item, str) and item for item in task_capability_terms
         ):
-            fail(f"portable live output sample {fixture_name!r} required_task_capability_terms must be a string list")
+            raise ValueError(f"portable live output sample {fixture_name!r} required_task_capability_terms must be a string list")
         unexpected_task_terms = sorted(set(task_capability_terms) - set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS))
         if unexpected_task_terms:
-            fail(
+            raise ValueError(
                 f"portable live output sample {fixture_name!r} has unexpected task capability terms: "
                 + ", ".join(unexpected_task_terms)
             )
         for term in task_capability_terms:
             if term not in sample_output:
-                fail(f"portable live output sample {fixture_name!r} output missing task capability term {term!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} output missing task capability term {term!r}")
             seen_task_capability_terms.add(term)
 
         scores = case.get("quality_scores")
         if not isinstance(scores, dict) or set(scores) != PORTABLE_LIVE_SAMPLE_DIMENSIONS:
-            fail(f"portable live output sample {fixture_name!r} has invalid quality score dimensions")
+            raise ValueError(f"portable live output sample {fixture_name!r} has invalid quality score dimensions")
         for dimension, score in scores.items():
             if not isinstance(score, int) or not 1 <= score <= 5:
-                fail(f"portable live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+                raise ValueError(f"portable live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
             if score < minimum_score:
-                fail(f"portable live output sample {fixture_name!r} score {dimension} is below minimum_score")
+                raise ValueError(f"portable live output sample {fixture_name!r} score {dimension} is below minimum_score")
 
         evidence = case.get("evidence")
         if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
-            fail(f"portable live output sample {fixture_name!r} must include at least two evidence strings")
+            raise ValueError(f"portable live output sample {fixture_name!r} must include at least two evidence strings")
         limitations = case.get("limitations")
         if not isinstance(limitations, str) or not limitations:
-            fail(f"portable live output sample {fixture_name!r} must include limitations")
+            raise ValueError(f"portable live output sample {fixture_name!r} must include limitations")
         for limitation_term in PORTABLE_LIVE_SAMPLE_REQUIRED_LIMITATION_TERMS:
             if limitation_term not in limitations:
-                fail(f"portable live output sample {fixture_name!r} limitations missing {limitation_term!r}")
+                raise ValueError(f"portable live output sample {fixture_name!r} limitations missing {limitation_term!r}")
         seen_cases.add(fixture_name)
         seen_paths.add(format_mode_path(case["expected_mode"], case["expects_execution"]))
 
     missing = sorted(PORTABLE_LIVE_SAMPLE_FIXTURES - seen_cases)
     if missing:
-        fail("missing portable live output sample cases: " + ", ".join(missing))
+        raise ValueError("missing portable live output sample cases: " + ", ".join(missing))
     missing_paths = sorted(REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS - seen_paths)
     if missing_paths:
-        fail("missing portable live output sample paths: " + ", ".join(missing_paths))
+        raise ValueError("missing portable live output sample paths: " + ", ".join(missing_paths))
     missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
     if missing_runtimes:
-        fail("missing portable live output sample runtimes: " + ", ".join(missing_runtimes))
+        raise ValueError("missing portable live output sample runtimes: " + ", ".join(missing_runtimes))
     missing_task_terms = sorted(set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS) - seen_task_capability_terms)
     if missing_task_terms:
-        fail("missing portable live output sample task capability terms: " + ", ".join(missing_task_terms))
+        raise ValueError("missing portable live output sample task capability terms: " + ", ".join(missing_task_terms))
 
     return {
         "portable_live_samples": str(len(cases)),
@@ -1325,6 +1330,14 @@ def validate_portable_live_output_samples() -> dict[str, str]:
         "portable_live_sample_task_capability_terms": format_set(seen_task_capability_terms),
         "portable_live_sample_minimum_score": str(minimum_score),
     }
+
+
+def validate_portable_live_output_samples() -> dict[str, str]:
+    data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+    try:
+        return check_portable_live_output_samples_data(data, load_invocation_fixture_map())
+    except ValueError as error:
+        fail(str(error))
 
 
 def find_portable_live_case(data: dict[str, object], fixture_name: str) -> dict[str, object]:
@@ -1356,30 +1369,9 @@ def apply_portable_live_regression_mutation(data: dict[str, object], fixture_nam
         raise ValueError(f"unknown portable live regression mutation: {mutation}")
 
 
-def check_portable_live_output_samples_data(data: dict[str, object]) -> None:
-    original_fail = globals()["fail"]
-    original_read_text = globals()["read_text"]
-    target_path = ROOT / "tests/portable-live-output-samples.json"
-
-    def fail_as_value_error(message: str) -> None:
-        raise ValueError(message)
-
-    def read_text_override(path: Path) -> str:
-        if Path(path) == target_path:
-            return json.dumps(data)
-        return original_read_text(path)
-
-    try:
-        globals()["fail"] = fail_as_value_error
-        globals()["read_text"] = read_text_override
-        validate_portable_live_output_samples()
-    finally:
-        globals()["fail"] = original_fail
-        globals()["read_text"] = original_read_text
-
-
 def validate_portable_live_regressions() -> dict[str, str]:
     base_data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+    fixture_by_name = load_invocation_fixture_map()
     regressions = json.loads(read_text(ROOT / "tests/portable-live-regressions.json"))
     if not isinstance(base_data, dict):
         fail("portable live regression baseline must be an object")
@@ -1409,7 +1401,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
         mutated_data = copy.deepcopy(base_data)
         try:
             apply_portable_live_regression_mutation(mutated_data, fixture, mutation)
-            check_portable_live_output_samples_data(mutated_data)
+            check_portable_live_output_samples_data(mutated_data, fixture_by_name)
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:
