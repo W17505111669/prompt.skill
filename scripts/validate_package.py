@@ -1989,12 +1989,28 @@ def validate_docs_and_tests(summary_keys: set[str]) -> dict[str, str]:
 
 
 def apply_public_doc_regression_mutation(text: str, mutation: str) -> str:
+    def replace_first_metric(english_replacement: str, chinese_replacement: str) -> str:
+        replacements = [
+            ("`skill_lines`, ", english_replacement),
+            ("`skill_lines`\u3001", chinese_replacement),
+        ]
+        for old, new in replacements:
+            if old in text:
+                return text.replace(old, new, 1)
+        return text
+
     if mutation == "remove_required_metric":
-        return text.replace("`skill_lines`, ", "", 1)
+        return replace_first_metric("", "")
     if mutation == "add_unknown_metric":
-        return text.replace("`skill_lines`, ", "`obsolete_public_metric`, `skill_lines`, ", 1)
+        return replace_first_metric(
+            "`obsolete_public_metric`, `skill_lines`, ",
+            "`obsolete_public_metric`\u3001`skill_lines`\u3001",
+        )
     if mutation == "duplicate_metric":
-        return text.replace("`skill_lines`, ", "`skill_lines`, `skill_lines`, ", 1)
+        return replace_first_metric(
+            "`skill_lines`, `skill_lines`, ",
+            "`skill_lines`\u3001`skill_lines`\u3001",
+        )
     if mutation == "remove_coverage_marker":
         return text.replace("validation coverage:", "coverage summary:", 1)
     raise ValueError(f"unknown public doc regression mutation: {mutation}")
@@ -2008,6 +2024,7 @@ def validate_public_doc_regressions(summary_keys: set[str]) -> dict[str, str]:
 
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
+    seen_target_mutations: set[tuple[str, str]] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"public doc regression {index} must be an object")
@@ -2027,7 +2044,10 @@ def validate_public_doc_regressions(summary_keys: set[str]) -> dict[str, str]:
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"public doc regression {name!r} must include a non-empty expected_error")
 
-        mutated_text = apply_public_doc_regression_mutation(read_text(ROOT / target), mutation)
+        source_text = read_text(ROOT / target)
+        mutated_text = apply_public_doc_regression_mutation(source_text, mutation)
+        if mutated_text == source_text:
+            fail(f"public doc regression {name!r} mutation did not change {target}")
         try:
             check_public_doc_coverage_text(target, mutated_text, emitted_summary_keys)
         except ValueError as error:
@@ -2041,10 +2061,22 @@ def validate_public_doc_regressions(summary_keys: set[str]) -> dict[str, str]:
             fail(f"public doc regression {name!r} should fail validation")
         seen_names.add(name)
         seen_mutations.add(mutation)
+        seen_target_mutations.add((target, mutation))
 
     missing_mutations = sorted(PUBLIC_DOC_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
         fail("public doc regressions missing mutations: " + ", ".join(missing_mutations))
+    expected_target_mutations = {
+        (target, mutation)
+        for target in PUBLIC_DOC_FILES
+        for mutation in PUBLIC_DOC_REGRESSION_MUTATIONS
+    }
+    missing_target_mutations = sorted(expected_target_mutations - seen_target_mutations)
+    if missing_target_mutations:
+        fail(
+            "public doc regressions missing target mutations: "
+            + ", ".join(f"{target}:{mutation}" for target, mutation in missing_target_mutations)
+        )
 
     return {"public_doc_regressions": str(len(regressions))}
 

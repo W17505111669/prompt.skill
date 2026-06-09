@@ -19,6 +19,30 @@
   },
   {
     "name": "missing public coverage marker",
+    "target": "README.md",
+    "mutation": "remove_coverage_marker",
+    "expected_error": "README.md must document 'validation coverage:'"
+  },
+  {
+    "name": "chinese missing required public coverage metric",
+    "target": "README.zh-CN.md",
+    "mutation": "remove_required_metric",
+    "expected_error": "README.zh-CN.md missing required public coverage metrics: skill_lines"
+  },
+  {
+    "name": "chinese unknown public coverage metric",
+    "target": "README.zh-CN.md",
+    "mutation": "add_unknown_metric",
+    "expected_error": "README.zh-CN.md documents coverage metrics missing from validation summary: obsolete_public_metric"
+  },
+  {
+    "name": "chinese duplicate public coverage metric",
+    "target": "README.zh-CN.md",
+    "mutation": "duplicate_metric",
+    "expected_error": "README.zh-CN.md has duplicate public coverage metrics: skill_lines"
+  },
+  {
+    "name": "chinese missing public coverage marker",
     "target": "README.zh-CN.md",
     "mutation": "remove_coverage_marker",
     "expected_error": "README.zh-CN.md must document 'validation coverage:'"

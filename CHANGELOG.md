@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Bilingual public docs regression coverage
+
+- What was wrong: public documentation regression fixtures covered all public-doc mutation types, but most mutation types only targeted the English README while the Chinese README only covered a missing marker case.
+- Why it mattered: the skill is aimed at Chinese users too, so README.zh-CN.md needs the same negative evidence against stale, unknown, duplicate, and missing public coverage metrics.
+- What changed: expanded `tests/public-doc-regressions.json` to cover every public README target and mutation pair, made validation fail if a mutation does not change its target, and required fixture coverage for each public-doc target/mutation combination.
+- Expected impact: package validation now fails if either English or Chinese public README regression coverage stops protecting required metrics, unknown metrics, duplicate metrics, or missing `validation coverage:` markers.
+- Risks: this strengthens bilingual static documentation evidence, not live external-agent execution behavior.
+- Verification evidence: `python -m json.tool tests\public-doc-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=65`, `public_doc_regressions=8`, and `public_doc_coverage_keys=60`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: public docs still intentionally list a curated coverage subset rather than every diagnostic summary field.
+- Next priorities: keep applying target-level fixture coverage to other bilingual or cross-agent documentation contracts.
+
 ### Public docs regression fixtures
 
 - What was wrong: public README coverage parsing rejected stale, unknown, duplicate, or missing documented coverage metrics, but those negative paths did not have mutation fixtures proving the guard would keep failing on regressions.

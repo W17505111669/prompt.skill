@@ -264,7 +264,7 @@ Expected repository artifact:
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
 - README files document `tests/mojibake-regressions.json` and `tests/public-doc-regressions.json`, describe the `validation coverage:` summary, only list coverage metrics that exist in the emitted summary, reject duplicate or unknown documented coverage metrics, report `public_doc_coverage_keys` and `public_doc_regressions`, and do not contain machine-specific absolute paths.
-- Public doc regression fixtures prove validation rejects missing required public coverage metrics, unknown documented coverage metrics, duplicate documented coverage metrics, and missing `validation coverage:` markers.
+- Public doc regression fixtures prove validation rejects missing required public coverage metrics, unknown documented coverage metrics, duplicate documented coverage metrics, and missing `validation coverage:` markers for every public README target.
 - Mojibake detection covers replacement characters, prior broad CJK mojibake symptoms, and known UTF-8-as-GBK Chinese trigger corruptions through `tests/mojibake-regressions.json`.
 - Mojibake regression fixtures are checked through the same scanner helper used by full-package text health validation.
 - `SKILL.md` and `scripts/validate_package.py` stay ASCII-only for Windows validator portability.
