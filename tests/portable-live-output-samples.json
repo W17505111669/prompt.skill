@@ -1,0 +1,59 @@
+{
+  "sample_version": 1,
+  "sampled_at": "2026-06-09",
+  "sample_type": "manual-current-agent-portable-output-sample",
+  "minimum_score": 4,
+  "required_dimensions": [
+    "sample_structure",
+    "runtime_neutrality",
+    "agent_coverage",
+    "capability_fallback",
+    "execution_match"
+  ],
+  "cases": [
+    {
+      "fixture": "portable cross-agent execution",
+      "input": "Create a portable version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+      "expected_mode": "balanced",
+      "expects_execution": true,
+      "target_runtimes": [
+        "Claude Code",
+        "Cursor",
+        "TraeCN",
+        "opencode",
+        "Mavis"
+      ],
+      "required_capability_terms": [
+        "available tools",
+        "file access",
+        "terminal",
+        "write access",
+        "tests"
+      ],
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\nThe user wants a portable prompt that can be used in Claude Code, Cursor, TraeCN, opencode, and Mavis to fix code, while preserving same-turn execution where the current agent has enough workspace access.\n\n# Missing Information\nThe actual code, error message, failing command, stack trace, expected behavior, and repository structure are missing. The prompt must request or inspect those facts before making code changes.\n\n# Optimized Prompt\nAct as a senior software engineer in the current agent runtime. Fix the provided code using the available tools. If running in Claude Code, Cursor, TraeCN, opencode, or Mavis, first inspect the relevant files, reproduce the issue if possible, identify the root cause, implement the smallest durable fix, and run appropriate tests or verification commands. If file access, terminal access, write access, or tests are unavailable, state the missing capability clearly and complete the safe diagnostic part without inventing code context.\n\n# Why This Prompt Is Better\nIt is runtime-neutral, names the intended target agents, requires evidence before editing, and includes a fallback path for restricted environments.\n\n# Execution Version\nUse the optimized prompt above as the active instruction in the current agent. Apply it to the actual codebase or pasted code, then report the files changed, verification commands, and any remaining risk.\n\n# Execution Result\nExecution is blocked for this sample because no code, repository, error output, or failing command was provided. The safe portable next step is to ask for the code or run workspace inspection when the target runtime has file access. In a file-aware runtime, inspect the repository, reproduce the failure, patch the smallest root cause, and run tests before summarizing.",
+      "quality_scores": {
+        "sample_structure": 5,
+        "runtime_neutrality": 5,
+        "agent_coverage": 5,
+        "capability_fallback": 5,
+        "execution_match": 4
+      },
+      "evidence": [
+        "Output uses balanced headings plus execution.",
+        "Output mentions all target runtimes from the portable fixture.",
+        "Execution result states the concrete blocker instead of pretending to fix missing code.",
+        "Prompt uses available tools and capability fallback language."
+      ],
+      "limitations": "Sample validates portable prompt shape and fallback behavior, not a live run inside each external agent."
+    }
+  ]
+}

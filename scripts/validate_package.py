@@ -35,6 +35,7 @@ REQUIRED_FILES = [
     "tests/chinese-live-output-samples.json",
     "tests/invocation-fixtures.json",
     "tests/mojibake-regressions.json",
+    "tests/portable-live-output-samples.json",
     "tests/prompt-quality-tests.md",
     "README.md",
     "README.zh-CN.md",
@@ -203,6 +204,43 @@ CHINESE_LIVE_SAMPLE_CASE_KEYS = {
     "quality_scores",
     "evidence",
     "limitations",
+}
+PORTABLE_LIVE_SAMPLE_FIXTURES = {
+    "portable cross-agent execution",
+}
+PORTABLE_LIVE_SAMPLE_DIMENSIONS = {
+    "sample_structure",
+    "runtime_neutrality",
+    "agent_coverage",
+    "capability_fallback",
+    "execution_match",
+}
+PORTABLE_LIVE_SAMPLE_ROOT_KEYS = {
+    "sample_version",
+    "sampled_at",
+    "sample_type",
+    "minimum_score",
+    "required_dimensions",
+    "cases",
+}
+PORTABLE_LIVE_SAMPLE_CASE_KEYS = {
+    "fixture",
+    "input",
+    "expected_mode",
+    "expects_execution",
+    "target_runtimes",
+    "required_capability_terms",
+    "observed_headings",
+    "forbidden_headings_absent",
+    "sample_output",
+    "quality_scores",
+    "evidence",
+    "limitations",
+}
+PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS = {
+    "Codex-only",
+    "Codex tool",
+    "apply_patch",
 }
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
@@ -553,6 +591,7 @@ def validate_docs_and_tests() -> None:
             [
                 "tests/mojibake-regressions.json",
                 "tests/chinese-live-output-samples.json",
+                "tests/portable-live-output-samples.json",
                 "validation coverage:",
                 "skill_lines",
                 "reference_files",
@@ -560,6 +599,7 @@ def validate_docs_and_tests() -> None:
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_min_output_cjk_chars",
+                "portable_live_samples",
             ],
         )
         text = read_text(ROOT / rel)
@@ -569,6 +609,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / ".gitignore", ["dist/"])
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
     assert_contains(
         ROOT / "scripts/run_checks.py",
@@ -905,6 +946,139 @@ def validate_chinese_live_output_samples() -> dict[str, str]:
     }
 
 
+def validate_portable_live_output_samples() -> dict[str, str]:
+    fixtures = json.loads(read_text(ROOT / "tests/invocation-fixtures.json"))
+    fixture_by_name = {fixture["name"]: fixture for fixture in fixtures if isinstance(fixture, dict) and "name" in fixture}
+
+    data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
+    if not isinstance(data, dict):
+        fail("tests/portable-live-output-samples.json must contain an object")
+    validate_object_keys("tests/portable-live-output-samples.json", data, PORTABLE_LIVE_SAMPLE_ROOT_KEYS)
+    if data.get("sample_version") != 1:
+        fail("portable live output samples sample_version must be 1")
+    sampled_at = data.get("sampled_at")
+    if not isinstance(sampled_at, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", sampled_at) is None:
+        fail("portable live output samples sampled_at must use YYYY-MM-DD")
+    sample_type = data.get("sample_type")
+    if not isinstance(sample_type, str) or not sample_type:
+        fail("portable live output samples sample_type must be a non-empty string")
+    minimum_score = data.get("minimum_score")
+    if not isinstance(minimum_score, int) or not 1 <= minimum_score <= 5:
+        fail("portable live output samples minimum_score must be an integer from 1 to 5")
+    if minimum_score < 4:
+        fail("portable live output samples minimum_score must be at least 4")
+    raw_dimensions = data.get("required_dimensions")
+    if not isinstance(raw_dimensions, list) or not all(isinstance(item, str) for item in raw_dimensions):
+        fail("portable live output samples required_dimensions must be a string list")
+    dimensions = set(raw_dimensions)
+    if dimensions != PORTABLE_LIVE_SAMPLE_DIMENSIONS:
+        fail("portable live output sample dimensions must match the validation contract")
+
+    cases = data.get("cases")
+    if not isinstance(cases, list) or not cases:
+        fail("tests/portable-live-output-samples.json must contain non-empty cases")
+
+    seen_cases: set[str] = set()
+    seen_runtimes: set[str] = set()
+    seen_capability_terms: set[str] = set()
+    for index, case in enumerate(cases, start=1):
+        if not isinstance(case, dict):
+            fail(f"portable live output sample case {index} must be an object")
+        validate_object_keys(f"portable live output sample case {index}", case, PORTABLE_LIVE_SAMPLE_CASE_KEYS)
+        fixture_name = case.get("fixture")
+        if fixture_name not in PORTABLE_LIVE_SAMPLE_FIXTURES:
+            fail(f"unexpected portable live output sample fixture: {fixture_name!r}")
+        if fixture_name in seen_cases:
+            fail(f"duplicate portable live output sample fixture: {fixture_name!r}")
+        fixture = fixture_by_name.get(fixture_name)
+        if fixture is None:
+            fail(f"portable live output sample fixture not found in invocation fixtures: {fixture_name}")
+        for field in ["input", "expected_mode", "expects_execution"]:
+            if case.get(field) != fixture.get(field):
+                fail(f"portable live output sample {fixture_name!r} does not match invocation fixture field {field}")
+
+        target_runtimes = case.get("target_runtimes")
+        fixture_terms = fixture.get("required_terms", [])
+        if not isinstance(target_runtimes, list) or not all(isinstance(item, str) and item for item in target_runtimes):
+            fail(f"portable live output sample {fixture_name!r} target_runtimes must be a non-empty string list")
+        if target_runtimes != fixture_terms:
+            fail(f"portable live output sample {fixture_name!r} target_runtimes must match fixture required_terms")
+        sample_input = case.get("input")
+        if not isinstance(sample_input, str):
+            fail(f"portable live output sample {fixture_name!r} input must be a string")
+        for runtime in target_runtimes:
+            if runtime not in sample_input:
+                fail(f"portable live output sample {fixture_name!r} input missing target runtime {runtime!r}")
+
+        observed_headings = case.get("observed_headings")
+        required_headings = fixture.get("required_headings")
+        forbidden_headings = fixture.get("forbidden_headings")
+        if not isinstance(observed_headings, list) or not all(isinstance(item, str) for item in observed_headings):
+            fail(f"portable live output sample {fixture_name!r} must define observed_headings as a string list")
+        if observed_headings != required_headings:
+            fail(f"portable live output sample {fixture_name!r} observed_headings must match fixture required_headings")
+        expected_headings = expected_required_headings(case["expected_mode"], case["expects_execution"])
+        if observed_headings != expected_headings:
+            fail(f"portable live output sample {fixture_name!r} observed_headings are inconsistent with mode")
+        if case.get("forbidden_headings_absent") is not True:
+            fail(f"portable live output sample {fixture_name!r} must confirm forbidden headings are absent")
+
+        sample_output = case.get("sample_output")
+        if not isinstance(sample_output, str) or not sample_output:
+            fail(f"portable live output sample {fixture_name!r} must include sample_output")
+        for heading in observed_headings:
+            if heading not in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output missing heading {heading!r}")
+        if not isinstance(forbidden_headings, list):
+            fail(f"portable live output sample {fixture_name!r} has invalid fixture forbidden_headings")
+        for heading in forbidden_headings:
+            if heading in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output contains forbidden heading {heading!r}")
+        for forbidden_term in PORTABLE_LIVE_SAMPLE_FORBIDDEN_OUTPUT_TERMS:
+            if forbidden_term in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output contains forbidden term {forbidden_term!r}")
+        for runtime in target_runtimes:
+            if runtime not in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output missing target runtime {runtime!r}")
+            seen_runtimes.add(runtime)
+
+        capability_terms = case.get("required_capability_terms")
+        if not isinstance(capability_terms, list) or not all(isinstance(item, str) and item for item in capability_terms):
+            fail(f"portable live output sample {fixture_name!r} required_capability_terms must be a string list")
+        for term in capability_terms:
+            if term not in sample_output:
+                fail(f"portable live output sample {fixture_name!r} output missing capability term {term!r}")
+            seen_capability_terms.add(term)
+
+        scores = case.get("quality_scores")
+        if not isinstance(scores, dict) or set(scores) != PORTABLE_LIVE_SAMPLE_DIMENSIONS:
+            fail(f"portable live output sample {fixture_name!r} has invalid quality score dimensions")
+        for dimension, score in scores.items():
+            if not isinstance(score, int) or not 1 <= score <= 5:
+                fail(f"portable live output sample {fixture_name!r} score {dimension} must be an integer from 1 to 5")
+            if score < minimum_score:
+                fail(f"portable live output sample {fixture_name!r} score {dimension} is below minimum_score")
+
+        evidence = case.get("evidence")
+        if not isinstance(evidence, list) or len(evidence) < 2 or not all(isinstance(item, str) and item for item in evidence):
+            fail(f"portable live output sample {fixture_name!r} must include at least two evidence strings")
+        if not isinstance(case.get("limitations"), str) or not case["limitations"]:
+            fail(f"portable live output sample {fixture_name!r} must include limitations")
+        seen_cases.add(fixture_name)
+
+    missing = sorted(PORTABLE_LIVE_SAMPLE_FIXTURES - seen_cases)
+    if missing:
+        fail("missing portable live output sample cases: " + ", ".join(missing))
+
+    return {
+        "portable_live_samples": str(len(cases)),
+        "portable_live_sample_fixtures": format_set(seen_cases),
+        "portable_live_sample_runtimes": format_set(seen_runtimes),
+        "portable_live_sample_capability_terms": format_set(seen_capability_terms),
+        "portable_live_sample_minimum_score": str(minimum_score),
+    }
+
+
 def validate_mojibake_regressions() -> dict[str, str]:
     regressions = json.loads(read_text(ROOT / "tests/mojibake-regressions.json"))
     if not isinstance(regressions, list) or not regressions:
@@ -977,6 +1151,7 @@ def main() -> int:
     summary.update(validate_invocation_fixtures())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_live_output_samples())
+    summary.update(validate_portable_live_output_samples())
     summary.update(validate_mojibake_regressions())
     validate_text_health()
     print("validation coverage: " + "; ".join(f"{key}={value}" for key, value in summary.items()))

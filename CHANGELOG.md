@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live-output sample gate
+
+- What was wrong: the portable cross-agent invocation path had static fixture coverage, but no representative output artifact proving the optimized prompt stayed runtime-neutral and preserved capability fallback behavior.
+- Why it mattered: the skill explicitly targets Claude Code, Cursor, TraeCN, opencode, Mavis, and similar tools; a portable path can regress by becoming Codex-specific or by omitting restricted-runtime fallback language while still passing simple fixture checks.
+- What changed: added `tests/portable-live-output-samples.json`, validated its schema and fixture alignment in `scripts/validate_package.py`, required target runtimes and capability fallback terms in the sample output, rejected known Codex-specific implementation terms, documented `portable_live_samples` in both README files, and added a dedicated prompt-quality test section.
+- Expected impact: release validation now fails if portable live-output samples lose target runtime coverage, capability fallback language, required headings, fixture alignment, or minimum quality scores.
+- Risks: this is still a sampled current-agent output artifact, not a live execution trace inside every external agent runtime.
+- Verification evidence: passed `python .\scripts\validate_package.py` with `portable_live_samples=1`, `portable_live_sample_runtimes=Claude Code,Cursor,Mavis,TraeCN,opencode`, `portable_live_sample_capability_terms=available tools,file access,terminal,tests,write access`, and `portable_live_sample_minimum_score=4`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=42`; passed `python .\scripts\build_package.py --check` with `files=38` and `verified=True`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=42 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent live traces still need a stable automation path before they can become a release gate.
+- Next priorities: broaden portable sampled outputs if more target runtimes get dedicated invocation fixtures.
+
 ### Chinese live-output CJK content gate
 
 - What was wrong: Chinese live-output samples validated headings, fixture alignment, and manual quality scores, but did not deterministically prove the stored inputs and outputs still contained enough Chinese text.

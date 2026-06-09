@@ -181,6 +181,7 @@ prompt-optimizer/
 |   |-- chinese-live-output-samples.json
 |   |-- invocation-fixtures.json
 |   |-- mojibake-regressions.json
+|   |-- portable-live-output-samples.json
 |   `-- prompt-quality-tests.md
 |-- README.md
 |-- README.zh-CN.md
@@ -365,7 +366,7 @@ python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_valid
 python .\scripts\validate_package.py
 ```
 
-项目级校验会输出确定性的 `validation coverage:` 摘要。重点查看 `skill_lines`、`reference_files`、`alias_contracts`、`invocation_fixtures`、`zh_modes`、`chinese_forward_cases`、`chinese_forward_alias_modes`、`chinese_live_samples`、`chinese_live_sample_min_output_cjk_chars` 和 `mojibake_regressions`；中文真实输出样本位于 `tests/chinese-live-output-samples.json`，mojibake 回归夹具位于 `tests/mojibake-regressions.json`。
+项目级校验会输出确定性的 `validation coverage:` 摘要。重点查看 `skill_lines`、`reference_files`、`alias_contracts`、`invocation_fixtures`、`zh_modes`、`chinese_forward_cases`、`chinese_forward_alias_modes`、`chinese_live_samples`、`chinese_live_sample_min_output_cjk_chars`、`portable_live_samples` 和 `mojibake_regressions`；中文真实输出样本位于 `tests/chinese-live-output-samples.json`，便携跨 Agent 输出样本位于 `tests/portable-live-output-samples.json`，mojibake 回归夹具位于 `tests/mojibake-regressions.json`。
 
 也可以查看人工测试用例：
 

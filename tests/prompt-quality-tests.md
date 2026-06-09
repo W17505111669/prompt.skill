@@ -283,6 +283,20 @@ Expected repository artifact:
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
 - Package validation prints `chinese_live_samples` and `chinese_live_sample_min_output_cjk_chars` in the deterministic coverage summary.
 
+## Test 18: Portable Live Output Samples
+
+Expected repository artifact:
+
+- `tests/portable-live-output-samples.json` exists.
+- The sample file covers the portable cross-agent invocation fixture for Claude Code, Cursor, TraeCN, opencode, and Mavis.
+- Each sample case matches its corresponding invocation fixture input, expected mode, execution expectation, and target runtime list.
+- Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
+- The output mentions every target runtime and required capability fallback term.
+- The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
+- Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
+- Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
+- Package validation prints `portable_live_samples` in the deterministic coverage summary.
+
 ## Regression Checklist
 
 Run the skill manually against each input above. Mark failure if any output:
@@ -309,3 +323,4 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
+- Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.
