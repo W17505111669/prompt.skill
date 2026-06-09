@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External agent startup entry kind contract
+
+- What was wrong: external-agent startup contracts required a non-empty `entry_kind`, but did not prove that Claude Code, Cursor, opencode, and generic portable runtimes used their expected startup entry types.
+- Why it mattered: a future edit could misclassify opencode as a generic portable `SKILL.md` entry, or flatten Claude Code and Cursor into the wrong entry model, while the broad runtime and entry-file checks still passed.
+- What changed: added runtime-specific `entry_kind` validation, reported `external_agent_startup_entry_kinds` in the deterministic coverage summary, added a `wrong_entry_kind` startup regression fixture, and documented the expanded coverage in English and Chinese README files plus the manual prompt-quality suite.
+- Expected impact: package validation now fails if a startup contract uses the wrong entry category for Claude Code, Cursor, opencode, or generic portable runtimes.
+- Risks: this remains static contract validation and still does not launch those external agent runtimes.
+- Verification evidence: passed `python -m json.tool tests\external-agent-startup-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=55`, `external_agent_startup_entry_kinds=configured-instruction-entry,portable-skill-file-entry,project-memory-entry,project-rule-entry`, and `external_agent_startup_regressions=13`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check`; synced installed skills with `python .\scripts\sync_installed.py`; passed `python .\scripts\run_checks.py --include-installed` from source and installed directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale`; passed `git diff --check`; ASCII-only validator files remain `non_ascii=0`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: external-agent startup behavior is still not proven by live Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis traces.
+- Next priorities: continue tightening static startup contracts where live runners are unavailable, especially any cross-file drift between runtime entry files, startup contracts, and portable invocation samples.
+
 ### External agent startup regression depth
 
 - What was wrong: external-agent startup contracts validated the positive startup map and eight negative mutations, but did not prove the validator rejected disabled canonical protocol loading, startup invocations that omit the target runtime, missing required startup terms, or required terms absent from invocation/fallback text.

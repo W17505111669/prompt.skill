@@ -30,6 +30,12 @@
     "expected_error": "duplicate external agent startup runtime: 'Cursor'"
   },
   {
+    "name": "wrong runtime entry kind",
+    "runtime": "opencode",
+    "mutation": "wrong_entry_kind",
+    "expected_error": "entry_kind must be 'configured-instruction-entry'"
+  },
+  {
     "name": "missing canonical skill entry",
     "runtime": "Claude Code",
     "mutation": "missing_entry_file",

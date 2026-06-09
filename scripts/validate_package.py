@@ -611,6 +611,7 @@ EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS = {
     "remove_runtime_from_invocation",
     "remove_startup_term_from_invocation",
     "wrong_contract_type",
+    "wrong_entry_kind",
 }
 EXTERNAL_AGENT_REQUIRED_STARTUP_TERMS = {
     "prompt-optimizer protocol",
@@ -626,6 +627,11 @@ EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_FILES = {
     "Claude Code": {"CLAUDE.md", "SKILL.md"},
     "Cursor": {".cursor/rules/prompt-optimizer.mdc", "SKILL.md"},
     "opencode": {"opencode.json", "AGENTS.md", "SKILL.md", "references/agent-compatibility.md"},
+}
+EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_KIND = {
+    "Claude Code": "project-memory-entry",
+    "Cursor": "project-rule-entry",
+    "opencode": "configured-instruction-entry",
 }
 MOJIBAKE_REGRESSION_KEYS = {"name", "escaped"}
 ALIAS_CONTRACTS = {
@@ -1246,6 +1252,10 @@ def required_startup_entry_files(runtime: str) -> set[str]:
     )
 
 
+def required_startup_entry_kind(runtime: str) -> str:
+    return EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_KIND.get(runtime, "portable-skill-file-entry")
+
+
 def check_external_agent_startup_contracts_data(
     data: object,
     label: str = "tests/external-agent-startup-contracts.json",
@@ -1276,6 +1286,7 @@ def check_external_agent_startup_contracts_data(
         raise ValueError("external agent startup contracts must contain a non-empty contracts list")
 
     seen_runtimes: set[str] = set()
+    seen_entry_kinds: set[str] = set()
     seen_entry_files: set[str] = set()
     for index, contract in enumerate(contracts, start=1):
         if not isinstance(contract, dict):
@@ -1293,6 +1304,11 @@ def check_external_agent_startup_contracts_data(
         fallback = contract.get("fallback_when_unavailable")
         if not isinstance(entry_kind, str) or not entry_kind:
             raise ValueError(f"external agent startup contract {runtime!r} entry_kind must be a non-empty string")
+        required_entry_kind = required_startup_entry_kind(runtime)
+        if entry_kind != required_entry_kind:
+            raise ValueError(
+                f"external agent startup contract {runtime!r} entry_kind must be {required_entry_kind!r}"
+            )
         if not isinstance(startup_invocation, str) or not startup_invocation:
             raise ValueError(f"external agent startup contract {runtime!r} startup_invocation must be a non-empty string")
         if runtime not in startup_invocation:
@@ -1341,6 +1357,7 @@ def check_external_agent_startup_contracts_data(
                 )
 
         seen_runtimes.add(runtime)
+        seen_entry_kinds.add(entry_kind)
 
     missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
     if missing_runtimes:
@@ -1351,6 +1368,7 @@ def check_external_agent_startup_contracts_data(
         "external_agent_startup_contract_type": str(data["contract_type"]),
         "external_agent_startup_external_agent_live_run": str(data["external_agent_live_run"]).lower(),
         "external_agent_startup_runtimes": format_set(seen_runtimes),
+        "external_agent_startup_entry_kinds": format_set(seen_entry_kinds),
         "external_agent_startup_entry_files": format_set(seen_entry_files),
         "external_agent_startup_capability_terms": str(len(required_capability_terms)),
     }
@@ -1402,6 +1420,8 @@ def apply_external_agent_startup_regression_mutation(
         ]
     elif mutation == "duplicate_runtime":
         contracts.append(copy.deepcopy(contract))
+    elif mutation == "wrong_entry_kind":
+        contract["entry_kind"] = "portable-skill-file-entry"
     elif mutation == "missing_entry_file":
         entry_files = contract.get("entry_files")
         if not isinstance(entry_files, list):
