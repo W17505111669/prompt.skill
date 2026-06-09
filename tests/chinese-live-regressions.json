@@ -64,5 +64,23 @@
     "fixture": "chinese compact alias execution",
     "mutation": "delay_next_refresh_due",
     "expected_error": "next_refresh_due must equal sampled_at plus refresh_after_days"
+  },
+  {
+    "name": "po full english-only output",
+    "fixture": "chinese po full alias execution",
+    "mutation": "replace_output_with_english",
+    "expected_error": "output has too few CJK characters"
+  },
+  {
+    "name": "opt compact forbidden heading",
+    "fixture": "chinese opt compact alias execution",
+    "mutation": "append_forbidden_heading",
+    "expected_error": "output contains forbidden heading '# Intent Analysis'"
+  },
+  {
+    "name": "opt prompt-only quality score below threshold",
+    "fixture": "chinese opt prompt-only alias",
+    "mutation": "lower_quality_score",
+    "expected_error": "score execution_match is below minimum_score"
   }
 ]

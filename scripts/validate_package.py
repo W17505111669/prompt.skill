@@ -249,6 +249,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "chinese_live_sample_next_refresh_due",
     "chinese_live_alias_modes",
     "chinese_live_sample_min_output_cjk_chars",
+    "chinese_live_regression_fixtures",
+    "chinese_live_regression_mutations",
     "chinese_live_regressions",
     "portable_invocation_paths",
     "portable_invocation_runtimes",
@@ -2878,6 +2880,8 @@ def validate_chinese_live_regressions() -> dict[str, str]:
         fail("tests/chinese-live-regressions.json must contain a non-empty list")
 
     seen_names: set[str] = set()
+    seen_fixtures: set[str] = set()
+    seen_mutations: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"chinese live regression {index} must be an object")
@@ -2912,8 +2916,21 @@ def validate_chinese_live_regressions() -> dict[str, str]:
         else:
             fail(f"chinese live regression {name!r} should fail validation")
         seen_names.add(name)
+        seen_fixtures.add(fixture)
+        seen_mutations.add(mutation)
 
-    return {"chinese_live_regressions": str(len(regressions))}
+    missing_fixtures = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_fixtures)
+    if missing_fixtures:
+        fail("chinese live regressions missing fixtures: " + ", ".join(missing_fixtures))
+    missing_mutations = sorted(CHINESE_LIVE_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("chinese live regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {
+        "chinese_live_regression_fixtures": format_set(seen_fixtures),
+        "chinese_live_regression_mutations": format_set(seen_mutations),
+        "chinese_live_regressions": str(len(regressions)),
+    }
 
 
 def load_invocation_fixture_map() -> dict[str, dict[str, object]]:

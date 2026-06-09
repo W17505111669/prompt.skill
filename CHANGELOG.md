@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live regression fixture coverage
+
+- What was wrong: Chinese live-output regression fixtures covered all known mutation types, but only a subset of live sample fixtures had direct negative samples; `$po` full, `$opt` compact, and `$opt` prompt-only live samples could drift while aggregate regression coverage still passed.
+- Why it mattered: Chinese live-output samples are the primary recorded evidence that the skill produces usable Simplified Chinese outputs across the preferred `$po` and `$opt` call surfaces, so every live sample needs direct negative evidence against fixture-specific drift.
+- What changed: required Chinese live regressions to cover every live sample fixture and every mutation type, emitted `chinese_live_regression_fixtures` and `chinese_live_regression_mutations`, added missing regressions for `$po` full, `$opt` compact, and `$opt` prompt-only fixtures, and documented the new coverage fields in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if any Chinese live-output sample fixture lacks a direct negative regression or if any Chinese live mutation type loses coverage.
+- Risks: this strengthens recorded current-agent sample validation, not live execution inside each external Agent runtime.
+- Verification evidence: `python -m json.tool tests\chinese-live-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=72`, `chinese_live_regressions=14`, `chinese_live_regression_fixtures=chinese compact alias execution,chinese full alias execution,chinese opt compact alias execution,chinese opt prompt-only alias,chinese po full alias execution,chinese po prompt-only alias`, `chinese_live_regression_mutations=append_forbidden_heading,claim_external_agent_live_run,delay_next_refresh_due,duplicate_fixture,lower_quality_score,mismatch_fixture_input,remove_required_case,replace_output_with_english,strip_alias_prefix,wrong_sample_provenance,wrong_sample_type`, and `public_doc_coverage_keys=71`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: Chinese live evidence still uses current-agent recorded samples rather than fresh live traces from every supported external Agent product.
+- Next priorities: inspect live sample freshness and refresh-checklist evidence to keep recorded samples current over time.
+
 ### Chinese forward regression fixture coverage
 
 - What was wrong: Chinese forward regression fixtures covered all known mutation types, but not every Chinese forward evaluation fixture had direct negative evidence; some `$po`, `$opt`, compact, full, and prompt-only paths could drift while aggregate regression coverage still passed.

@@ -323,8 +323,8 @@ Expected repository artifact:
 - Each sample input and output keeps enough CJK content for the validator to reject accidentally English-only or empty Chinese samples.
 - Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, duplicate cases, missing alias-mode coverage, wrong structured provenance, false external-agent live-run claims, and refresh-due drift.
-- Package validation prints `chinese_live_samples`, `chinese_live_sample_provenance`, `chinese_live_sample_external_agent_live_run`, `chinese_live_sample_refresh_after_days`, `chinese_live_sample_next_refresh_due`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
+- Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, duplicate cases, missing alias-mode coverage, wrong structured provenance, false external-agent live-run claims, refresh-due drift, missing fixture coverage, and missing mutation coverage.
+- Package validation prints `chinese_live_samples`, `chinese_live_sample_provenance`, `chinese_live_sample_external_agent_live_run`, `chinese_live_sample_refresh_after_days`, `chinese_live_sample_next_refresh_due`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, `chinese_live_regression_fixtures`, `chinese_live_regression_mutations`, and `chinese_live_regressions` in the deterministic coverage summary.
 
 ## Test 19: Portable Live Output Samples
 
