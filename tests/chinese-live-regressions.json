@@ -40,5 +40,11 @@
     "fixture": "chinese compact alias execution",
     "mutation": "duplicate_fixture",
     "expected_error": "duplicate chinese live output sample fixture"
+  },
+  {
+    "name": "missing alias mode coverage",
+    "fixture": "chinese compact alias execution",
+    "mutation": "strip_alias_prefix",
+    "expected_error": "missing chinese live output sample alias mode coverage: $po:compact"
   }
 ]

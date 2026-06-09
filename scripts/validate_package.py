@@ -379,6 +379,7 @@ CHINESE_LIVE_REGRESSION_MUTATIONS = {
     "mismatch_fixture_input",
     "remove_required_case",
     "replace_output_with_english",
+    "strip_alias_prefix",
     "wrong_sample_type",
 }
 PORTABLE_LIVE_SAMPLE_FIXTURES = {
@@ -1784,7 +1785,12 @@ def find_chinese_live_case(data: dict[str, object], fixture_name: str) -> dict[s
     raise ValueError(f"chinese live regression fixture not found: {fixture_name}")
 
 
-def apply_chinese_live_regression_mutation(data: dict[str, object], fixture_name: str, mutation: str) -> None:
+def apply_chinese_live_regression_mutation(
+    data: dict[str, object],
+    fixture_by_name: dict[str, dict[str, object]],
+    fixture_name: str,
+    mutation: str,
+) -> None:
     if mutation == "wrong_sample_type":
         data["sample_type"] = "manual-current-agent-output"
         return
@@ -1811,13 +1817,28 @@ def apply_chinese_live_regression_mutation(data: dict[str, object], fixture_name
         if not isinstance(headings, list) or not all(isinstance(item, str) for item in headings):
             raise ValueError("chinese live regression baseline observed_headings must be a string list")
         case["sample_output"] = "\n".join(f"{heading}\nEnglish-only placeholder output." for heading in headings)
+    elif mutation == "strip_alias_prefix":
+        input_text = case.get("input")
+        if not isinstance(input_text, str):
+            raise ValueError("chinese live regression baseline input must be a string")
+        if input_text.startswith("$po "):
+            replacement = input_text.replace("$po ", "po ", 1)
+        elif input_text.startswith("$opt "):
+            replacement = input_text.replace("$opt ", "opt ", 1)
+        else:
+            raise ValueError("chinese live regression baseline input must start with an alias")
+        case["input"] = replacement
+        fixture = fixture_by_name.get(fixture_name)
+        if fixture is None:
+            raise ValueError(f"chinese live regression fixture not found in invocation fixtures: {fixture_name}")
+        fixture["input"] = replacement
     else:
         raise ValueError(f"unknown chinese live regression mutation: {mutation}")
 
 
 def validate_chinese_live_regressions() -> dict[str, str]:
     base_data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
-    fixture_by_name = load_invocation_fixture_map()
+    base_fixture_by_name = load_invocation_fixture_map()
     regressions = json.loads(read_text(ROOT / "tests/chinese-live-regressions.json"))
     if not isinstance(base_data, dict):
         fail("chinese live regression baseline must be an object")
@@ -1845,9 +1866,10 @@ def validate_chinese_live_regressions() -> dict[str, str]:
             fail(f"chinese live regression {name!r} must include a non-empty expected_error")
 
         mutated_data = copy.deepcopy(base_data)
+        mutated_fixture_by_name = copy.deepcopy(base_fixture_by_name)
         try:
-            apply_chinese_live_regression_mutation(mutated_data, fixture, mutation)
-            check_chinese_live_output_samples_data(mutated_data, fixture_by_name)
+            apply_chinese_live_regression_mutation(mutated_data, mutated_fixture_by_name, fixture, mutation)
+            check_chinese_live_output_samples_data(mutated_data, mutated_fixture_by_name)
         except ValueError as error:
             actual_error = str(error)
             if expected_error not in actual_error:

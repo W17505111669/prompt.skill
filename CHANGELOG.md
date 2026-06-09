@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese live alias regression fixture
+
+- What was wrong: the new Chinese live alias-mode coverage gate required all `$po` and `$opt` mode combinations, but its negative regression suite did not prove that alias-prefix drift would fail on the alias-mode gate itself.
+- Why it mattered: a validator refactor could accidentally stop enforcing `chinese_live_alias_modes` while the positive samples still looked complete.
+- What changed: added a `strip_alias_prefix` Chinese live regression mutation that updates both the sample and temporary invocation fixture, added a missing-alias-mode fixture for `$po:compact`, and documented the expanded regression expectation.
+- Expected impact: package validation now fails if Chinese live-output regression checks stop rejecting missing `$po` / `$opt` alias-mode coverage.
+- Risks: this is still a deterministic mutation test over recorded current-agent samples, not a live execution inside each supported external agent.
+- Verification evidence: passed `python -m json.tool tests\chinese-live-regressions.json`; passed `python .\scripts\validate_package.py` with `chinese_live_regressions=8`, `chinese_live_samples=6`, and `chinese_live_alias_modes=$opt:balanced,$opt:compact,$opt:full,$po:balanced,$po:compact,$po:full`.
+- Remaining weaknesses: recorded live samples still need periodic refresh or real non-interactive external-agent traces when available.
+- Next priorities: add comparable provenance freshness checks for portable live samples, or automate sample refresh if a stable harness becomes available.
+
 ### Chinese alias live coverage
 
 - What was wrong: Chinese live-output samples claimed high-frequency `$po` and `$opt` compact, prompt-only, and full coverage, but the actual sample set only covered three of the six alias-mode combinations.

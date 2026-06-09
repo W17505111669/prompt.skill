@@ -303,7 +303,7 @@ Expected repository artifact:
 - Each sample input and output keeps enough CJK content for the validator to reject accidentally English-only or empty Chinese samples.
 - Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, and duplicate cases.
+- Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, duplicate cases, and missing alias-mode coverage.
 - Package validation prints `chinese_live_samples`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
 
 ## Test 18: Portable Live Output Samples
