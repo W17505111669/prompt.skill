@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample validation date reporting
+
+- What was wrong: after adding the live sample expiry gate, validation failures could depend on the current date, but the coverage summary did not report the exact validation date used for the Chinese and portable live sample freshness checks.
+- Why it mattered: CI or scheduled validation could start failing when samples expired, and maintainers would have to infer the validation date from external logs instead of the package validator output.
+- What changed: compute one `validation_date` per `validate_package.py` run, pass it into both Chinese and portable live sample checks, emit `live_sample_validation_date` in the validation coverage summary, and document that coverage key in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: freshness failures are easier to diagnose without weakening the default current-date gate or allowing stale live samples to pass.
+- Risks: `live_sample_validation_date` is intentionally date-dependent, so the coverage line is no longer fully stable across calendar days.
+- Verification evidence: `python .\scripts\validate_package.py` passed with `changelog_entries=75`, `live_sample_validation_date=2026-06-09`, `public_doc_coverage_keys=74`, `chinese_live_regressions=15`, and `portable_live_regressions=14`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: the validator reports the date but does not yet provide an explicit override for reproducing historical CI failures.
+- Next priorities: consider whether a guarded diagnostic-only validation-date override is worth adding, or whether date reporting is sufficient.
+
 ### Live sample expiry gate
 
 - What was wrong: live-output sample validation verified that `next_refresh_due` was calculated from `sampled_at + refresh_after_days`, but it did not reject samples whose due date had already arrived at validation time.

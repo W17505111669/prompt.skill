@@ -247,6 +247,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "chinese_live_sample_external_agent_live_run",
     "chinese_live_sample_refresh_after_days",
     "chinese_live_sample_next_refresh_due",
+    "live_sample_validation_date",
     "chinese_live_alias_modes",
     "chinese_live_sample_min_output_cjk_chars",
     "chinese_live_regression_fixtures",
@@ -2814,10 +2815,10 @@ def check_chinese_live_output_samples_data(
     }
 
 
-def validate_chinese_live_output_samples() -> dict[str, str]:
+def validate_chinese_live_output_samples(validation_date: date | None = None) -> dict[str, str]:
     data = json.loads(read_text(ROOT / "tests/chinese-live-output-samples.json"))
     try:
-        return check_chinese_live_output_samples_data(data, load_invocation_fixture_map())
+        return check_chinese_live_output_samples_data(data, load_invocation_fixture_map(), today=validation_date)
     except ValueError as error:
         fail(str(error))
 
@@ -3183,13 +3184,14 @@ def check_portable_live_output_samples_data(
     }
 
 
-def validate_portable_live_output_samples() -> dict[str, str]:
+def validate_portable_live_output_samples(validation_date: date | None = None) -> dict[str, str]:
     data = json.loads(read_text(ROOT / "tests/portable-live-output-samples.json"))
     try:
         return check_portable_live_output_samples_data(
             data,
             load_invocation_fixture_map(),
             json.loads(read_text(ROOT / AGENT_COMPATIBILITY_STARTUP_CONTRACTS)),
+            today=validation_date,
         )
     except ValueError as error:
         fail(str(error))
@@ -3771,6 +3773,7 @@ def validate_text_health() -> None:
 
 def main() -> int:
     summary: dict[str, str] = {}
+    validation_date = date.today()
     validate_required_files()
     validate_ascii_only_files()
     summary.update(validate_skill_context_budget())
@@ -3792,9 +3795,10 @@ def main() -> int:
     summary.update(validate_invocation_regressions())
     summary.update(validate_chinese_forward_evaluations())
     summary.update(validate_chinese_forward_regressions())
-    summary.update(validate_chinese_live_output_samples())
+    summary.update(validate_chinese_live_output_samples(validation_date))
+    summary["live_sample_validation_date"] = validation_date.isoformat()
     summary.update(validate_chinese_live_regressions())
-    summary.update(validate_portable_live_output_samples())
+    summary.update(validate_portable_live_output_samples(validation_date))
     summary.update(validate_portable_live_regressions())
     summary.update(validate_live_sample_refresh_checklist())
     summary.update(validate_live_sample_refresh_regressions())
