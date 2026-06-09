@@ -306,8 +306,8 @@ Expected repository artifact:
 - Each case scores structure, Chinese clarity, intent preservation, execution behavior, and context hygiene.
 - Every score is at least the configured `minimum_score`, which must be 4 or higher.
 - Each case includes concrete evidence and a remaining-risk note.
-- Chinese forward regression fixtures prove validation rejects wrong rubric version, invalid score dimensions, low scores, fixture drift, missing cases, duplicate cases, and missing alias-mode coverage.
-- Package validation prints `chinese_forward_regressions` in the deterministic coverage summary.
+- Chinese forward regression fixtures prove validation rejects wrong rubric version, invalid score dimensions, low scores, fixture drift, missing cases, duplicate cases, missing alias-mode coverage, missing fixture coverage, and missing mutation coverage.
+- Package validation prints `chinese_forward_regression_fixtures`, `chinese_forward_regression_mutations`, and `chinese_forward_regressions` in the deterministic coverage summary.
 
 ## Test 18: Chinese Live Output Samples
 

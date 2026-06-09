@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese forward regression fixture coverage
+
+- What was wrong: Chinese forward regression fixtures covered all known mutation types, but not every Chinese forward evaluation fixture had direct negative evidence; some `$po`, `$opt`, compact, full, and prompt-only paths could drift while aggregate regression coverage still passed.
+- Why it mattered: the skill is aimed at Chinese users, and the Chinese forward evaluations are the main recorded evidence that optimized prompts preserve intent, Chinese clarity, execution behavior, and context hygiene across the preferred alias call surfaces.
+- What changed: required Chinese forward regressions to cover every evaluation fixture and every mutation type, emitted `chinese_forward_regression_fixtures` and `chinese_forward_regression_mutations`, added missing score-dimension regressions for `$opt` compact, `$opt` prompt-only, and full alias fixtures, and documented the new coverage fields in English and Chinese public docs plus the prompt-quality suite.
+- Expected impact: package validation now fails if a new Chinese forward evaluation fixture lacks a direct negative regression sample or if any Chinese forward mutation type loses coverage.
+- Risks: this strengthens recorded fixture-level validation, not live execution inside every supported external Agent runtime.
+- Verification evidence: `python -m json.tool tests\chinese-forward-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=71`, `chinese_forward_regressions=10`, `chinese_forward_regression_fixtures=chinese compact alias execution,chinese full alias execution,chinese native prompt only,chinese opt compact alias execution,chinese opt prompt-only alias,chinese po full alias execution,chinese po prompt-only alias`, `chinese_forward_regression_mutations=duplicate_fixture,lower_quality_score,mismatch_fixture_input,remove_required_case,remove_score_dimension,strip_alias_prefix,wrong_rubric_version`, and `public_doc_coverage_keys=69`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=56 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` reported only expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: Chinese forward evidence still uses recorded current-agent fixture evaluations rather than fresh live traces from every external Agent product.
+- Next priorities: inspect Chinese live-output samples and refresh cadence for remaining sample freshness or runtime evidence gaps.
+
 ### Invocation regression fixture coverage
 
 - What was wrong: invocation regression fixtures covered the known mutation types, but only a few invocation fixtures had direct negative samples; many `$prompt-optimizer`, `$po`, `$opt`, Chinese, and portable invocation paths could drift while regression coverage still passed.

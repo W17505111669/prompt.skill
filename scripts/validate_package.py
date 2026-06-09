@@ -238,6 +238,8 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "zh_modes",
     "chinese_forward_cases",
     "chinese_forward_alias_modes",
+    "chinese_forward_regression_fixtures",
+    "chinese_forward_regression_mutations",
     "chinese_forward_regressions",
     "chinese_live_samples",
     "chinese_live_sample_type",
@@ -2573,6 +2575,8 @@ def validate_chinese_forward_regressions() -> dict[str, str]:
         fail("tests/chinese-forward-regressions.json must contain a non-empty list")
 
     seen_names: set[str] = set()
+    seen_fixtures: set[str] = set()
+    seen_mutations: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"chinese forward regression {index} must be an object")
@@ -2607,8 +2611,21 @@ def validate_chinese_forward_regressions() -> dict[str, str]:
         else:
             fail(f"chinese forward regression {name!r} should fail validation")
         seen_names.add(name)
+        seen_fixtures.add(fixture)
+        seen_mutations.add(mutation)
 
-    return {"chinese_forward_regressions": str(len(regressions))}
+    missing_fixtures = sorted(CHINESE_FORWARD_FIXTURES - seen_fixtures)
+    if missing_fixtures:
+        fail("chinese forward regressions missing fixtures: " + ", ".join(missing_fixtures))
+    missing_mutations = sorted(CHINESE_FORWARD_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("chinese forward regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {
+        "chinese_forward_regression_fixtures": format_set(seen_fixtures),
+        "chinese_forward_regression_mutations": format_set(seen_mutations),
+        "chinese_forward_regressions": str(len(regressions)),
+    }
 
 
 def check_chinese_live_output_samples_data(

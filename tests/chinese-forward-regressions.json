@@ -40,5 +40,23 @@
     "fixture": "chinese compact alias execution",
     "mutation": "strip_alias_prefix",
     "expected_error": "missing chinese forward alias mode coverage: $po:compact"
+  },
+  {
+    "name": "opt compact score dimension removed",
+    "fixture": "chinese opt compact alias execution",
+    "mutation": "remove_score_dimension",
+    "expected_error": "has invalid score dimensions"
+  },
+  {
+    "name": "opt prompt-only score dimension removed",
+    "fixture": "chinese opt prompt-only alias",
+    "mutation": "remove_score_dimension",
+    "expected_error": "has invalid score dimensions"
+  },
+  {
+    "name": "full alias score dimension removed",
+    "fixture": "chinese full alias execution",
+    "mutation": "remove_score_dimension",
+    "expected_error": "has invalid score dimensions"
   }
 ]
