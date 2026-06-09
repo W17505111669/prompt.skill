@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
+    "tests/alias-regressions.json",
     "tests/changelog-regressions.json",
     "tests/chinese-forward-evaluations.json",
     "tests/chinese-forward-regressions.json",
@@ -484,6 +485,26 @@ ALIAS_SELF_HANDOFF_TEXT = [
     "copy the optimized prompt back",
     "paste the optimized prompt again",
 ]
+ALIAS_TEXT_FILES = {
+    rel
+    for contract in ALIAS_CONTRACTS.values()
+    for rel in (contract["skill_path"], contract["agent_path"])
+}
+ALIAS_REGRESSION_KEYS = {
+    "name",
+    "target",
+    "mutation",
+    "expected_error",
+}
+ALIAS_REGRESSION_MUTATIONS = {
+    "change_agent_default_prompt",
+    "change_agent_display_name",
+    "remove_alias_invocation_marker",
+    "remove_blocked_fallback_wording",
+    "remove_canonical_delegation_path",
+    "remove_prompt_only_mode",
+    "remove_self_handoff_markers",
+}
 
 
 def fail(message: str) -> None:
@@ -528,6 +549,11 @@ def check_text_contains(label: str, text: str, needles: list[str]) -> None:
     for needle in needles:
         if needle not in text:
             raise ValueError(f"{label} must contain {needle!r}")
+
+
+def check_text_contains_any(label: str, text: str, needles: list[str], marker: str) -> None:
+    if not any(needle in text for needle in needles):
+        raise ValueError(f"{label} must contain one {marker} marker")
 
 
 def check_object_keys(label: str, data: dict[str, object], required: set[str], optional: set[str] | None = None) -> None:
@@ -688,15 +714,26 @@ def validate_skill_frontmatter() -> None:
             fail(f"{alias} name must be {alias_name}")
 
 
-def validate_alias_contracts() -> dict[str, str]:
+def load_alias_contract_texts() -> dict[str, str]:
+    return {rel: read_text(ROOT / rel) for rel in ALIAS_TEXT_FILES}
+
+
+def check_alias_contract_data(file_texts: dict[str, str]) -> dict[str, str]:
     for alias_name, contract in ALIAS_CONTRACTS.items():
-        skill_path = ROOT / contract["skill_path"]
-        agent_path = ROOT / contract["agent_path"]
-        assert_contains(skill_path, ALIAS_REQUIRED_SKILL_TEXT)
-        assert_contains(skill_path, ALIAS_REQUIRED_FALLBACK_TEXT)
-        assert_contains_any(skill_path, ALIAS_SELF_HANDOFF_TEXT, "self-handoff")
-        assert_contains(
-            agent_path,
+        skill_rel = contract["skill_path"]
+        agent_rel = contract["agent_path"]
+        skill_text = file_texts.get(skill_rel)
+        agent_text = file_texts.get(agent_rel)
+        if not isinstance(skill_text, str):
+            raise ValueError(f"{skill_rel} must be available for alias validation")
+        if not isinstance(agent_text, str):
+            raise ValueError(f"{agent_rel} must be available for alias validation")
+        check_text_contains(skill_rel, skill_text, ALIAS_REQUIRED_SKILL_TEXT)
+        check_text_contains(skill_rel, skill_text, ALIAS_REQUIRED_FALLBACK_TEXT)
+        check_text_contains_any(skill_rel, skill_text, ALIAS_SELF_HANDOFF_TEXT, "self-handoff")
+        check_text_contains(
+            agent_rel,
+            agent_text,
             [
                 contract["display_name"],
                 contract["short_description"],
@@ -704,13 +741,121 @@ def validate_alias_contracts() -> dict[str, str]:
                 "allow_implicit_invocation: true",
             ],
         )
-        skill_text = read_text(skill_path)
-        if alias_name == "po" and "$po" not in skill_text:
-            fail("aliases/po/SKILL.md must include $po invocation examples")
-        if alias_name == "opt" and "$opt" not in skill_text:
-            fail("aliases/opt/SKILL.md must include $opt invocation examples")
+        invocation_marker = f"${alias_name}"
+        if invocation_marker not in skill_text:
+            raise ValueError(f"{skill_rel} must include {invocation_marker} invocation examples")
 
     return {"alias_contracts": str(len(ALIAS_CONTRACTS))}
+
+
+def validate_alias_contracts() -> dict[str, str]:
+    try:
+        return check_alias_contract_data(load_alias_contract_texts())
+    except ValueError as error:
+        fail(str(error))
+
+
+def replace_required_text(text: str, target: str, old: str, new: str) -> str:
+    if old not in text:
+        raise ValueError(f"alias regression baseline {target} must contain {old!r}")
+    return text.replace(old, new)
+
+
+def alias_contract_for_target(target: str) -> dict[str, str]:
+    for contract in ALIAS_CONTRACTS.values():
+        if target in {contract["skill_path"], contract["agent_path"]}:
+            return contract
+    raise ValueError(f"alias regression target {target!r} has no alias contract")
+
+
+def apply_alias_regression_mutation(file_texts: dict[str, str], target: str, mutation: str) -> None:
+    text = file_texts.get(target)
+    if not isinstance(text, str):
+        raise ValueError(f"alias regression target {target!r} is unavailable")
+    contract = alias_contract_for_target(target)
+    if mutation == "remove_canonical_delegation_path":
+        file_texts[target] = replace_required_text(text, target, "../prompt-optimizer/SKILL.md", "../missing/SKILL.md")
+        return
+    if mutation == "remove_self_handoff_markers":
+        mutated_text = text
+        for marker in ALIAS_SELF_HANDOFF_TEXT:
+            mutated_text = mutated_text.replace(marker, "")
+        if mutated_text == text:
+            raise ValueError(f"alias regression baseline {target} must contain self-handoff markers")
+        file_texts[target] = mutated_text
+        return
+    if mutation == "remove_blocked_fallback_wording":
+        file_texts[target] = replace_required_text(text, target, "blocked", "")
+        return
+    if mutation == "remove_alias_invocation_marker":
+        alias_name = "po" if "aliases/po/" in target else "opt"
+        marker = f"${alias_name}"
+        file_texts[target] = replace_required_text(text, target, marker, alias_name)
+        return
+    if mutation == "change_agent_display_name":
+        file_texts[target] = replace_required_text(
+            text,
+            target,
+            contract["display_name"],
+            'display_name: "Changed Alias"',
+        )
+        return
+    if mutation == "change_agent_default_prompt":
+        file_texts[target] = replace_required_text(
+            text,
+            target,
+            contract["default_prompt"],
+            'default_prompt: "Use this alias to optimize a request."',
+        )
+        return
+    if mutation == "remove_prompt_only_mode":
+        file_texts[target] = replace_required_text(text, target, "prompt-only", "prompt only")
+        return
+    raise ValueError(f"unknown alias regression mutation: {mutation}")
+
+
+def validate_alias_regressions() -> dict[str, str]:
+    base_file_texts = load_alias_contract_texts()
+    regressions = json.loads(read_text(ROOT / "tests/alias-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/alias-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"alias regression {index} must be an object")
+        validate_object_keys(f"alias regression {index}", regression, ALIAS_REGRESSION_KEYS)
+        name = regression.get("name")
+        target = regression.get("target")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"alias regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate alias regression name: {name!r}")
+        if not isinstance(target, str) or target not in ALIAS_TEXT_FILES:
+            fail(f"alias regression {name!r} must reference a known target")
+        if not isinstance(mutation, str) or mutation not in ALIAS_REGRESSION_MUTATIONS:
+            fail(f"alias regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"alias regression {name!r} must include a non-empty expected_error")
+
+        mutated_file_texts = copy.deepcopy(base_file_texts)
+        try:
+            apply_alias_regression_mutation(mutated_file_texts, target, mutation)
+            check_alias_contract_data(mutated_file_texts)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"alias regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"alias regression {name!r} should fail validation")
+        seen_names.add(name)
+
+    return {"alias_regressions": str(len(regressions))}
 
 
 def load_runtime_entry_texts() -> dict[str, str]:
@@ -941,6 +1086,7 @@ def validate_docs_and_tests() -> None:
         assert_contains(
             ROOT / rel,
             [
+                "tests/alias-regressions.json",
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
                 "tests/chinese-forward-regressions.json",
@@ -953,6 +1099,7 @@ def validate_docs_and_tests() -> None:
                 "skill_lines",
                 "reference_files",
                 "alias_contracts",
+                "alias_regressions",
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
                 "runtime_entry_regressions",
@@ -985,6 +1132,7 @@ def validate_docs_and_tests() -> None:
     assert_contains(ROOT / "scripts/run_checks.py", ["--include-installed", "--installed-skills-dir", "installed standalone"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Chinese Live Output Samples", "tests/chinese-live-output-samples.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Portable Live Output Samples", "tests/portable-live-output-samples.json"])
+    assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Alias Regression Fixtures", "tests/alias-regressions.json"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Entries", "CHANGELOG.md"])
     assert_contains(ROOT / "tests/prompt-quality-tests.md", ["Changelog Regression Fixtures", "tests/changelog-regressions.json"])
     assert_contains(ROOT / "scripts/run_checks.py", ["sync script smoke test", "stale-target-file.txt"])
@@ -2068,6 +2216,7 @@ def main() -> int:
     summary.update(validate_reference_navigation())
     validate_skill_frontmatter()
     summary.update(validate_alias_contracts())
+    summary.update(validate_alias_regressions())
     summary.update(validate_agent_entries())
     summary.update(validate_runtime_entry_regressions())
     validate_docs_and_tests()

@@ -235,8 +235,11 @@ Expected repository artifact:
 - `scripts/run_checks.py --include-installed` validates the installed `prompt-optimizer` package and standalone installed `$po` / `$opt` aliases.
 - The script validates required entry files, runtime entry contracts, `agents/openai.yaml`, alias metadata, frontmatter, strict opencode configuration, key cross-agent terms, changelog presence, and mojibake/TODO regressions.
 - Alias validation checks `$po` and `$opt` delegation paths, fallback headings, compact/prompt-only behavior, self-handoff language, execution fallback, and UI metadata.
+- `tests/alias-regressions.json` exists.
+- Alias Regression Fixtures prove validation rejects alias delegation drift, missing self-handoff language, missing blocked-execution fallback, missing `$po` / `$opt` invocation markers, alias UI metadata drift, and prompt-only mode drift.
+- Package validation prints `alias_regressions` in the deterministic coverage summary.
 - JSON fixture validation rejects missing keys, unexpected keys, duplicate fixture names, and non-string list fields.
-- Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
+- Package validation prints a deterministic fixture coverage summary for invocation modes, invocation regressions, execution paths, aliases, alias regressions, Chinese modes, Chinese evaluation cases, Chinese alias-mode coverage, and mojibake regressions.
 - Package validation enforces a `SKILL.md` context budget and prints current line/character usage.
 - Package validation requires reference files over 100 lines to include `## Contents` near the top and reports reference navigation counts.
 - README files document `tests/mojibake-regressions.json`, describe the `validation coverage:` summary, and do not contain machine-specific absolute paths.
@@ -353,6 +356,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Removes installed-copy validation from unified release checks.
 - Adds non-ASCII text to `SKILL.md` or `scripts/validate_package.py`.
 - Adds a new `SKILL.md` resource link without adding it to the validation contract.
+- Drops alias regression fixtures for delegation, self-handoff, blocked fallback, invocation markers, metadata, or prompt-only behavior.
 - Lets invocation fixtures drift away from the documented mode-selection behavior.
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.

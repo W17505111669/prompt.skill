@@ -1,0 +1,50 @@
+[
+  {
+    "name": "po missing canonical installed delegation path",
+    "target": "aliases/po/SKILL.md",
+    "mutation": "remove_canonical_delegation_path",
+    "expected_error": "aliases/po/SKILL.md must contain '../prompt-optimizer/SKILL.md'"
+  },
+  {
+    "name": "po missing self handoff language",
+    "target": "aliases/po/SKILL.md",
+    "mutation": "remove_self_handoff_markers",
+    "expected_error": "aliases/po/SKILL.md must contain one self-handoff marker"
+  },
+  {
+    "name": "opt missing blocked fallback wording",
+    "target": "aliases/opt/SKILL.md",
+    "mutation": "remove_blocked_fallback_wording",
+    "expected_error": "aliases/opt/SKILL.md must contain 'blocked'"
+  },
+  {
+    "name": "po missing invocation marker",
+    "target": "aliases/po/SKILL.md",
+    "mutation": "remove_alias_invocation_marker",
+    "expected_error": "aliases/po/SKILL.md must include $po invocation examples"
+  },
+  {
+    "name": "opt missing invocation marker",
+    "target": "aliases/opt/SKILL.md",
+    "mutation": "remove_alias_invocation_marker",
+    "expected_error": "aliases/opt/SKILL.md must include $opt invocation examples"
+  },
+  {
+    "name": "po metadata display drift",
+    "target": "aliases/po/agents/openai.yaml",
+    "mutation": "change_agent_display_name",
+    "expected_error": "aliases/po/agents/openai.yaml must contain 'display_name: \"PO\"'"
+  },
+  {
+    "name": "opt metadata default prompt drift",
+    "target": "aliases/opt/agents/openai.yaml",
+    "mutation": "change_agent_default_prompt",
+    "expected_error": "aliases/opt/agents/openai.yaml must contain 'default_prompt: \"Use $opt to optimize and execute this rough request.\"'"
+  },
+  {
+    "name": "opt missing prompt-only mode",
+    "target": "aliases/opt/SKILL.md",
+    "mutation": "remove_prompt_only_mode",
+    "expected_error": "aliases/opt/SKILL.md must contain 'prompt-only'"
+  }
+]

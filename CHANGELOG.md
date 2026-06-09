@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Alias regression fixtures
+
+- What was wrong: `$po` and `$opt` alias contracts had positive validation for delegation, fallback headings, self-handoff wording, invocation examples, and UI metadata, but no negative fixtures proving those checks would fail on drift.
+- Why it mattered: these aliases are the fastest user-facing invocation paths; if alias behavior regressed, users could get weaker optimization, lost same-turn execution, or stale UI prompts while the canonical skill still appeared healthy.
+- What changed: added `tests/alias-regressions.json`, extracted alias validation into a pure data checker, added eight mutation-based negative cases, documented `alias_regressions`, and wired the regression suite into package validation.
+- Expected impact: release validation now fails if alias checks stop rejecting missing canonical delegation, missing self-handoff wording, missing blocked fallback behavior, missing `$po` / `$opt` invocation markers, metadata drift, or prompt-only mode drift.
+- Risks: the regressions prove static alias-file contracts, not live invocation behavior inside every agent runtime.
+- Verification evidence: passed `python -m json.tool tests\alias-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=46` and `alias_regressions=8`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=45` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=49 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: alias regressions remain synthetic mutations and do not replace live `$po` / `$opt` smoke tests in each supported host tool.
+- Next priorities: audit the deterministic package-manifest path for equivalent negative regression coverage.
+
 ### Runtime entry regression fixtures
 
 - What was wrong: runtime entry files and agent metadata were checked only through positive contracts, with no negative fixtures proving the cross-agent entry gates stayed enforced during validator refactors.
