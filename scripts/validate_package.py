@@ -33,6 +33,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "references/agent-compatibility.md",
     "references/prompting-rules.md",
+    "tests/agent-compatibility-regressions.json",
     "tests/alias-regressions.json",
     "tests/changelog-regressions.json",
     "tests/chinese-forward-evaluations.json",
@@ -145,6 +146,42 @@ RUNTIME_ENTRY_REGRESSION_MUTATIONS = {
     "remove_required_text",
     "reorder_opencode_instructions",
     "wrong_opencode_schema",
+}
+AGENT_COMPATIBILITY_REFERENCE = "references/agent-compatibility.md"
+AGENT_COMPATIBILITY_REQUIRED_SECTIONS = [
+    "## Repository Entry Files",
+    "## Portable Invocation Prompt",
+    "## Runtime Patterns",
+    "## Output Mode Mapping",
+    "## Portability Rules",
+]
+AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES = {
+    ".cursor/rules/prompt-optimizer.mdc",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "SKILL.md",
+    "opencode.json",
+    "references/agent-compatibility.md",
+}
+AGENT_COMPATIBILITY_REQUIRED_TERMS = [
+    "same session",
+    "available tools",
+    "file, terminal, browser, or write access",
+    "If a capability is unavailable",
+    "Do not ask the user to paste the optimized prompt back",
+    "prompt-only mode",
+]
+AGENT_COMPATIBILITY_REGRESSION_KEYS = {
+    "name",
+    "mutation",
+    "expected_error",
+}
+AGENT_COMPATIBILITY_REGRESSION_MUTATIONS = {
+    "remove_entry_file",
+    "remove_portable_fallback",
+    "remove_prompt_only_rule",
+    "remove_runtime",
+    "remove_same_session",
 }
 
 ASCII_ONLY_FILES = [
@@ -1246,6 +1283,95 @@ def validate_runtime_entry_regressions() -> dict[str, str]:
     return {"runtime_entry_regressions": str(len(regressions))}
 
 
+def check_agent_compatibility_reference_data(text: str) -> dict[str, str]:
+    check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_SECTIONS)
+    check_text_contains(AGENT_COMPATIBILITY_REFERENCE, text, AGENT_COMPATIBILITY_REQUIRED_TERMS)
+
+    missing_runtimes = sorted(runtime for runtime in PORTABLE_TARGET_RUNTIMES if runtime not in text)
+    if missing_runtimes:
+        raise ValueError("agent compatibility reference missing target runtimes: " + ", ".join(missing_runtimes))
+
+    missing_entry_files = sorted(entry_file for entry_file in AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES if entry_file not in text)
+    if missing_entry_files:
+        raise ValueError("agent compatibility reference missing entry files: " + ", ".join(missing_entry_files))
+
+    return {
+        "agent_compatibility_runtimes": format_set(PORTABLE_TARGET_RUNTIMES),
+        "agent_compatibility_entry_files": format_set(AGENT_COMPATIBILITY_REQUIRED_ENTRY_FILES),
+    }
+
+
+def validate_agent_compatibility_reference() -> dict[str, str]:
+    try:
+        return check_agent_compatibility_reference_data(read_text(ROOT / AGENT_COMPATIBILITY_REFERENCE))
+    except ValueError as error:
+        fail(str(error))
+
+
+def apply_agent_compatibility_regression_mutation(text: str, mutation: str) -> str:
+    if mutation == "remove_entry_file":
+        return text.replace("CLAUDE.md", "CLAUDE-entry.md")
+    if mutation == "remove_portable_fallback":
+        return text.replace("If a capability is unavailable", "If something cannot be done")
+    if mutation == "remove_prompt_only_rule":
+        return text.replace("prompt-only mode", "prompt transfer mode")
+    if mutation == "remove_runtime":
+        return text.replace("Mavis", "MVS")
+    if mutation == "remove_same_session":
+        return text.replace("same session", "current chat")
+    raise ValueError(f"unknown agent compatibility regression mutation: {mutation}")
+
+
+def validate_agent_compatibility_regressions() -> dict[str, str]:
+    base_text = read_text(ROOT / AGENT_COMPATIBILITY_REFERENCE)
+    regressions = json.loads(read_text(ROOT / "tests/agent-compatibility-regressions.json"))
+    if not isinstance(regressions, list) or not regressions:
+        fail("tests/agent-compatibility-regressions.json must contain a non-empty list")
+
+    seen_names: set[str] = set()
+    seen_mutations: set[str] = set()
+    for index, regression in enumerate(regressions, start=1):
+        if not isinstance(regression, dict):
+            fail(f"agent compatibility regression {index} must be an object")
+        validate_object_keys(
+            f"agent compatibility regression {index}",
+            regression,
+            AGENT_COMPATIBILITY_REGRESSION_KEYS,
+        )
+        name = regression.get("name")
+        mutation = regression.get("mutation")
+        expected_error = regression.get("expected_error")
+        if not isinstance(name, str) or not name:
+            fail(f"agent compatibility regression {index} must include a non-empty name")
+        if name in seen_names:
+            fail(f"duplicate agent compatibility regression name: {name!r}")
+        if not isinstance(mutation, str) or mutation not in AGENT_COMPATIBILITY_REGRESSION_MUTATIONS:
+            fail(f"agent compatibility regression {name!r} must reference a known mutation")
+        if not isinstance(expected_error, str) or not expected_error:
+            fail(f"agent compatibility regression {name!r} must include a non-empty expected_error")
+
+        mutated_text = apply_agent_compatibility_regression_mutation(base_text, mutation)
+        try:
+            check_agent_compatibility_reference_data(mutated_text)
+        except ValueError as error:
+            actual_error = str(error)
+            if expected_error not in actual_error:
+                fail(
+                    f"agent compatibility regression {name!r} expected error {expected_error!r}, "
+                    f"got {actual_error!r}"
+                )
+        else:
+            fail(f"agent compatibility regression {name!r} should fail validation")
+        seen_names.add(name)
+        seen_mutations.add(mutation)
+
+    missing_mutations = sorted(AGENT_COMPATIBILITY_REGRESSION_MUTATIONS - seen_mutations)
+    if missing_mutations:
+        fail("agent compatibility regressions missing mutations: " + ", ".join(missing_mutations))
+
+    return {"agent_compatibility_regressions": str(len(regressions))}
+
+
 def required_startup_entry_files(runtime: str) -> set[str]:
     return EXTERNAL_AGENT_RUNTIME_REQUIRED_ENTRY_FILES.get(
         runtime,
@@ -1578,6 +1704,7 @@ def validate_docs_and_tests() -> None:
             ROOT / rel,
             [
                 "tests/alias-regressions.json",
+                "tests/agent-compatibility-regressions.json",
                 "tests/mojibake-regressions.json",
                 "tests/invocation-regressions.json",
                 "tests/package-manifest-regressions.json",
@@ -1596,6 +1723,9 @@ def validate_docs_and_tests() -> None:
                 "reference_files",
                 "alias_contracts",
                 "alias_regressions",
+                "agent_compatibility_runtimes",
+                "agent_compatibility_entry_files",
+                "agent_compatibility_regressions",
                 "runtime_entry_files",
                 "runtime_entry_max_lines",
                 "runtime_entry_regressions",
@@ -3084,6 +3214,8 @@ def main() -> int:
     summary.update(validate_alias_regressions())
     summary.update(validate_agent_entries())
     summary.update(validate_runtime_entry_regressions())
+    summary.update(validate_agent_compatibility_reference())
+    summary.update(validate_agent_compatibility_regressions())
     summary.update(validate_external_agent_startup_contracts())
     summary.update(validate_external_agent_startup_regressions())
     validate_docs_and_tests()

@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Agent compatibility reference regression contract
+
+- What was wrong: `references/agent-compatibility.md` was the main cross-agent usage guide, but package validation only checked it indirectly through broad documentation terms and did not prove it preserved target runtimes, entry files, same-session behavior, prompt-only guidance, or restricted-runtime fallback wording.
+- Why it mattered: an edit could weaken the portable reference that Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis users rely on while startup contracts and runtime entry files still passed.
+- What changed: added a dedicated agent-compatibility reference validator, added `tests/agent-compatibility-regressions.json` with five negative mutations, reported `agent_compatibility_runtimes`, `agent_compatibility_entry_files`, and `agent_compatibility_regressions`, and documented the new gate in English and Chinese README files plus the manual prompt-quality suite.
+- Expected impact: package validation now fails if the cross-agent reference drops a target runtime, entry file, same-session language, prompt-only rule, or portable fallback wording.
+- Risks: this verifies reference documentation consistency, not live behavior inside external agent runtimes.
+- Verification evidence: passed `python -m json.tool tests\agent-compatibility-regressions.json`; passed `python .\scripts\validate_package.py` with `agent_compatibility_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`, `agent_compatibility_entry_files=.cursor/rules/prompt-optimizer.mdc,AGENTS.md,CLAUDE.md,SKILL.md,opencode.json,references/agent-compatibility.md`, and `agent_compatibility_regressions=5`; synced installed copies with `python .\scripts\sync_installed.py` (`targets=3 files=55 stale=0`); passed `python .\scripts\run_checks.py --include-installed`; passed installed-copy `python .\scripts\run_checks.py --include-installed`; confirmed `python .\scripts\sync_installed.py --dry-run --check-stale` still reports `stale=0`.
+- Remaining weaknesses: cross-agent guidance still depends on static documentation and current-agent samples, not live traces from each external tool.
+- Next priorities: continue tying reference documentation to startup contracts and portable samples, then collect live traces from external agent runtimes where feasible.
+
 ### External agent startup invocation entry coverage
 
 - What was wrong: startup contracts listed required entry files, but validation did not prove that the startup invocation text actually told the target runtime to load every declared entry file.

@@ -1,0 +1,27 @@
+[
+  {
+    "name": "missing target runtime",
+    "mutation": "remove_runtime",
+    "expected_error": "agent compatibility reference missing target runtimes: Mavis"
+  },
+  {
+    "name": "missing entry file",
+    "mutation": "remove_entry_file",
+    "expected_error": "agent compatibility reference missing entry files: CLAUDE.md"
+  },
+  {
+    "name": "missing same-session language",
+    "mutation": "remove_same_session",
+    "expected_error": "references/agent-compatibility.md must contain 'same session'"
+  },
+  {
+    "name": "missing portable fallback",
+    "mutation": "remove_portable_fallback",
+    "expected_error": "references/agent-compatibility.md must contain 'If a capability is unavailable'"
+  },
+  {
+    "name": "missing prompt-only rule",
+    "mutation": "remove_prompt_only_rule",
+    "expected_error": "references/agent-compatibility.md must contain 'prompt-only mode'"
+  }
+]
