@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Portable live quality-score regression targeting
+
+- What was wrong: portable live-output samples enforced `quality_scores` against `minimum_score`, but portable live regressions did not lower any quality score to prove the minimum-score gate still failed.
+- Why it mattered: a validator refactor could stop rejecting weak portable live samples in one or more quality dimensions while the portable live regression suite still passed.
+- What changed: added optional `target_quality_dimension` support for portable live regressions, added `lower_quality_score`, required regressions to target every portable live quality dimension, expanded `tests/portable-live-regressions.json` from 22 to 27 cases, emitted `portable_live_regression_quality_dimensions`, and documented the new coverage key in English and Chinese READMEs plus the prompt-quality checklist.
+- Expected impact: release validation now fails if any portable live quality dimension loses explicit below-threshold regression coverage.
+- Risks: adding future portable live quality dimensions now requires adding matching portable live regression fixtures.
+- Verification evidence: `python -m json.tool tests\portable-live-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=83`, `portable_live_regressions=27`, `portable_live_regression_quality_dimensions=agent_coverage,capability_fallback,execution_match,runtime_neutrality,sample_structure`, and `public_doc_coverage_keys=81`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `python .\scripts\sync_installed.py` synced `targets=3 files=57 stale=0`; `python .\scripts\run_checks.py --include-installed` passed across source, package, installed main skill, and installed `po`/`opt` aliases; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: portable live samples are still current-agent recorded outputs, not live runs inside each external agent.
+- Next priorities: continue checking score-dimension targeting in Chinese live samples and other evaluation suites.
+
 ### Portable live task capability regression targeting
 
 - What was wrong: portable live-output samples required task-specific fallback terms for `artifact creation` and `screenshot or visual QA`, but the negative regression suite only removed the artifact-creation wording from sample output.

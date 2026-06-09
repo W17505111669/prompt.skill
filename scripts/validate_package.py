@@ -278,6 +278,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "portable_live_sample_task_capability_terms",
     "portable_live_regression_capability_terms",
     "portable_live_regression_task_capability_terms",
+    "portable_live_regression_quality_dimensions",
     "portable_live_regression_fixtures",
     "portable_live_regressions",
     "live_sample_refresh_checklist_version",
@@ -725,6 +726,7 @@ PORTABLE_LIVE_REGRESSION_KEYS = {
 }
 PORTABLE_LIVE_REGRESSION_OPTIONAL_KEYS = {
     "target_capability",
+    "target_quality_dimension",
     "target_task_capability",
 }
 PORTABLE_LIVE_REGRESSION_MUTATIONS = {
@@ -734,6 +736,7 @@ PORTABLE_LIVE_REGRESSION_MUTATIONS = {
     "claim_external_agent_live_run",
     "delay_next_refresh_due",
     "expire_next_refresh_due",
+    "lower_quality_score",
     "remove_capability_term_from_output",
     "remove_external_agent_limitation",
     "remove_startup_runtime_contract",
@@ -744,6 +747,7 @@ PORTABLE_LIVE_CASE_REGRESSION_MUTATIONS = {
     "append_forbidden_output_term",
     "clear_task_capability_terms",
     "add_unknown_task_capability_term",
+    "lower_quality_score",
     "remove_capability_term_from_output",
     "remove_external_agent_limitation",
     "remove_task_capability_term_from_output",
@@ -3338,6 +3342,7 @@ def apply_portable_live_regression_mutation(
     fixture_name: str,
     mutation: str,
     target_capability: str | None = None,
+    target_quality_dimension: str | None = None,
     target_task_capability: str | None = None,
 ) -> None:
     if mutation == "claim_external_agent_live_run":
@@ -3370,6 +3375,13 @@ def apply_portable_live_regression_mutation(
         if not isinstance(terms, list):
             raise ValueError("portable live regression baseline task capability terms must be a list")
         terms.append("database access")
+    elif mutation == "lower_quality_score":
+        if target_quality_dimension is None:
+            raise ValueError("portable live regression target_quality_dimension is required")
+        scores = case.get("quality_scores")
+        if not isinstance(scores, dict):
+            raise ValueError("portable live regression baseline quality_scores must be an object")
+        scores[target_quality_dimension] = 1
     elif mutation == "remove_capability_term_from_output":
         if target_capability is None:
             raise ValueError("portable live regression target_capability is required")
@@ -3406,6 +3418,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
     seen_mutations: set[str] = set()
     seen_case_fixtures: set[str] = set()
     seen_capability_targets: set[str] = set()
+    seen_quality_dimension_targets: set[str] = set()
     seen_task_capability_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
@@ -3420,6 +3433,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
         fixture = regression.get("fixture")
         mutation = regression.get("mutation")
         target_capability = regression.get("target_capability")
+        target_quality_dimension = regression.get("target_quality_dimension")
         target_task_capability = regression.get("target_task_capability")
         expected_error = regression.get("expected_error")
         if not isinstance(name, str) or not name:
@@ -3435,6 +3449,11 @@ def validate_portable_live_regressions() -> dict[str, str]:
         if mutation == "remove_capability_term_from_output":
             if not isinstance(target_capability, str) or target_capability not in REQUIRED_PORTABLE_CAPABILITY_TERMS:
                 fail(f"portable live regression {name!r} must target a required portable capability term")
+        if target_quality_dimension is not None and mutation != "lower_quality_score":
+            fail(f"portable live regression {name!r} target_quality_dimension is only valid for lower_quality_score")
+        if mutation == "lower_quality_score":
+            if not isinstance(target_quality_dimension, str) or target_quality_dimension not in PORTABLE_LIVE_SAMPLE_DIMENSIONS:
+                fail(f"portable live regression {name!r} must target a portable live quality dimension")
         if target_task_capability is not None and mutation != "remove_task_capability_term_from_output":
             fail(
                 f"portable live regression {name!r} "
@@ -3456,6 +3475,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
                 fixture,
                 mutation,
                 target_capability if isinstance(target_capability, str) else None,
+                target_quality_dimension if isinstance(target_quality_dimension, str) else None,
                 target_task_capability if isinstance(target_task_capability, str) else None,
             )
             check_portable_live_output_samples_data(
@@ -3479,6 +3499,8 @@ def validate_portable_live_regressions() -> dict[str, str]:
             seen_case_fixtures.add(fixture)
         if mutation == "remove_capability_term_from_output" and isinstance(target_capability, str):
             seen_capability_targets.add(target_capability)
+        if mutation == "lower_quality_score" and isinstance(target_quality_dimension, str):
+            seen_quality_dimension_targets.add(target_quality_dimension)
         if mutation == "remove_task_capability_term_from_output" and isinstance(target_task_capability, str):
             seen_task_capability_targets.add(target_task_capability)
 
@@ -3491,6 +3513,9 @@ def validate_portable_live_regressions() -> dict[str, str]:
     missing_capability_targets = sorted(set(REQUIRED_PORTABLE_CAPABILITY_TERMS) - seen_capability_targets)
     if missing_capability_targets:
         fail("portable live regressions missing capability targets: " + ", ".join(missing_capability_targets))
+    missing_quality_dimension_targets = sorted(PORTABLE_LIVE_SAMPLE_DIMENSIONS - seen_quality_dimension_targets)
+    if missing_quality_dimension_targets:
+        fail("portable live regressions missing quality dimension targets: " + ", ".join(missing_quality_dimension_targets))
     missing_task_capability_targets = sorted(
         set(REQUIRED_PORTABLE_TASK_CAPABILITY_TERMS) - seen_task_capability_targets
     )
@@ -3500,6 +3525,7 @@ def validate_portable_live_regressions() -> dict[str, str]:
     return {
         "portable_live_regression_fixtures": format_set(seen_case_fixtures),
         "portable_live_regression_capability_terms": format_set(seen_capability_targets),
+        "portable_live_regression_quality_dimensions": format_set(seen_quality_dimension_targets),
         "portable_live_regression_task_capability_terms": format_set(seen_task_capability_targets),
         "portable_live_regressions": str(len(regressions)),
     }

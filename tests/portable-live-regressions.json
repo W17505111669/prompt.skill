@@ -61,6 +61,41 @@
     "expected_error": "unexpected task capability terms"
   },
   {
+    "name": "sample structure score below minimum",
+    "fixture": "portable cross-agent execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "sample_structure",
+    "expected_error": "score sample_structure is below minimum_score"
+  },
+  {
+    "name": "runtime neutrality score below minimum",
+    "fixture": "portable cross-agent execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "runtime_neutrality",
+    "expected_error": "score runtime_neutrality is below minimum_score"
+  },
+  {
+    "name": "agent coverage score below minimum",
+    "fixture": "portable cross-agent execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "agent_coverage",
+    "expected_error": "score agent_coverage is below minimum_score"
+  },
+  {
+    "name": "capability fallback score below minimum",
+    "fixture": "portable cross-agent execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "capability_fallback",
+    "expected_error": "score capability_fallback is below minimum_score"
+  },
+  {
+    "name": "execution match score below minimum",
+    "fixture": "portable cross-agent execution",
+    "mutation": "lower_quality_score",
+    "target_quality_dimension": "execution_match",
+    "expected_error": "score execution_match is below minimum_score"
+  },
+  {
     "name": "output missing artifact creation task capability",
     "fixture": "portable frontend visual QA execution",
     "mutation": "remove_task_capability_term_from_output",
