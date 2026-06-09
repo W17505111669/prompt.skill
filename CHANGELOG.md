@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External startup capability regression targeting
+
+- What was wrong: external-agent startup regression coverage had one generic `remove_required_capability` case hard-coded to remove `write access`, so the other required capability terms had no target-level negative evidence.
+- Why it mattered: a validator or fixture refactor could accidentally stop protecting `available tools`, `browser access`, `file access`, `terminal`, `tests`, or `workspace` while the existing regression suite still passed.
+- What changed: added optional `target_capability` support for external-agent startup regressions, required the regression suite to target every portable capability term, expanded `tests/external-agent-startup-regressions.json` from one generic capability case to seven target-specific cases, emitted `external_agent_startup_regression_capability_terms`, and documented the new coverage key in English and Chinese READMEs plus the prompt-quality checklist.
+- Expected impact: release validation now fails if any required cross-agent capability fallback term loses explicit negative regression coverage.
+- Risks: adding future required capability terms now requires adding a matching startup regression fixture in the same change.
+- Verification evidence: `python -m json.tool tests\external-agent-startup-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=79`, `external_agent_startup_regressions=21`, `external_agent_startup_regression_capability_terms=available tools,browser access,file access,terminal,tests,workspace,write access`, and `public_doc_coverage_keys=77`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 53 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; synced installed skills with `python .\scripts\sync_installed.py` (`targets=3 files=57 stale=0`); `python .\scripts\run_checks.py --include-installed` passed; `python .\scripts\sync_installed.py --dry-run --check-stale` reported `stale=0`; `git diff --check` exited 0 with expected CRLF normalization warnings; protected ASCII files remained `non_ascii=0`; `README.zh-CN.md` retained its UTF-8 BOM; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: startup compatibility remains a static contract until stable non-interactive external-agent runners are available.
+- Next priorities: continue shrinking static cross-agent blind spots and keep live sample freshness evidence current.
+
 ### Validation-date refresh command coverage
 
 - What was wrong: `tests/validation-date-regressions.json` was required by package validation, but the live sample refresh checklist did not require maintainers to run a direct JSON formatting check for that new regression fixture.

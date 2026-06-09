@@ -12,9 +12,52 @@
     "expected_error": "external_agent_live_run must be false"
   },
   {
-    "name": "missing required capability",
+    "name": "missing required capability available tools",
     "runtime": "Claude Code",
     "mutation": "remove_required_capability",
+    "target_capability": "available tools",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability browser access",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "browser access",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability file access",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "file access",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability terminal",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "terminal",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability tests",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "tests",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability workspace",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "workspace",
+    "expected_error": "required_capability_terms must match portable capability terms"
+  },
+  {
+    "name": "missing required capability write access",
+    "runtime": "Claude Code",
+    "mutation": "remove_required_capability",
+    "target_capability": "write access",
     "expected_error": "required_capability_terms must match portable capability terms"
   },
   {

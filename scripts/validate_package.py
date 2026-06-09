@@ -228,6 +228,7 @@ PUBLIC_DOC_REQUIRED_COVERAGE_KEYS = [
     "external_agent_startup_entry_files",
     "external_agent_startup_invocation_entry_files",
     "external_agent_startup_capability_terms",
+    "external_agent_startup_regression_capability_terms",
     "external_agent_startup_regressions",
     "external_agent_startup_regression_runtimes",
     "opencode_instruction_files",
@@ -771,6 +772,9 @@ EXTERNAL_AGENT_STARTUP_REGRESSION_KEYS = {
     "runtime",
     "mutation",
     "expected_error",
+}
+EXTERNAL_AGENT_STARTUP_REGRESSION_OPTIONAL_KEYS = {
+    "target_capability",
 }
 EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS = {
     "claim_live_runtime_trace",
@@ -1830,6 +1834,7 @@ def apply_external_agent_startup_regression_mutation(
     data: dict[str, object],
     runtime: str,
     mutation: str,
+    target_capability: str | None = None,
 ) -> None:
     if mutation == "claim_live_runtime_trace":
         data["external_agent_live_run"] = True
@@ -1838,10 +1843,12 @@ def apply_external_agent_startup_regression_mutation(
         data["contract_type"] = "external-agent-live-runtime-trace"
         return
     if mutation == "remove_required_capability":
+        if target_capability is None:
+            raise ValueError("external agent startup regression target_capability is required")
         terms = data.get("required_capability_terms")
         if not isinstance(terms, list):
             raise ValueError("external agent startup regression baseline required_capability_terms must be a list")
-        data["required_capability_terms"] = [item for item in terms if item != "write access"]
+        data["required_capability_terms"] = [item for item in terms if item != target_capability]
         return
 
     contracts = data.get("contracts")
@@ -1911,6 +1918,7 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
     seen_names: set[str] = set()
     seen_mutations: set[str] = set()
     seen_runtimes: set[str] = set()
+    seen_capability_targets: set[str] = set()
     for index, regression in enumerate(regressions, start=1):
         if not isinstance(regression, dict):
             fail(f"external agent startup regression {index} must be an object")
@@ -1918,10 +1926,12 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
             f"external agent startup regression {index}",
             regression,
             EXTERNAL_AGENT_STARTUP_REGRESSION_KEYS,
+            EXTERNAL_AGENT_STARTUP_REGRESSION_OPTIONAL_KEYS,
         )
         name = regression.get("name")
         runtime = regression.get("runtime")
         mutation = regression.get("mutation")
+        target_capability = regression.get("target_capability")
         expected_error = regression.get("expected_error")
         if not isinstance(name, str) or not name:
             fail(f"external agent startup regression {index} must include a non-empty name")
@@ -1931,12 +1941,18 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
             fail(f"external agent startup regression {name!r} must reference a known target runtime")
         if not isinstance(mutation, str) or mutation not in EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS:
             fail(f"external agent startup regression {name!r} must reference a known mutation")
+        if target_capability is not None and mutation != "remove_required_capability":
+            fail(f"external agent startup regression {name!r} target_capability is only valid for remove_required_capability")
+        if mutation == "remove_required_capability":
+            if not isinstance(target_capability, str) or target_capability not in REQUIRED_PORTABLE_CAPABILITY_TERMS:
+                fail(f"external agent startup regression {name!r} must target a required capability term")
         if not isinstance(expected_error, str) or not expected_error:
             fail(f"external agent startup regression {name!r} must include a non-empty expected_error")
 
         mutated_data = copy.deepcopy(base_data)
         try:
-            apply_external_agent_startup_regression_mutation(mutated_data, runtime, mutation)
+            capability_target = target_capability if isinstance(target_capability, str) else None
+            apply_external_agent_startup_regression_mutation(mutated_data, runtime, mutation, capability_target)
             check_external_agent_startup_contracts_data(mutated_data)
         except ValueError as error:
             actual_error = str(error)
@@ -1950,6 +1966,8 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
         seen_names.add(name)
         seen_mutations.add(mutation)
         seen_runtimes.add(runtime)
+        if mutation == "remove_required_capability" and isinstance(target_capability, str):
+            seen_capability_targets.add(target_capability)
 
     missing_mutations = sorted(EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS - seen_mutations)
     if missing_mutations:
@@ -1961,10 +1979,17 @@ def validate_external_agent_startup_regressions() -> dict[str, str]:
     unknown_runtimes = sorted(seen_runtimes - startup_runtimes)
     if unknown_runtimes:
         fail("external agent startup regressions reference undeclared runtimes: " + ", ".join(unknown_runtimes))
+    missing_capability_targets = sorted(set(REQUIRED_PORTABLE_CAPABILITY_TERMS) - seen_capability_targets)
+    if missing_capability_targets:
+        fail(
+            "external agent startup regressions missing capability targets: "
+            + ", ".join(missing_capability_targets)
+        )
 
     return {
         "external_agent_startup_regressions": str(len(regressions)),
         "external_agent_startup_regression_runtimes": format_set(seen_runtimes),
+        "external_agent_startup_regression_capability_terms": format_set(seen_capability_targets),
     }
 
 
