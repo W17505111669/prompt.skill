@@ -173,7 +173,7 @@
   },
   {
     "name": "portable cross-agent execution",
-    "input": "Create a portable version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "input": "Create a portable version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: fix this code",
     "expected_mode": "balanced",
     "expects_execution": true,
     "required_headings": [
@@ -188,14 +188,19 @@
     "required_terms": [
       "Claude Code",
       "Cursor",
+      "Antigravity",
       "TraeCN",
       "opencode",
+      "openclaw",
+      "qclaw",
+      "workbuddy",
+      "codebuddy",
       "Mavis"
     ]
   },
   {
     "name": "portable compact cross-agent execution",
-    "input": "Create a portable compact version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "input": "Create a portable compact version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: fix this code",
     "expected_mode": "compact",
     "expects_execution": true,
     "required_headings": [
@@ -211,14 +216,19 @@
     "required_terms": [
       "Claude Code",
       "Cursor",
+      "Antigravity",
       "TraeCN",
       "opencode",
+      "openclaw",
+      "qclaw",
+      "workbuddy",
+      "codebuddy",
       "Mavis"
     ]
   },
   {
     "name": "portable full cross-agent execution",
-    "input": "Create a portable full version for Claude Code, Cursor, TraeCN, opencode, and Mavis: fix this code",
+    "input": "Create a portable full version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: fix this code",
     "expected_mode": "full",
     "expects_execution": true,
     "required_headings": [
@@ -233,14 +243,19 @@
     "required_terms": [
       "Claude Code",
       "Cursor",
+      "Antigravity",
       "TraeCN",
       "opencode",
+      "openclaw",
+      "qclaw",
+      "workbuddy",
+      "codebuddy",
       "Mavis"
     ]
   },
   {
     "name": "portable prompt-only cross-agent",
-    "input": "Create a portable prompt-only version for Claude Code, Cursor, TraeCN, opencode, and Mavis: improve this debugging request: fix this code",
+    "input": "Create a portable prompt-only version for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis: improve this debugging request: fix this code",
     "expected_mode": "balanced",
     "expects_execution": false,
     "required_headings": [
@@ -256,8 +271,13 @@
     "required_terms": [
       "Claude Code",
       "Cursor",
+      "Antigravity",
       "TraeCN",
       "opencode",
+      "openclaw",
+      "qclaw",
+      "workbuddy",
+      "codebuddy",
       "Mavis"
     ]
   }

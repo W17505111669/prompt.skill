@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Full portable runtime set gate
+
+- What was wrong: public docs and `SKILL.md` named ten external agent tools, but portable invocation fixtures and live-output samples only required five of them.
+- Why it mattered: Antigravity, openclaw, qclaw, workbuddy, and codebuddy could silently disappear from tested portable behavior while the package still claimed broad cross-agent support.
+- What changed: expanded all portable invocation fixtures and live-output samples to cover Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis; added validator gates for full portable runtime coverage; and documented `portable_invocation_runtimes` plus `portable_live_sample_runtimes`.
+- Expected impact: release validation now fails if any portable fixture or live sample drops a named target runtime.
+- Risks: coverage still proves portable prompt shape and runtime naming, not live execution inside every external tool.
+- Verification evidence: passed `python -m json.tool tests\invocation-fixtures.json`; passed `python -m json.tool tests\portable-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `portable_invocation_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy` and `portable_live_sample_runtimes=Antigravity,Claude Code,Cursor,Mavis,TraeCN,codebuddy,openclaw,opencode,qclaw,workbuddy`; passed `python .\scripts\run_checks.py`, including archive extraction, temporary install, installed validation, and stale-file detection with `files=42`; passed `python .\scripts\build_package.py --check` with `files=38` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=42 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both the source package and installed skill directories; `python .\scripts\sync_installed.py --dry-run --check-stale` passed with `targets=3 files=42 stale=0`; `python -m project_guardian . --history-dir reports/history --format progress` failed because `project_guardian` is not installed.
+- Remaining weaknesses: external-agent live traces still need a stable automation path before they can become a release gate.
+- Next priorities: add automated external-agent trace capture only if a stable non-interactive harness becomes available.
+
 ### Portable full-mode coverage
 
 - What was wrong: portable cross-agent regression coverage locked balanced execution, compact execution, and prompt-only behavior, but still did not require the full execution path.

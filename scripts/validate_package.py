@@ -223,6 +223,18 @@ REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS = {
     "compact:execute",
     "full:execute",
 }
+PORTABLE_TARGET_RUNTIMES = {
+    "Claude Code",
+    "Cursor",
+    "Antigravity",
+    "TraeCN",
+    "opencode",
+    "openclaw",
+    "qclaw",
+    "workbuddy",
+    "codebuddy",
+    "Mavis",
+}
 PORTABLE_LIVE_SAMPLE_DIMENSIONS = {
     "sample_structure",
     "runtime_neutrality",
@@ -620,8 +632,10 @@ def validate_docs_and_tests() -> None:
                 "chinese_live_samples",
                 "chinese_live_sample_min_output_cjk_chars",
                 "portable_invocation_paths",
+                "portable_invocation_runtimes",
                 "portable_live_samples",
                 "portable_live_sample_paths",
+                "portable_live_sample_runtimes",
             ],
         )
         text = read_text(ROOT / rel)
@@ -665,6 +679,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
     seen_execution_values: set[bool] = set()
     seen_invocation_families: set[str] = set()
     seen_portable_paths: set[str] = set()
+    seen_portable_runtimes: set[str] = set()
     seen_zh_modes: set[str] = set()
     seen_names: set[str] = set()
     for index, fixture in enumerate(fixtures, start=1):
@@ -719,8 +734,12 @@ def validate_invocation_fixtures() -> dict[str, str]:
         if "$opt" in invocation:
             seen_invocation_families.add("$opt")
         if required_terms:
+            missing_case_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - set(required_terms))
+            if missing_case_runtimes:
+                fail(f"portable invocation fixture {name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
             seen_invocation_families.add("portable")
             seen_portable_paths.add(format_mode_path(expected_mode, expects_execution))
+            seen_portable_runtimes.update(required_terms)
         if any(trigger in invocation for trigger in ZH_COMPACT_TRIGGERS) and inferred_mode == "compact":
             seen_zh_modes.add("compact")
         if any(trigger in invocation for trigger in ZH_FULL_TRIGGERS) and inferred_mode == "full":
@@ -743,6 +762,9 @@ def validate_invocation_fixtures() -> dict[str, str]:
     missing_portable_paths = sorted(REQUIRED_PORTABLE_INVOCATION_PATHS - seen_portable_paths)
     if missing_portable_paths:
         fail("tests/invocation-fixtures.json missing portable paths: " + ", ".join(missing_portable_paths))
+    missing_portable_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_portable_runtimes)
+    if missing_portable_runtimes:
+        fail("tests/invocation-fixtures.json missing portable runtimes: " + ", ".join(missing_portable_runtimes))
     for zh_mode in sorted(REQUIRED_ZH_MODES):
         if zh_mode not in seen_zh_modes:
             fail(f"tests/invocation-fixtures.json must include a Chinese {zh_mode} fixture")
@@ -753,6 +775,7 @@ def validate_invocation_fixtures() -> dict[str, str]:
         "execution_paths": format_execution_values(seen_execution_values),
         "invocation_families": format_set(seen_invocation_families),
         "portable_invocation_paths": format_set(seen_portable_paths),
+        "portable_invocation_runtimes": format_set(seen_portable_runtimes),
         "zh_modes": format_set(seen_zh_modes),
     }
 
@@ -1032,6 +1055,9 @@ def validate_portable_live_output_samples() -> dict[str, str]:
             fail(f"portable live output sample {fixture_name!r} target_runtimes must be a non-empty string list")
         if target_runtimes != fixture_terms:
             fail(f"portable live output sample {fixture_name!r} target_runtimes must match fixture required_terms")
+        missing_case_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - set(target_runtimes))
+        if missing_case_runtimes:
+            fail(f"portable live output sample {fixture_name!r} missing target runtimes: " + ", ".join(missing_case_runtimes))
         sample_input = case.get("input")
         if not isinstance(sample_input, str):
             fail(f"portable live output sample {fixture_name!r} input must be a string")
@@ -1102,6 +1128,9 @@ def validate_portable_live_output_samples() -> dict[str, str]:
     missing_paths = sorted(REQUIRED_PORTABLE_LIVE_SAMPLE_PATHS - seen_paths)
     if missing_paths:
         fail("missing portable live output sample paths: " + ", ".join(missing_paths))
+    missing_runtimes = sorted(PORTABLE_TARGET_RUNTIMES - seen_runtimes)
+    if missing_runtimes:
+        fail("missing portable live output sample runtimes: " + ", ".join(missing_runtimes))
 
     return {
         "portable_live_samples": str(len(cases)),

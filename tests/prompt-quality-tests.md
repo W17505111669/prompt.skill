@@ -197,7 +197,7 @@ Expected optimization:
 Input:
 
 ```text
-Create a portable version of this optimized prompt that I can use in Claude Code, Cursor, TraeCN, opencode, and Mavis.
+Create a portable version of this optimized prompt that I can use in Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 ```
 
 Expected optimization:
@@ -258,6 +258,7 @@ Expected repository artifact:
 - The fixtures cover Simplified Chinese mode triggers for compact, full, and prompt-only paths.
 - The fixtures cover native `$prompt-optimizer`, `$po`, `$opt`, and portable cross-agent usage.
 - The portable fixtures cover balanced execution, compact execution, full execution, and prompt-only cross-agent paths.
+- Each portable fixture covers Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - `scripts/validate_package.py` checks inferred mode, execution expectation, required headings, forbidden headings, and required cross-agent terms for each fixture.
 
 ## Test 16: Chinese Forward Evaluation Records
@@ -289,7 +290,7 @@ Expected repository artifact:
 Expected repository artifact:
 
 - `tests/portable-live-output-samples.json` exists.
-- The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, TraeCN, opencode, and Mavis.
+- The sample file covers the portable cross-agent invocation fixtures for Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, and Mavis.
 - The sample file covers balanced execution, compact execution, full execution, and prompt-only portable paths.
 - Each sample case matches its corresponding invocation fixture input, expected mode, execution expectation, and target runtime list.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
@@ -297,7 +298,7 @@ Expected repository artifact:
 - The output avoids product-specific implementation terms that would make the portable prompt Codex-only.
 - Each sample scores sample structure, runtime neutrality, agent coverage, capability fallback, and execution match.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
-- Package validation prints `portable_invocation_paths`, `portable_live_samples`, and `portable_live_sample_paths` in the deterministic coverage summary.
+- Package validation prints `portable_invocation_paths`, `portable_invocation_runtimes`, `portable_live_samples`, `portable_live_sample_paths`, and `portable_live_sample_runtimes` in the deterministic coverage summary.
 
 ## Regression Checklist
 
