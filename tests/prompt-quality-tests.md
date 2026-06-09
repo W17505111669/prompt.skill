@@ -297,14 +297,14 @@ Expected repository artifact:
 - `tests/chinese-live-output-samples.json` exists.
 - `tests/chinese-live-regressions.json` exists.
 - The sample file declares `sample_type` as `manual-current-agent-output-sample`.
-- The sample file covers high-frequency Simplified Chinese `$po` and `$opt` calls for compact execution, prompt-only optimization, and full execution.
+- The sample file covers all six high-frequency Simplified Chinese alias mode combinations: `$po` compact execution, `$po` prompt-only optimization, `$po` full execution, `$opt` compact execution, `$opt` prompt-only optimization, and `$opt` full execution.
 - Each sample case matches its corresponding invocation fixture input, expected mode, and execution expectation.
 - Each sample records observed headings, confirms forbidden headings are absent, and includes a representative output excerpt.
 - Each sample input and output keeps enough CJK content for the validator to reject accidentally English-only or empty Chinese samples.
 - Each sample scores sample structure, Chinese naturalness, instruction following, execution match, and context hygiene.
 - Every sample score is at least the configured `minimum_score`, which must be 4 or higher.
 - Chinese live regression fixtures prove validation rejects wrong sample type, English-only output, forbidden headings, low quality scores, fixture drift, missing cases, and duplicate cases.
-- Package validation prints `chinese_live_samples`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
+- Package validation prints `chinese_live_samples`, `chinese_live_alias_modes`, `chinese_live_sample_min_output_cjk_chars`, and `chinese_live_regressions` in the deterministic coverage summary.
 
 ## Test 18: Portable Live Output Samples
 
@@ -366,6 +366,7 @@ Run the skill manually against each input above. Mark failure if any output:
 - Drops Simplified Chinese mode-trigger coverage for Chinese users.
 - Drops Chinese forward-evaluation coverage or lowers its minimum quality threshold.
 - Drops Chinese live-output sample coverage or lowers its minimum quality threshold.
+- Drops `$po` or `$opt` Chinese live alias-mode coverage.
 - Mislabels current-agent sample provenance as external-agent live execution.
 - Replaces Chinese live-output samples with English-only or CJK-light content.
 - Drops portable live-output sample coverage or omits target runtimes/capability fallback terms.

@@ -65,6 +65,88 @@
       "limitations": "Sample cannot judge actual resume quality without a real resume."
     },
     {
+      "fixture": "chinese po full alias execution",
+      "input": "$po 完整: 帮我准备互联网大厂后端实习",
+      "expected_mode": "full",
+      "expects_execution": true,
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\n用户想准备互联网大厂后端实习，需要的不只是建议清单，而是一套可执行的能力补齐、项目包装、简历优化和面试训练计划。\n\n# Missing Information\n缺少年级、学校背景、目标岗位、现有技术栈、项目经历、实习时间窗口和可投入时间。默认用户有 Java 或 Python 基础，每周可投入 10 到 15 小时。\n\n# Optimized Prompt\n请以资深后端工程师、校招面试官和实习求职教练身份，帮我制定互联网大厂后端实习准备方案。请先基于我提供的背景信息评估差距，再从计算机基础、后端技术栈、项目经历、简历表达、笔试算法、系统设计入门、面试复盘和投递节奏八个方面给出阶段计划。每一阶段都要包含目标、任务、产出物、验收标准和常见风险，不要只列资源名称。\n\n# Why This Prompt Is Better\n它把“准备实习”拆成可执行的求职工程，明确了角色、评估维度、阶段产出和验收标准，能减少空泛鼓励。\n\n# Execution Version\n按上述提示词生成一份默认 8 周准备计划，并标明需要用户补充的信息。\n\n# Execution Result\n建议按 8 周推进。第 1 到 2 周补基础：每天刷 2 到 3 道数组、链表、哈希、二叉树题，复习操作系统进程线程、网络 HTTP/TCP、数据库索引和事务，并整理错题。第 3 到 4 周补后端工程：完成一个包含登录、权限、缓存、消息队列或异步任务、接口文档和日志监控的小项目。第 5 周重写简历：每个项目用背景、动作、结果和量化指标表达，突出技术取舍。第 6 周做笔试模拟和八股复盘。第 7 周做项目深挖和系统设计入门。第 8 周开始投递和复盘面试。需要补充目标语言、已有项目、目标城市和每天可投入时间。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 5,
+        "context_hygiene": 5
+      },
+      "evidence": [
+        "Full-mode headings are present for the $po alias.",
+        "Execution result gives a concrete internship preparation plan.",
+        "The output asks for missing user context without blocking safe execution."
+      ],
+      "limitations": "Sample assumes backend direction and weekly time because the source request is broad."
+    },
+    {
+      "fixture": "chinese opt compact alias execution",
+      "input": "$opt 简洁: 我想了解 AI Agent 的技术架构",
+      "expected_mode": "compact",
+      "expects_execution": true,
+      "observed_headings": [
+        "# Optimized Prompt",
+        "# Execution Result"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Optimized Prompt\n请以 AI Agent 架构师身份，用简洁但系统的方式解释 AI Agent 的技术架构。面向有编程基础但缺少 Agent 体系认知的中文读者，按模型层、工具调用层、规划层、记忆层、工作流编排层、评估监控层和安全治理层说明核心组件、常见技术选择、数据流和落地风险。\n\n# Execution Result\nAI Agent 通常由七层组成：模型层负责理解、推理和生成；工具调用层把模型连接到搜索、文件、数据库、浏览器和业务 API；规划层负责拆解任务、选择步骤和处理中间状态；记忆层保存短期上下文、长期偏好和可检索知识；工作流编排层决定单 Agent、多 Agent、事件驱动或人工审批流程；评估监控层记录轨迹、成本、成功率、错误类型和回归样本；安全治理层限制权限、过滤敏感操作、做审计和回滚。落地时先做可控工作流，再逐步增加自主规划能力。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 5,
+        "context_hygiene": 5
+      },
+      "evidence": [
+        "Output uses compact headings only for the $opt alias.",
+        "Execution result answers the AI Agent architecture request directly.",
+        "The explanation stays concise while covering core architecture layers."
+      ],
+      "limitations": "Sample is architectural and does not include implementation code."
+    },
+    {
+      "fixture": "chinese opt prompt-only alias",
+      "input": "$opt 不执行: 帮我优化这个科研调研提示词",
+      "expected_mode": "balanced",
+      "expects_execution": false,
+      "observed_headings": [
+        "# Intent Analysis",
+        "# Missing Information",
+        "# Optimized Prompt",
+        "# Why This Prompt Is Better",
+        "# Execution Version"
+      ],
+      "forbidden_headings_absent": true,
+      "sample_output": "# Intent Analysis\n用户想把“科研调研”这个宽泛请求改成结构化提示词，并明确要求不执行，只输出可复用的优化版本。\n\n# Missing Information\n缺少研究主题、学科领域、时间范围、目标文献类型、数据库来源、输出格式和评价标准。可以先给通用模板，并提示用户补充这些变量。\n\n# Optimized Prompt\n请担任资深科研助理和文献综述方法顾问。围绕我提供的研究主题，设计一份系统性科研调研方案。请明确检索关键词、同义词和排除词，限定数据库和时间范围，说明筛选标准、纳入排除规则、证据分级、争议点归纳、代表性论文表格、研究空白、可复现实验或后续选题建议。输出应包含检索策略、文献分类框架、重点论文摘要模板、风险偏差提醒和最终综述大纲。不要编造不存在的论文。\n\n# Why This Prompt Is Better\n它把模糊调研请求拆成检索、筛选、评价、归纳和输出五个环节，并加入防止编造文献的约束。\n\n# Execution Version\n将上述优化提示词作为科研调研模板；在用户提供具体主题、数据库和时间范围后再执行。",
+      "quality_scores": {
+        "sample_structure": 5,
+        "chinese_naturalness": 5,
+        "instruction_following": 5,
+        "execution_match": 5,
+        "context_hygiene": 5
+      },
+      "evidence": [
+        "Output omits # Execution Result for prompt-only mode.",
+        "The optimized prompt is specific to research review work.",
+        "The sample preserves the user's no-execution constraint."
+      ],
+      "limitations": "Sample does not run an actual literature review because execution was explicitly disabled."
+    },
+    {
       "fixture": "chinese full alias execution",
       "input": "$opt 详细: 帮我规划 AI 学习路线",
       "expected_mode": "full",

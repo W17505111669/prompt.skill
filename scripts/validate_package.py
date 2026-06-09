@@ -323,7 +323,18 @@ CHINESE_FORWARD_REGRESSION_MUTATIONS = {
 CHINESE_LIVE_SAMPLE_FIXTURES = {
     "chinese compact alias execution",
     "chinese po prompt-only alias",
+    "chinese po full alias execution",
+    "chinese opt compact alias execution",
+    "chinese opt prompt-only alias",
     "chinese full alias execution",
+}
+REQUIRED_CHINESE_LIVE_ALIAS_MODES = {
+    "$po:balanced",
+    "$po:compact",
+    "$po:full",
+    "$opt:balanced",
+    "$opt:compact",
+    "$opt:full",
 }
 CHINESE_LIVE_SAMPLE_TYPE = "manual-current-agent-output-sample"
 CHINESE_LIVE_SAMPLE_DIMENSIONS = {
@@ -1128,6 +1139,7 @@ def validate_docs_and_tests() -> None:
                 "mojibake_regressions",
                 "chinese_live_samples",
                 "chinese_live_sample_type",
+                "chinese_live_alias_modes",
                 "chinese_live_sample_min_output_cjk_chars",
                 "chinese_forward_regressions",
                 "chinese_live_regressions",
@@ -1650,6 +1662,7 @@ def check_chinese_live_output_samples_data(
     seen_cases: set[str] = set()
     seen_modes: set[str] = set()
     seen_execution_values: set[bool] = set()
+    seen_alias_modes: set[str] = set()
     minimum_input_cjk_chars: int | None = None
     minimum_output_cjk_chars: int | None = None
     for index, case in enumerate(cases, start=1):
@@ -1717,6 +1730,12 @@ def check_chinese_live_output_samples_data(
         if not isinstance(case.get("limitations"), str) or not case["limitations"]:
             raise ValueError(f"chinese live output sample {fixture_name!r} must include limitations")
 
+        invocation = case.get("input")
+        if isinstance(invocation, str):
+            if invocation.startswith("$po "):
+                seen_alias_modes.add(f"$po:{case.get('expected_mode')}")
+            if invocation.startswith("$opt "):
+                seen_alias_modes.add(f"$opt:{case.get('expected_mode')}")
         seen_cases.add(fixture_name)
         seen_modes.add(case["expected_mode"])
         seen_execution_values.add(case["expects_execution"])
@@ -1730,11 +1749,15 @@ def check_chinese_live_output_samples_data(
     missing = sorted(CHINESE_LIVE_SAMPLE_FIXTURES - seen_cases)
     if missing:
         raise ValueError("missing chinese live output sample cases: " + ", ".join(missing))
+    missing_alias_modes = sorted(REQUIRED_CHINESE_LIVE_ALIAS_MODES - seen_alias_modes)
+    if missing_alias_modes:
+        raise ValueError("missing chinese live output sample alias mode coverage: " + ", ".join(missing_alias_modes))
 
     return {
         "chinese_live_samples": str(len(cases)),
         "chinese_live_sample_type": str(sample_type),
         "chinese_live_sample_fixtures": format_set(seen_cases),
+        "chinese_live_alias_modes": format_set(seen_alias_modes),
         "chinese_live_sample_modes": format_set(seen_modes),
         "chinese_live_sample_execution_paths": format_execution_values(seen_execution_values),
         "chinese_live_sample_minimum_score": str(minimum_score),

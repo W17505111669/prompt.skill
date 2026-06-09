@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Chinese alias live coverage
+
+- What was wrong: Chinese live-output samples claimed high-frequency `$po` and `$opt` compact, prompt-only, and full coverage, but the actual sample set only covered three of the six alias-mode combinations.
+- Why it mattered: `$po` and `$opt` are the fastest Chinese invocation paths; missing live samples could let one alias regress in prompt-only, compact, or full mode while validation still appeared complete.
+- What changed: expanded `tests/chinese-live-output-samples.json` from three to six cases, added live samples for `$po` full, `$opt` compact, and `$opt` prompt-only, required complete `chinese_live_alias_modes` coverage in package validation, and documented the new coverage evidence.
+- Expected impact: release validation now fails if any `$po` or `$opt` Chinese live alias-mode combination is missing from the current-agent sample set.
+- Risks: samples are still current-agent recorded outputs, not live executions inside every external agent runtime.
+- Verification evidence: passed `python -m json.tool tests\chinese-live-output-samples.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=48`, `chinese_live_samples=6`, and `chinese_live_alias_modes=$opt:balanced,$opt:compact,$opt:full,$po:balanced,$po:compact,$po:full`; passed `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .`; passed `python .\scripts\run_checks.py`; passed `python .\scripts\build_package.py --check` with `files=46` and `verified=True`; synced installed skills with `python .\scripts\sync_installed.py` using `targets=3 files=50 stale=0`; passed `python .\scripts\run_checks.py --include-installed` from both source and installed skill directories; passed `python .\scripts\sync_installed.py --dry-run --check-stale` with `stale=0`; passed ASCII checks for `SKILL.md` and validation scripts; passed `git diff --check`; Project Guardian was unavailable with `No module named project_guardian`.
+- Remaining weaknesses: this still does not prove live behavior inside Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis.
+- Next priorities: add comparable live smoke evidence for portable cross-agent outputs or automate fresh current-agent sample generation.
+
 ### Package manifest regression fixtures
 
 - What was wrong: release packaging had a positive archive smoke test, but no negative fixtures proving manifest verification rejected malformed metadata, duplicate entries, unsafe paths, or archive content drift.
