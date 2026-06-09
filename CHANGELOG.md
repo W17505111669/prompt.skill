@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### Live sample refresh validation-date evidence
+
+- What was wrong: the validator reported `live_sample_validation_date`, but the live sample refresh checklist did not require maintainers to record that date as refresh evidence.
+- Why it mattered: freshness failures are date-sensitive, so refresh records without the validation date make historical CI or local failures harder to reproduce and audit.
+- What changed: added `live_sample_validation_date` to required refresh evidence, added a target-level negative regression for removing that evidence, and updated the prompt-quality suite wording from deterministic to structured coverage where date-dependent output is involved.
+- Expected impact: refresh evidence now captures the exact validation date alongside `next_refresh_due`, making stale-sample diagnosis more complete without weakening freshness enforcement.
+- Risks: this adds one more required refresh evidence field for maintainers to capture during sample refreshes.
+- Verification evidence: `python -m json.tool tests\live-sample-refresh-checklist.json` passed; `python -m json.tool tests\live-sample-refresh-regressions.json` passed; `python .\scripts\validate_package.py` passed with `changelog_entries=76`, `live_sample_validation_date=2026-06-09`, `live_sample_refresh_required_evidence=11`, `live_sample_refresh_regression_evidence` including `live_sample_validation_date`, and `live_sample_refresh_checklist_regressions=28`; `python .\scripts\run_checks.py` passed; `python .\scripts\build_package.py --check` verified 52 packaged files; `python "$env:USERPROFILE\.codex\skills\.system\skill-creator\scripts\quick_validate.py" .` passed; `git diff --check` exited 0 with expected CRLF normalization warnings; `python -m project_guardian . --history-dir reports/history --format progress` was unavailable because `project_guardian` is not installed.
+- Remaining weaknesses: live sample freshness still depends on maintainers recording fresh current-agent samples before the due date.
+- Next priorities: consider whether a guarded diagnostic-only validation-date override is worth adding for reproducing historical CI failures.
+
 ### Live sample validation date reporting
 
 - What was wrong: after adding the live sample expiry gate, validation failures could depend on the current date, but the coverage summary did not report the exact validation date used for the Chinese and portable live sample freshness checks.

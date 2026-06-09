@@ -123,6 +123,12 @@
     "expected_error": "required_evidence missing 'next_refresh_due'"
   },
   {
+    "name": "missing validation date evidence",
+    "mutation": "remove_required_evidence",
+    "target_evidence": "live_sample_validation_date",
+    "expected_error": "required_evidence missing 'live_sample_validation_date'"
+  },
+  {
     "name": "missing Chinese next refresh evidence",
     "mutation": "remove_required_evidence",
     "target_evidence": "chinese_live_sample_next_refresh_due",

@@ -408,6 +408,7 @@ LIVE_SAMPLE_REFRESH_REQUIRED_EVIDENCE = {
     "external_agent_live_run=false",
     "refresh_after_days",
     "next_refresh_due",
+    "live_sample_validation_date",
     "chinese_live_sample_next_refresh_due",
     "portable_live_sample_next_refresh_due",
     "portable_live_sample_startup_runtimes",
