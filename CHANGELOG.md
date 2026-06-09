@@ -2,6 +2,17 @@
 
 ## 2026-06-09
 
+### External agent startup regression depth
+
+- What was wrong: external-agent startup contracts validated the positive startup map and eight negative mutations, but did not prove the validator rejected disabled canonical protocol loading, startup invocations that omit the target runtime, missing required startup terms, or required terms absent from invocation/fallback text.
+- Why it mattered: those fields are the core evidence that each target runtime is explicitly mapped to the canonical `SKILL.md` protocol and same-session execution behavior, not just listed by name.
+- What changed: added four startup-contract regression mutations and fixtures: `disable_canonical_protocol`, `remove_runtime_from_invocation`, `remove_required_startup_term`, and `remove_startup_term_from_invocation`; updated the manual prompt-quality suite to document the expanded negative coverage.
+- Expected impact: package validation now fails if startup contracts stop proving canonical protocol loading, runtime-specific invocation text, complete required startup terms, or actual presence of required terms in startup/fallback wording.
+- Risks: this remains static contract validation and still does not execute startup flows inside external agent runtimes.
+- Verification evidence: passed `python -m json.tool tests\external-agent-startup-regressions.json`; passed `python .\scripts\validate_package.py` with `changelog_entries=54`, `external_agent_startup_contracts=10`, `external_agent_startup_capability_terms=7`, and `external_agent_startup_regressions=12`; passed ASCII checks with `non_ascii=0` for `SKILL.md` and validation scripts.
+- Remaining weaknesses: external-agent startup behavior is still not proven by live Claude Code, Cursor, Antigravity, TraeCN, opencode, openclaw, qclaw, workbuddy, codebuddy, or Mavis traces.
+- Next priorities: run full release checks, sync installed copies, and keep reducing static-contract blind spots while no stable external-agent runner exists.
+
 ### External agent startup contracts
 
 - What was wrong: cross-agent support had entry files and portable invocation samples, but no machine-checkable startup contract mapping each target runtime to its required entry files, fallback wording, and non-live provenance.

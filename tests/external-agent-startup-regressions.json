@@ -46,5 +46,29 @@
     "runtime": "Antigravity",
     "mutation": "missing_fallback_wording",
     "expected_error": "fallback_when_unavailable must contain 'state the missing capability'"
+  },
+  {
+    "name": "canonical protocol disabled",
+    "runtime": "TraeCN",
+    "mutation": "disable_canonical_protocol",
+    "expected_error": "loads_canonical_protocol must be true"
+  },
+  {
+    "name": "startup invocation missing runtime",
+    "runtime": "workbuddy",
+    "mutation": "remove_runtime_from_invocation",
+    "expected_error": "startup_invocation must name the runtime"
+  },
+  {
+    "name": "missing required startup term",
+    "runtime": "codebuddy",
+    "mutation": "remove_required_startup_term",
+    "expected_error": "required_terms missing same session"
+  },
+  {
+    "name": "startup term not present in invocation",
+    "runtime": "qclaw",
+    "mutation": "remove_startup_term_from_invocation",
+    "expected_error": "invocation or fallback missing term 'same session'"
   }
 ]

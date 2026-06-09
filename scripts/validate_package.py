@@ -600,12 +600,16 @@ EXTERNAL_AGENT_STARTUP_REGRESSION_KEYS = {
 }
 EXTERNAL_AGENT_STARTUP_REGRESSION_MUTATIONS = {
     "claim_live_runtime_trace",
+    "disable_canonical_protocol",
     "duplicate_runtime",
     "missing_entry_file",
     "missing_fallback_wording",
     "missing_opencode_config",
+    "remove_required_startup_term",
     "remove_required_capability",
     "remove_required_runtime",
+    "remove_runtime_from_invocation",
+    "remove_startup_term_from_invocation",
     "wrong_contract_type",
 }
 EXTERNAL_AGENT_REQUIRED_STARTUP_TERMS = {
@@ -1410,6 +1414,23 @@ def apply_external_agent_startup_regression_mutation(
         contract["entry_files"] = [item for item in entry_files if item != "opencode.json"]
     elif mutation == "missing_fallback_wording":
         contract["fallback_when_unavailable"] = "If a capability is unavailable, explain the limitation."
+    elif mutation == "disable_canonical_protocol":
+        contract["loads_canonical_protocol"] = False
+    elif mutation == "remove_runtime_from_invocation":
+        startup_invocation = contract.get("startup_invocation")
+        if not isinstance(startup_invocation, str):
+            raise ValueError("external agent startup regression baseline startup_invocation must be a string")
+        contract["startup_invocation"] = startup_invocation.replace(runtime, "the target runtime")
+    elif mutation == "remove_required_startup_term":
+        required_terms = contract.get("required_terms")
+        if not isinstance(required_terms, list):
+            raise ValueError("external agent startup regression baseline required_terms must be a list")
+        contract["required_terms"] = [item for item in required_terms if item != "same session"]
+    elif mutation == "remove_startup_term_from_invocation":
+        startup_invocation = contract.get("startup_invocation")
+        if not isinstance(startup_invocation, str):
+            raise ValueError("external agent startup regression baseline startup_invocation must be a string")
+        contract["startup_invocation"] = startup_invocation.replace("same session", "current chat")
     else:
         raise ValueError(f"unknown external agent startup regression mutation: {mutation}")
 
